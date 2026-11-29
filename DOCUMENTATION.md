@@ -415,3 +415,15 @@ iOS App：WebView + Swift 原生層
 - 「返回財務」按鈕改為直接共用 Git 舊版 `.wallet-more-btn` 類別，確保背景、邊框、文字／圖示顏色、圓角與三點按鈕一致；不再只仿尺寸。
 - Web、主 App 與所有 iOS／Watch targets 版本統一為 v33 / build 27；原生更新通知同步為 v33。
 - 本次建置與安裝後仍需使用者確認實際外觀；版本及資產同步不等於視覺驗收。
+
+
+## 15. v34 桌面展示小工具修正（2026-11-30）
+
+- 首頁「桌面小工具展示」設定區與上方卡片宣傳橫幅增加 26px 間距、頂部分隔線及內距，避免兩區視覺黏連。
+- `SuperDashboardShowcaseWidget` 改用 `GeometryReader` 取得實際 Widget 尺寸，圖片依容器寬高 `scaledToFill` 並裁切；加入漸層遮罩，確保自訂標語在圖片上方可讀。
+- Widget 使用 `.contentMarginsDisabled()` 移除系統預設內容邊距，容器背景改透明，避免照片左右露出黑色邊框。
+- 標語先清理空白字元，空字串才回退預設文案；仍透過 App Group `group.com.steveplayer87.superdashboard` 讀取主 App 儲存內容，儲存時由原生端 reload Widget timeline。
+- Web 版本更新為 v34；主 App、Widget、鍵盤、分享、訊息、File Provider、Watch targets 的 Marketing Version 統一 34、Build Number 統一 28。
+- `npx cap copy ios` 成功；6 個 inline JavaScript 區塊通過 `node --check`；`git diff --check` 通過；`www/index.html` 與 Capacitor 複製資產 SHA／內容一致。
+- Xcode `App` scheme 對指定 iPhone 17 Pro 建置成功（使用 `-allowProvisioningUpdates`；有既有 Swift／AppIcon 警告，未阻斷建置）。v34 已安裝至 UDID `00008150-001A6CA23420401C`。
+- 安裝後未強制啟動 App；Widget 在 iPhone 主畫面的實際呈現、舊 Widget 是否需移除後重新加入，以及儲存新標語／圖片後是否即時刷新，仍待使用者實機確認。版本安裝成功不等於視覺驗收通過。
