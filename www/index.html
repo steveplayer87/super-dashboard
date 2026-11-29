@@ -4682,6 +4682,10 @@
     color: var(--amber);
   }
 
+
+  body.mini-app-view-active .tabbar{display:none!important;}
+
+  #miniAppTrack::-webkit-scrollbar{display:none;}
 </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 </head>
@@ -5441,9 +5445,9 @@
       <div id="moreHubView">
         <div class="section">
           <div class="section-title"><span class="section-icon teal" id="iconMoreServices"></span>Mini App 輕應用中心</div>
-          <div class="mini-app-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:12px;">
+          <div class="mini-app-grid" id="miniAppTrack" style="display:flex;gap:12px;margin-top:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding:2px 1px 8px;">
             <!-- 1. 阿鵝管家 (專屬鴨子向量圖標) -->
-            <div class="mini-app-item" id="entryGooseHub" onclick="window.showMoreSubView('goose')" style="background:var(--panel-raised); border:1px solid var(--border); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
+            <div class="mini-app-item" id="entryGooseHub" onclick="window.showMoreSubView('goose')" style="flex:0 0 calc((100% - 24px)/3); scroll-snap-align:start; background:var(--panel-raised); border:1px solid var(--border); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
               <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg, rgba(63,169,164,0.25), rgba(63,169,164,0.08)); border:1px solid rgba(63,169,164,0.35); display:flex; align-items:center; justify-content:center; color:var(--teal); margin-bottom:8px;">
                 <svg class="icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h3a2 2 0 0 1 0 4h-2"/><circle cx="12" cy="7" r="4"/><circle cx="13" cy="6" r="0.8" fill="currentColor"/><path d="M9 10c-2.5 1-4 3.5-4 6.5A4.5 4.5 0 0 0 9.5 21h6a5.5 5.5 0 0 0 5.5-5.5c0-2.8-2-4.5-4.5-5.5"/><path d="M8 21v2"/><path d="M14 21v2"/></svg>
               </div>
@@ -5451,7 +5455,7 @@
               <div style="font-size:10px; color:var(--teal); margin-top:2px;">生活指標夥伴</div>
             </div>
             <!-- Wardrobe Master：以原生 WKWebView 開啟的第一個 Mini App -->
-            <div class="mini-app-item" id="entryWardrobeMiniApp" onclick="window.callNative('open-wardrobe')" style="background:var(--panel-raised); border:1px solid rgba(212,175,55,0.32); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
+            <div class="mini-app-item" id="entryWardrobeMiniApp" onclick="window.callNative('open-wardrobe')" style="flex:0 0 calc((100% - 24px)/3); scroll-snap-align:start; background:var(--panel-raised); border:1px solid rgba(212,175,55,0.32); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
               <span style="position:absolute; top:6px; right:6px; font-size:8.5px; padding:1px 5px; border-radius:4px; background:rgba(63,169,164,0.14); color:var(--teal); border:1px solid rgba(63,169,164,0.28);">已啟用</span>
               <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg, rgba(212,175,55,0.18), rgba(212,175,55,0.05)); border:1px solid rgba(212,175,55,0.3); display:flex; align-items:center; justify-content:center; color:var(--gold); margin-bottom:8px;">
                 <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
@@ -5459,8 +5463,17 @@
               <div style="font-size:12.5px; font-weight:700; color:var(--text);">衣櫥</div>
               <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Wardrobe Master</div>
             </div>
-            <!-- 3. 即將推出: 金鑰掌控中心 -->
-            <div class="mini-app-item disabled" style="background:var(--panel-raised); border:1px solid var(--border); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; opacity:0.6; position:relative;">
+            <!-- 3. 現場List：樂團與演出紀錄 -->
+            <div class="mini-app-item" id="entryLiveList" onclick="window.showMoreSubView('live-list')" style="flex:0 0 calc((100% - 24px)/3); scroll-snap-align:start; background:var(--panel-raised); border:1px solid rgba(74,159,224,.3); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
+              <span style="position:absolute;top:6px;right:6px;font-size:8.5px;padding:1px 5px;border-radius:4px;background:rgba(74,159,224,.14);color:#4A9FE0;border:1px solid rgba(74,159,224,.28);">已整合</span>
+              <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,rgba(74,159,224,.2),rgba(74,159,224,.05));border:1px solid rgba(74,159,224,.3);display:flex;align-items:center;justify-content:center;color:#4A9FE0;margin-bottom:8px;">
+                <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div style="font-size:12.5px;font-weight:700;color:var(--text);">現場List</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">樂團與演出紀錄</div>
+            </div>
+            <!-- 4. 即將推出: 金鑰掌控中心（保留未啟用，需滑動才看得到） -->
+            <div class="mini-app-item disabled" style="flex:0 0 calc((100% - 24px)/3); scroll-snap-align:start; background:var(--panel-raised); border:1px solid var(--border); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; opacity:0.6; position:relative;">
               <span style="position:absolute; top:6px; right:6px; font-size:8.5px; padding:1px 5px; border-radius:4px; background:rgba(142,242,180,0.15); color:var(--good); border:1px solid rgba(142,242,180,0.25);">即將推出</span>
               <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg, rgba(142,242,180,0.15), rgba(142,242,180,0.04)); border:1px solid rgba(142,242,180,0.25); display:flex; align-items:center; justify-content:center; color:var(--good); margin-bottom:8px;">
                 <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
@@ -5755,6 +5768,11 @@
         </div>
       </div>
 
+      <!-- 現場List：獨立輕應用 -->
+      <div id="liveListSubView" style="display:none;position:fixed;inset:0;z-index:92;background:#fff;overflow:hidden;">
+        <iframe id="liveListFrame" title="現場List" src="mini-apps/live-list.html" style="display:block;width:100%;height:100%;border:0;background:#fff;" allow="fullscreen"></iframe>
+      </div>
+
       <!-- 阿鵝管家新版：獨立輕應用，與舊版資料及 DOM 隔離 -->
       <div id="gooseNewSubView" style="display:none;position:fixed;inset:0;z-index:91;background:#fff3f2;overflow:hidden;">
         <iframe id="gooseNewFrame" title="阿鵝管家新版" src="mini-apps/goose-butler-v2.html" style="display:block;width:100%;height:100%;border:0;background:#fff3f2;" allow="fullscreen"></iframe>
@@ -5764,15 +5782,9 @@
       <div id="gooseSubView" style="display:none; position:fixed; inset:0; z-index:90; background:var(--bg, #0E0C09); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 70px); box-sizing:border-box;">
                 <!-- 系統級手勢返回左側感應條 -->
         <div id="gooseLeftEdgeHandle" style="position:fixed; top:0; left:0; width:35px; height:100%; z-index:100; pointer-events:auto;"></div>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-          <button class="btn" id="btnBackToMore" onclick="window.showMoreSubView('hub')" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12.5px; cursor:pointer; background:var(--panel-raised-2); border:1px solid var(--border); color:var(--text-muted); border-radius:20px;">
-            <span class="icon" id="iconGooseBack"></span>返回更多
-          </button>
-          <button type="button" id="btnGooseNewVersion" onclick="window.switchGooseVersion('new')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#ffa0a8,#ff6b7a);border:1px solid rgba(255,107,122,.35);color:#fff;border-radius:20px;box-shadow:0 5px 16px rgba(255,107,122,.2);">新版阿鵝 ↗</button>
-        </div>
-
         <!-- 阿鵝身分卡 (高質感深色向量徽章，無 emoji) -->
-        <div class="wallet-banner" style="background:linear-gradient(135deg, rgba(63,169,164,0.15) 0%, rgba(14,12,9,0.95) 60%, #162422 100%); border:1px solid rgba(63,169,164,0.3); padding:16px; border-radius:16px; margin-bottom:14px;">
+        <div class="wallet-banner" style="position:relative;background:linear-gradient(135deg, rgba(63,169,164,0.15) 0%, rgba(14,12,9,0.95) 60%, #162422 100%); border:1px solid rgba(63,169,164,0.3); padding:16px; border-radius:16px; margin-bottom:14px;">
+          <button type="button" id="btnGooseNewVersion" onclick="window.switchGooseVersion('new')" style="position:absolute;right:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#ffa0a8,#ff6b7a);border:1px solid rgba(255,107,122,.35);color:#fff;border-radius:20px;box-shadow:0 5px 16px rgba(255,107,122,.2);">新版 ↗</button>
           <div style="display:flex; align-items:center; gap:14px;">
             <div id="gooseAvatar" style="width:62px; height:62px; border-radius:50%; border:2px solid var(--teal); overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow:0 4px 16px rgba(63,169,164,0.3); background:#0a0d10;">
               <img src="metro_card.jpg" alt="阿鵝寫真頭貼" style="width:100%; height:100%; object-fit:cover; display:block;" />
@@ -6676,9 +6688,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v36</h2>
+    <h2 id="updateNotesTitle">已更新至 v37</h2>
     <div class="update-notes-list">
-      <div class="update-notes-group"><strong>新增（v36）</strong><ul><li>阿鵝管家新增新版輕應用入口，可在新版與原本舊版之間來回切換</li><li>新版保留獨立資料空間與原有粉色視覺風格；兩個版本皆可由左緣右滑返回更多</li></ul></div><div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
+      <div class="update-notes-group"><strong>新增（v37）</strong><ul><li>輕應用中心改為左右滑動選單，整合阿鵝管家、衣櫥、現場List與尚未啟用的金鑰掌控</li><li>阿鵝新舊版入口移入內容區，移除多餘頂部返回列；輕應用開啟時隱藏主 App 底部分頁列</li></ul><strong>新增（v36）</strong><ul><li>阿鵝管家新增新版輕應用入口，可在新版與原本舊版之間來回切換</li><li>新版保留獨立資料空間與原有粉色視覺風格；兩個版本皆可由左緣右滑返回更多</li></ul></div><div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
       <div class="update-notes-group"><strong>修正（v33）</strong><ul><li>錢包「返回財務」直接沿用 Git 舊版三點按鈕的完整膠囊樣式，包含底色、邊框、色彩、圓角與尺寸</li></ul></div>
       <div class="update-notes-group"><strong>修正（v32）</strong><ul><li>對齊主頁編輯模式操作列，固定取消與完成按鈕位置</li><li>錢包返回財務移入標題列，沿用 Git 舊版三點膠囊按鈕規格</li><li>相片庫改為每批載入 24 個項目並非同步解碼；WebView 內容程序中止時自動嘗試恢復</li></ul></div>
       <div class="update-notes-group"><strong>修正（v31）</strong><ul><li>從 Git 舊版取回紅底垃圾桶卡片與鉛筆編輯樣式，改為原位覆蓋，編輯時不移動格子或財務列</li><li>保留 v30 修正的編輯防誤觸及相片庫快速切頁防黑畫面</li></ul></div>
@@ -7177,8 +7189,9 @@ window.showMoreSubView = function(view) {
     var goose = document.getElementById('gooseSubView');
     var settings = document.getElementById('settingsSubView');
     var gooseNew = document.getElementById('gooseNewSubView');
-    var target = view === 'goose' ? goose : (view === 'settings' ? settings : null);
-    [goose, gooseNew, settings].forEach(function(el){
+    var liveList = document.getElementById('liveListSubView');
+    var target = view === 'goose' ? goose : (view === 'settings' ? settings : (view === 'live-list' ? liveList : null));
+    [goose, gooseNew, liveList, settings].forEach(function(el){
       if (!el || el === target) return;
       el.style.transition = 'transform 0.26s ease, opacity 0.22s ease';
       el.style.transform = 'translate3d(100%,0,0)';
@@ -7188,6 +7201,7 @@ window.showMoreSubView = function(view) {
     if (view === 'hub') {
       if (hub) { hub.style.display='block'; hub.style.transform='none'; hub.style.opacity='1'; }
       document.body.classList.remove('goose-view-active');
+      document.body.classList.remove('mini-app-view-active');
       var hubTitle = document.getElementById('brandTitle');
       if (hubTitle) hubTitle.textContent = '超級儀錶板';
       return;
@@ -7195,10 +7209,12 @@ window.showMoreSubView = function(view) {
     if (!target) return;
     if (hub) { hub.style.display='block'; hub.style.transform='none'; hub.style.opacity='1'; }
     document.body.classList.add('goose-view-active');
+    if (view === 'goose' || view === 'live-list') document.body.classList.add('mini-app-view-active');
+    else document.body.classList.remove('mini-app-view-active');
     target.style.backgroundColor = 'var(--bg)';
     target.style.isolation = 'isolate';
     var title = document.getElementById('brandTitle');
-    if (title) title.textContent = view === 'goose' ? '阿鵝管家' : '設定';
+    if (title) title.textContent = view === 'goose' ? '阿鵝管家' : (view === 'live-list' ? '現場List' : '設定');
     target.style.display='block';
     target.style.transition='none';
     target.style.opacity='1';
@@ -7229,15 +7245,24 @@ window.switchGooseVersion = function(version) {
   void incoming.offsetWidth;
   incoming.style.transition = 'transform 0.28s cubic-bezier(0.2,0.9,0.4,1)';
   incoming.style.transform = 'translate3d(0,0,0)';
+  document.body.classList.add('goose-view-active');
+  document.body.classList.add('mini-app-view-active');
   if (title) title.textContent = useNew ? '阿鵝管家' : '阿鵝管家（舊版）';
 };
 
 // 新版 iframe 內部的左緣右滑透過 postMessage 回到「更多」。
 window.addEventListener('message', function(event) {
-  var frame = document.getElementById('gooseNewFrame');
-  if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
-  if (event.data === 'goose-back-to-more') window.showMoreSubView('hub');
-  if (event.data === 'goose-switch-old') window.switchGooseVersion('old');
+  if (event.origin !== location.origin) return;
+  var gooseFrame = document.getElementById('gooseNewFrame');
+  var liveFrame = document.getElementById('liveListFrame');
+  if (gooseFrame && event.source === gooseFrame.contentWindow) {
+    if (event.data === 'goose-back-to-more') window.showMoreSubView('hub');
+    if (event.data === 'goose-switch-old') window.switchGooseVersion('old');
+    return;
+  }
+  if (liveFrame && event.source === liveFrame.contentWindow && event.data === 'live-list-back-to-more') {
+    window.showMoreSubView('hub');
+  }
 });
 
 // 將既有設定元件集中到獨立「設定」下層；保留原始 DOM ID 與事件。
@@ -8786,7 +8811,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v36';
+  var APP_VERSION = 'v37';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');

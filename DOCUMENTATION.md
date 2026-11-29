@@ -450,3 +450,14 @@ iOS App：WebView + Swift 原生層
 - 新版仍有 Three.js CDN 依賴（jsDelivr），3D GLB 功能首次載入或離線時可能無法工作；此為來源檔原有依賴，本次未改成本機載入。
 - Web 版本 v36；主 App 與所有 Xcode targets Marketing Version 36、Build Number 30。
 - 待完成檢查：新版 iframe 在 WKWebView 的 IndexedDB 持久性、3D CDN 載入、舊／新版按鈕切換、切換後資料／畫面狀態保留、兩版左緣右滑返回更多，以及 iframe 滾動時不誤觸返回。
+
+## 18. v37 輕應用滑動選單與沉浸式頁面（2026-11-30）
+
+- 「更多 > Mini App 輕應用中心」改為水平滑動／吸附式選單，四個項目依序為阿鵝管家、衣櫥、現場List、金鑰掌控。前三個入口可見，金鑰掌控位於滑動後方，仍維持「即將推出」與不可點擊狀態。
+- 將輕應用/樂團清單.html 整合為 www/mini-apps/live-list.html，透過獨立 iframe 開啟；保留現場List原有資料與功能。左緣向右滑（起點 28px 內、位移超過 75px、垂直偏移小於 90px）會回到「更多」。
+- 阿鵝舊版移除頂端「返回更多／新版」整列，將新版切換入口移入身分卡；阿鵝新版首頁移除頂端標題列，將舊版切換及設定入口移入主視覺橫幅。兩版原本的左緣右滑返回更多保留。
+- 阿鵝舊版、新版及現場List開啟時，隱藏主 App 原生底部分頁列；輕應用本身的內部分頁仍保留。
+- showMoreSubView 與 iframe postMessage 僅接受同源訊息及對應 iframe source，避免其他來源觸發返回／版本切換。
+- Web 版本 v37；主 App 與所有 Xcode targets Marketing Version 37、Build Number 31。
+- npx cap copy ios 成功；三份 Web HTML 的 inline JavaScript 通過 node --check；git diff --check 通過；www/index.html 與 ios/App/App/public/index.html SHA-256 一致。
+- 待 iPhone 實機驗收：輕應用橫向滑動與金鑰掌控露出、現場List資料顯示與返回手勢、阿鵝新舊版切換、兩版返回手勢，以及主 App 底部分頁列是否完全隱藏。程式與建置通過不代表上述觸控行為已實機驗收。
