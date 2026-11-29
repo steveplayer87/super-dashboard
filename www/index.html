@@ -441,6 +441,27 @@
     padding-top:20px;
   }
   .home-widget-editor > strong{display:block;margin-bottom:4px;}
+  .showcase-profile-list{display:flex;gap:8px;overflow-x:auto;padding:10px 0 14px;}
+  .showcase-profile-chip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface-2,rgba(255,255,255,.04));color:var(--text);border-radius:12px;padding:8px 11px;font-size:11px;max-width:150px;}
+  .showcase-profile-chip.active{border-color:var(--gold);background:rgba(212,175,55,.12);}
+  .showcase-editor-head,.showcase-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px;font-size:12px;font-weight:700;}
+  .showcase-label{display:block;font-size:10px;color:var(--text-muted);margin:11px 0 5px;}
+  .showcase-photo-strip{display:flex;gap:7px;overflow-x:auto;padding:8px 0;}
+  .showcase-photo-thumb{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:9px;border:1px solid var(--border);}
+  .showcase-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px;}
+  .showcase-control-grid input[type=range]{width:100%;accent-color:var(--gold);}
+  .showcase-control-grid input[type=color]{width:100%;height:34px;border:0;background:transparent;}
+  .showcase-preview-area{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(0,0,0,.12);}
+  .showcase-preview-tabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px;}
+  .showcase-preview-tabs button{border:1px solid var(--border);border-radius:8px;padding:5px 13px;background:transparent;color:var(--text-muted);font-size:10px;}
+  .showcase-preview-tabs button.active{color:var(--gold);border-color:var(--gold);}
+  .showcase-preview{position:relative;overflow:hidden;margin:0 auto;border-radius:16px;background:linear-gradient(135deg,#25211b,#050505);aspect-ratio:1/1;width:150px;}
+  .showcase-preview.medium{width:min(100%,320px);aspect-ratio:2/1;}
+  .showcase-preview.large{width:min(100%,320px);aspect-ratio:1/1;}
+  .showcase-preview img{position:absolute;width:100%;height:100%;object-fit:cover;transform-origin:center;}
+  .showcase-preview-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,rgba(0,0,0,.78));}
+  .showcase-preview-copy{position:absolute;left:12px;right:12px;bottom:12px;font-size:20px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;text-shadow:0 1px 4px #000;}
+  .showcase-actions{justify-content:flex-end;flex-wrap:wrap;}
 
   .promo-stars{
     position:absolute; inset:0; z-index:0;
@@ -4743,12 +4764,28 @@
           </div>
         </div>
       </div>
-      <div class="database-config home-widget-editor">
+      <div class="database-config home-widget-editor" id="showcaseManager">
         <strong>桌面小工具展示</strong>
-        <div class="database-subtitle">設定標語與圖片，儲存後加入「超級儀表板展示」小工具即可顯示。</div>
-        <input class="database-input" id="homeWidgetSlogan" maxlength="48" placeholder="輸入自訂標語">
-        <input class="database-input" id="homeWidgetImage" type="file" accept="image/*" aria-label="選擇小工具圖片">
-        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img id="homeWidgetPreview" alt="展示圖片預覽" style="display:none;width:52px;height:52px;object-fit:cover;border-radius:12px;"><button class="btn" id="homeWidgetSave">儲存展示內容</button><span id="homeWidgetStatus" class="database-subtitle"></span></div>
+        <div class="database-subtitle">建立多組照片展示；加入桌面後，可在每個 Widget 的編輯選單獨立選擇組別。</div>
+        <div id="showcaseProfileList" class="showcase-profile-list"></div>
+        <div class="showcase-editor-head"><span id="showcaseEditorTitle">新增展示組別</span><button type="button" class="btn" id="showcaseAdd">＋ 新增組別</button></div>
+        <label class="showcase-label" for="showcaseName">組別名稱</label><input class="database-input" id="showcaseName" maxlength="24" placeholder="例如：旅行、日常、喜歡的風景">
+        <label class="showcase-label" for="showcaseSlogan">顯示文字</label><input class="database-input" id="showcaseSlogan" maxlength="48" placeholder="輸入自訂標語">
+        <label class="showcase-label" for="showcaseImages">照片（可多選）</label><input class="database-input" id="showcaseImages" type="file" accept="image/*" multiple>
+        <div id="showcasePhotoStrip" class="showcase-photo-strip"></div>
+        <div class="showcase-control-grid">
+          <div><label class="showcase-label" for="showcaseFontSize">文字大小 <span id="showcaseFontSizeValue">20</span></label><input id="showcaseFontSize" type="range" min="12" max="32" value="20"></div>
+          <div><label class="showcase-label" for="showcaseFontWeight">文字粗細</label><select class="database-input" id="showcaseFontWeight"><option value="regular">一般</option><option value="medium">中等</option><option value="semibold">半粗</option><option value="bold" selected>粗體</option><option value="heavy">特粗</option></select></div>
+          <div><label class="showcase-label" for="showcaseTextColor">文字顏色</label><input id="showcaseTextColor" type="color" value="#ffffff"></div>
+          <div><label class="showcase-label" for="showcaseZoom">照片縮放 <span id="showcaseZoomValue">100%</span></label><input id="showcaseZoom" type="range" min="100" max="220" value="100"></div>
+          <div><label class="showcase-label" for="showcaseOffsetX">水平位置</label><input id="showcaseOffsetX" type="range" min="-100" max="100" value="0"></div>
+          <div><label class="showcase-label" for="showcaseOffsetY">垂直位置</label><input id="showcaseOffsetY" type="range" min="-100" max="100" value="0"></div>
+        </div>
+        <div class="showcase-preview-area">
+          <div class="showcase-preview-tabs"><button type="button" class="active" data-size="small">小</button><button type="button" data-size="medium">中</button><button type="button" data-size="large">大</button></div>
+          <div id="showcasePreview" class="showcase-preview small"><img id="showcasePreviewImage" alt="照片預覽"><div class="showcase-preview-shade"></div><div class="showcase-preview-copy" id="showcasePreviewCopy">把喜歡的日常放在眼前</div></div>
+        </div>
+        <div class="showcase-actions"><button type="button" class="btn" id="showcaseDelete" style="display:none;">刪除此組</button><button type="button" class="btn done" id="showcaseSave">儲存組別</button><span id="showcaseStatus" class="database-subtitle" aria-live="polite"></span></div>
       </div>
     </div>
 
@@ -5655,7 +5692,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v34 · 桌面小工具版面與圖片顯示修正</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v35 · 多組照片桌面小工具</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6634,9 +6671,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v34</h2>
+    <h2 id="updateNotesTitle">已更新至 v35</h2>
     <div class="update-notes-list">
-      <div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
+      <div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
       <div class="update-notes-group"><strong>修正（v33）</strong><ul><li>錢包「返回財務」直接沿用 Git 舊版三點按鈕的完整膠囊樣式，包含底色、邊框、色彩、圓角與尺寸</li></ul></div>
       <div class="update-notes-group"><strong>修正（v32）</strong><ul><li>對齊主頁編輯模式操作列，固定取消與完成按鈕位置</li><li>錢包返回財務移入標題列，沿用 Git 舊版三點膠囊按鈕規格</li><li>相片庫改為每批載入 24 個項目並非同步解碼；WebView 內容程序中止時自動嘗試恢復</li></ul></div>
       <div class="update-notes-group"><strong>修正（v31）</strong><ul><li>從 Git 舊版取回紅底垃圾桶卡片與鉛筆編輯樣式，改為原位覆蓋，編輯時不移動格子或財務列</li><li>保留 v30 修正的編輯防誤觸及相片庫快速切頁防黑畫面</li></ul></div>
@@ -8712,7 +8749,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v34';
+  var APP_VERSION = 'v35';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -15317,7 +15354,28 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   document.addEventListener('DOMContentLoaded',function(){var ep=document.getElementById('databaseEndpoint'),save=document.getElementById('databaseSaveEndpoint'),sync=document.getElementById('databaseSyncNow'),host=document.getElementById('databaseRecords'),add=document.getElementById('databaseAddBtn');if(!ep)return;try{ep.value=localStorage.getItem(EP)||DEFAULT_EP}catch(e){ep.value=DEFAULT_EP}render();if(add)add.onclick=function(){addOrEdit(null)};if(host)host.addEventListener('click',function(e){var b=e.target.closest('[data-action]'),a=b&&b.dataset.action,card=b&&b.closest('[data-id]');if(!a||!card)return;var rows=read(),r=rows.find(function(x){return x.id===card.dataset.id});if(!r)return;if(a==='edit')addOrEdit(r);else if(confirm('刪除此筆本機資料？')){write(rows.filter(function(x){return x.id!==r.id}));render()}});if(save)save.onclick=function(){var val=ep.value.trim();if(val&&(!/^https:\/\//i.test(val))){alert('資料來源必須使用 HTTPS。');return}localStorage.setItem(EP,val);status('來源已儲存在本機');};function status(t){var s=document.getElementById('databaseSyncStatus');if(s)s.textContent=t}async function doSync(){var url=(ep.value||'').trim();if(!url){status('請先設定 webhook');return}if(!/^https:\/\//i.test(url)){status('只允許 HTTPS');return}if(sync)sync.disabled=true;status('同步中…');try{var c=new AbortController(),timer=setTimeout(function(){c.abort()},15000),res=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store',signal:c.signal});clearTimeout(timer);if(!res.ok)throw Error('HTTP '+res.status);var body=await res.json(),items=Array.isArray(body)?body:(Array.isArray(body.items)?body.items:null);if(!items)throw Error('回應需為 JSON 陣列或 {items:[]}');var localRows=read().filter(function(x){return !x.remote});var rows=items.map(function(x,i){return{id:String(x.id||('remote_'+i)),title:String(x.title||x.name||('資料 '+(i+1))),data:x.data===undefined?x:x.data,updatedAt:new Date().toLocaleString(),remote:true}});write(rows.concat(localRows));render();localStorage.setItem(EP,url);status('已同步 '+rows.length+' 筆並存入本機');}catch(e){status('同步失敗：'+(e.name==='AbortError'?'逾時':e.message))}finally{if(sync)sync.disabled=false}}if(sync)sync.onclick=doSync;window.syncDashboardDatabase=doSync;document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.currentPage==='database'&&localStorage.getItem(EP))doSync()});window.addEventListener('online',function(){if(window.currentPage==='database'&&localStorage.getItem(EP))doSync()});setInterval(function(){if(!document.hidden&&window.currentPage==='database'&&localStorage.getItem(EP))doSync()},15*60*1000);});
 })();
 </script>
-<script>(function(){var K='super_dashboard_home_widget_v1';document.addEventListener('DOMContentLoaded',function(){var slogan=document.getElementById('homeWidgetSlogan'),file=document.getElementById('homeWidgetImage'),preview=document.getElementById('homeWidgetPreview'),save=document.getElementById('homeWidgetSave'),status=document.getElementById('homeWidgetStatus');if(!slogan)return;var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}slogan.value=saved.slogan||'';var imageData=saved.image||'';function show(){if(preview){preview.src=imageData;preview.style.display=imageData?'block':'none'}}show();if(file)file.addEventListener('change',function(){var f=file.files&&file.files[0];if(!f)return;if(f.size>12*1024*1024){file.value='';status.textContent='圖片超過 12 MB';return}var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var c=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);imageData=c.toDataURL('image/jpeg',.78);URL.revokeObjectURL(url);show()};img.onerror=function(){URL.revokeObjectURL(url);status.textContent='無法讀取圖片'};img.src=url});if(save)save.onclick=function(){var data={slogan:slogan.value.trim(),image:imageData};try{localStorage.setItem(K,JSON.stringify(data));if(window.callNative)window.callNative('save-home-widget',data);status.textContent='已儲存，可加入桌面小工具';}catch(e){status.textContent='儲存失敗，請縮小圖片'}}})})();</script>
+<script>(function(){
+  'use strict';
+  var DB='super-dashboard-showcase-v1',STORE='profiles',profiles=[],activeId=null,activeSize='small',currentImages=[];
+  function el(id){return document.getElementById(id)}
+  function uid(){return 'show_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7)}
+  function dbOpen(){return new Promise(function(resolve,reject){var req=indexedDB.open(DB,1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};req.onsuccess=function(){resolve(req.result)};req.onerror=function(){reject(req.error)}})}
+  async function dbAll(){var db=await dbOpen();return new Promise(function(resolve,reject){var r=db.transaction(STORE,'readonly').objectStore(STORE).getAll();r.onsuccess=function(){resolve(r.result||[])};r.onerror=function(){reject(r.error)}})}
+  async function dbPutAll(rows){var db=await dbOpen();return new Promise(function(resolve,reject){var tx=db.transaction(STORE,'readwrite'),st=tx.objectStore(STORE);st.clear();rows.forEach(function(x){st.put(x)});tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)}})}
+  function current(){return profiles.find(function(p){return p.id===activeId})||null}
+  function val(id){return el(id).value}
+  function setStatus(t){el('showcaseStatus').textContent=t}
+  function paintList(){el('showcaseProfileList').innerHTML=profiles.map(function(p){return '<button type="button" class="showcase-profile-chip '+(p.id===activeId?'active':'')+'" data-profile="'+p.id+'">'+escapeHTML(p.name||'未命名組別')+'</button>'}).join('')}
+  function escapeHTML(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fillEditor(p){p=p||{id:uid(),name:'',slogan:'',images:[],fontSize:20,fontWeight:'bold',textColor:'#ffffff',zoom:100,offsetX:0,offsetY:0};activeId=p.id;currentImages=(p.images||[]).slice();el('showcaseName').value=p.name||'';el('showcaseSlogan').value=p.slogan||'';el('showcaseFontSize').value=p.fontSize||20;el('showcaseFontSizeValue').textContent=el('showcaseFontSize').value;el('showcaseFontWeight').value=p.fontWeight||'bold';el('showcaseTextColor').value=p.textColor||'#ffffff';el('showcaseZoom').value=p.zoom||100;el('showcaseZoomValue').textContent=(p.zoom||100)+'%';el('showcaseOffsetX').value=p.offsetX||0;el('showcaseOffsetY').value=p.offsetY||0;el('showcaseEditorTitle').textContent=profiles.some(function(x){return x.id===p.id})?'編輯展示組別':'新增展示組別';el('showcaseDelete').style.display=profiles.some(function(x){return x.id===p.id})?'':'none';el('showcaseImages').value='';renderPhotos();renderPreview();paintList()}
+  function renderPhotos(){el('showcasePhotoStrip').innerHTML=currentImages.map(function(src,i){return '<button type="button" data-remove-photo="'+i+'" style="position:relative;flex:0 0 58px;width:58px;height:58px;padding:0;border:0;background:transparent;"><img class="showcase-photo-thumb" src="'+src+'" alt="照片 '+(i+1)+'" style="width:58px;height:58px;"><span style="position:absolute;right:-3px;top:-4px;background:#a33;color:#fff;border-radius:50%;width:18px;height:18px;font-size:13px;line-height:18px;">×</span></button>'}).join('')}
+  function renderPreview(){var src=currentImages[0]||'';el('showcasePreviewImage').src=src;el('showcasePreviewImage').style.display=src?'block':'none';var copy=el('showcasePreviewCopy');copy.textContent=val('showcaseSlogan')||'把喜歡的日常放在眼前';copy.style.fontSize=val('showcaseFontSize')+'px';copy.style.fontWeight=val('showcaseFontWeight');copy.style.color=val('showcaseTextColor');var z=Number(val('showcaseZoom'))/100,x=Number(val('showcaseOffsetX'))/100,y=Number(val('showcaseOffsetY'))/100;el('showcasePreviewImage').style.transform='translate('+x*100+'%,'+y*100+'%) scale('+z+')';el('showcasePreviewImage').style.transformOrigin='center';}
+  function syncNative(){if(!window.callNative)return;var payload=profiles.map(function(p){return{id:p.id,name:p.name,slogan:p.slogan,images:p.images,fontSize:Number(p.fontSize)||20,fontWeight:p.fontWeight||'bold',textColor:p.textColor||'#ffffff',zoom:(Number(p.zoom)||100)/100,offsetX:(Number(p.offsetX)||0)/100,offsetY:(Number(p.offsetY)||0)/100}});window.callNative('save-home-widget-profiles',{profiles:payload})}
+  async function compress(file){return new Promise(function(resolve,reject){var url=URL.createObjectURL(file),img=new Image();img.onload=function(){var scale=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.76))};img.onerror=function(){URL.revokeObjectURL(url);reject(Error('無法讀取 '+file.name))};img.src=url})}
+  async function save(){var p=current()||{id:uid(),images:[]};p.name=val('showcaseName').trim()||'未命名組別';p.slogan=val('showcaseSlogan').trim();p.images=currentImages.slice();p.fontSize=Number(val('showcaseFontSize'));p.fontWeight=val('showcaseFontWeight');p.textColor=val('showcaseTextColor');p.zoom=Number(val('showcaseZoom'));p.offsetX=Number(val('showcaseOffsetX'));p.offsetY=Number(val('showcaseOffsetY'));var i=profiles.findIndex(function(x){return x.id===p.id});if(i<0)profiles.push(p);else profiles[i]=p;try{await dbPutAll(profiles);syncNative();paintList();fillEditor(p);setStatus('已儲存；可在桌面 Widget 編輯時選擇此組別')}catch(e){setStatus('儲存失敗：'+e.message)}}
+  async function init(){try{profiles=await dbAll()}catch(e){setStatus('本機資料庫無法開啟');return}if(!profiles.length){try{var legacy=JSON.parse(localStorage.getItem('super_dashboard_home_widget_v1')||'{}');if(legacy.image||legacy.slogan){profiles=[{id:uid(),name:'原本的展示',slogan:legacy.slogan||'',images:legacy.image?[legacy.image]:[],fontSize:20,fontWeight:'bold',textColor:'#ffffff',zoom:100,offsetX:0,offsetY:0}];await dbPutAll(profiles)}}catch(e){}}if(profiles.length)fillEditor(profiles[0]);else fillEditor(null);paintList();syncNative()}
+  document.addEventListener('DOMContentLoaded',function(){if(!el('showcaseManager'))return;el('showcaseAdd').onclick=function(){fillEditor(null);setStatus('建立新組別後按「儲存組別」')};el('showcaseProfileList').onclick=function(e){var b=e.target.closest('[data-profile]');if(!b)return;var p=current();if(p){p.name=val('showcaseName');p.slogan=val('showcaseSlogan');p.images=currentImages.slice();p.fontSize=Number(val('showcaseFontSize'));p.fontWeight=val('showcaseFontWeight');p.textColor=val('showcaseTextColor');p.zoom=Number(val('showcaseZoom'));p.offsetX=Number(val('showcaseOffsetX'));p.offsetY=Number(val('showcaseOffsetY'))}var next=profiles.find(function(x){return x.id===b.dataset.profile});if(next){dbPutAll(profiles).then(function(){syncNative();fillEditor(next)}).catch(function(){setStatus('切換前儲存失敗')})}};el('showcasePhotoStrip').onclick=function(e){var b=e.target.closest('[data-remove-photo]');if(!b)return;currentImages.splice(Number(b.dataset.removePhoto),1);renderPhotos();renderPreview()};el('showcaseImages').onchange=async function(){var files=Array.from(this.files||[]);if(!files.length)return;if(files.some(function(f){return f.size>20*1024*1024})){setStatus('單張照片不可超過 20 MB');this.value='';return}setStatus('正在處理照片…');try{var added=await Promise.all(files.map(compress));currentImages=currentImages.concat(added).slice(0,12);renderPhotos();renderPreview();setStatus('已加入 '+added.length+' 張照片（每組最多 12 張）')}catch(e){setStatus(e.message)}};el('showcaseSave').onclick=save;el('showcaseDelete').onclick=async function(){if(!current()||!confirm('確定刪除此展示組別？'))return;profiles=profiles.filter(function(p){return p.id!==activeId});await dbPutAll(profiles);syncNative();if(profiles.length)fillEditor(profiles[0]);else fillEditor(null);paintList();setStatus('組別已刪除')};document.querySelectorAll('.showcase-preview-tabs button').forEach(function(b){b.onclick=function(){activeSize=b.dataset.size;document.querySelectorAll('.showcase-preview-tabs button').forEach(function(x){x.classList.toggle('active',x===b)});el('showcasePreview').className='showcase-preview '+activeSize}});['showcaseSlogan','showcaseFontSize','showcaseFontWeight','showcaseTextColor','showcaseZoom','showcaseOffsetX','showcaseOffsetY'].forEach(function(id){el(id).addEventListener('input',function(){if(id==='showcaseFontSize')el('showcaseFontSizeValue').textContent=this.value;if(id==='showcaseZoom')el('showcaseZoomValue').textContent=this.value+'%';renderPreview()})});init()});
+})();</script>
 <script>(function(){var K='super_dashboard_cwa_weather_v1',ENDPOINT='https://super-dashboard-weather.jispig28.workers.dev/api/weather';window.refreshDashboardWeather=async function(){if(ENDPOINT.indexOf('__CWA_')===0)return;try{var r=await fetch(ENDPOINT+'?city=%E8%87%BA%E5%8C%97%E5%B8%82&district=%E4%B8%AD%E6%AD%A3%E5%8D%80',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);var w=await r.json();if(w.temperature===null||w.temperature===undefined)return;var data={temperature:String(w.temperature),weather:String(w.weather||'多雲'),rainProbability:Number(w.rainProbability)||0,updatedAt:Date.now()/1000,iconUrl:w.iconUrl||''};localStorage.setItem(K,JSON.stringify(data));if(window.callNative)window.callNative('save-cwa-weather',data);var icon=document.getElementById('dashboardWeatherIcon');if(icon&&data.iconUrl)icon.src=data.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp)temp.textContent=data.temperature+'°C'}catch(e){console.warn('CWA weather refresh failed',e)}};document.addEventListener('DOMContentLoaded',function(){var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}var icon=document.getElementById('dashboardWeatherIcon');if(icon&&saved.iconUrl)icon.src=saved.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp&&saved.temperature)temp.textContent=saved.temperature+'°C';window.refreshDashboardWeather();setInterval(function(){if(!document.hidden)window.refreshDashboardWeather()},30*60*1000)})})();</script>
 </body>
 </html>

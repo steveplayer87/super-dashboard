@@ -427,3 +427,16 @@ iOS App：WebView + Swift 原生層
 - `npx cap copy ios` 成功；6 個 inline JavaScript 區塊通過 `node --check`；`git diff --check` 通過；`www/index.html` 與 Capacitor 複製資產 SHA／內容一致。
 - Xcode `App` scheme 對指定 iPhone 17 Pro 建置成功（使用 `-allowProvisioningUpdates`；有既有 Swift／AppIcon 警告，未阻斷建置）。v34 已安裝至 UDID `00008150-001A6CA23420401C`。
 - 安裝後未強制啟動 App；Widget 在 iPhone 主畫面的實際呈現、舊 Widget 是否需移除後重新加入，以及儲存新標語／圖片後是否即時刷新，仍待使用者實機確認。版本安裝成功不等於視覺驗收通過。
+
+## 16. v35 多組照片桌面小工具（2026-11-30）
+
+- 桌面展示設定改為多組照片管理：可新增、切換編輯及刪除組別；每組可加入最多 12 張照片，單張原始匯入上限 20MB，前端會縮放壓縮為 JPEG 後存入 IndexedDB。
+- 每組可設定標語、文字大小、文字粗細、文字顏色，以及照片縮放、水平位置與垂直位置；提供小／中／大尺寸預覽。
+- Widget 改用 `AppIntentConfiguration` 與動態 `AppEntity` 組別查詢，讓每個主畫面 Widget 實例能在 iOS Widget 編輯選單中各自選擇展示組別；新增 `.systemLarge`。
+- 多張照片由 Widget timeline 輪播排程（每張間隔 6 小時，更新仍受 iOS WidgetKit 排程政策限制，不保證精準更新時間；不是連續動畫）。
+- 照片資料由 App Group 共用容器 `WidgetMedia/` 存檔，組別中繼資料存於 App Group UserDefaults；不再將多張大圖直接塞進 UserDefaults。主 App 的照片組別資料使用 IndexedDB 持久化。
+- 原本單組 `super_dashboard_home_widget_v1` 若存在，首次初始化時會遷移成「原本的展示」組別。
+- Web APP_VERSION 更新為 v35；主 App 與所有 Xcode targets 的 Marketing Version 更新為 35、Build Number 更新為 29。
+- `npx cap copy ios` 成功；6 個 inline JavaScript 區塊通過 `node --check`；`git diff --check` 通過；`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致。
+- Xcode App scheme 對指定 iPhone 17 Pro 的 Debug build 成功。AppIntents metadata 首次建置發現 WidgetConfigurationIntent 參數必須為 optional，已修正後重新建置成功。仍有專案既有 Swift／AppIcon 警告。
+- 尚待 iPhone 實機驗收：新增多組、切換／刪除、照片多選及移除、重開 App 後資料是否保留、Widget 編輯選單是否可選組別、不同尺寸裁切、每個 Widget 實例是否各自保存組別，以及多照片時間輪播行為。建置成功不代表上述互動已驗收。

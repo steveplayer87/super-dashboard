@@ -1160,6 +1160,42 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             WatchSyncManager.shared.send(cards: cards)
             return
         }
+        if act == "save-home-widget-profiles", let dict = params as? [String: Any],
+           let incoming = dict["profiles"] as? [[String: Any]],
+           let shared = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard"),
+           let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.steveplayer87.superdashboard") {
+            let mediaDirectory = container.appendingPathComponent("WidgetMedia", isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: mediaDirectory, withIntermediateDirectories: true)
+                var savedProfiles: [[String: Any]] = []
+                for var profile in incoming {
+                    let rawImages = profile["images"] as? [String] ?? []
+                    var filenames: [String] = []
+                    for raw in rawImages {
+                        let payload = raw.components(separatedBy: ",").last ?? raw
+                        guard let data = Data(base64Encoded: payload), data.count <= 8 * 1024 * 1024 else { continue }
+                        let filename = UUID().uuidString + ".jpg"
+                        try data.write(to: mediaDirectory.appendingPathComponent(filename), options: .atomic)
+                        filenames.append(filename)
+                    }
+                    profile.removeValue(forKey: "images")
+                    profile["imageFiles"] = filenames
+                    savedProfiles.append(profile)
+                }
+                let retained = Set(savedProfiles.flatMap { $0["imageFiles"] as? [String] ?? [] })
+                let oldProfiles = shared.array(forKey: "showcaseProfiles") as? [[String: Any]] ?? []
+                let oldFiles = Set(oldProfiles.flatMap { $0["imageFiles"] as? [String] ?? [] })
+                shared.set(savedProfiles, forKey: "showcaseProfiles")
+                shared.synchronize()
+                for filename in oldFiles.subtracting(retained) {
+                    try? FileManager.default.removeItem(at: mediaDirectory.appendingPathComponent(filename))
+                }
+                WidgetCenter.shared.reloadTimelines(ofKind: "SuperDashboardShowcaseWidget")
+            } catch {
+                NSLog("[ShowcaseWidget] Failed to save profiles: %@", error.localizedDescription)
+            }
+            return
+        }
         if act == "save-home-widget", let dict = params as? [String: Any] {
             let shared = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")
             shared?.set(dict["slogan"] as? String ?? "", forKey: "homeWidgetSlogan")
