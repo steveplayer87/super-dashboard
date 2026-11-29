@@ -440,3 +440,13 @@ iOS App：WebView + Swift 原生層
 - `npx cap copy ios` 成功；6 個 inline JavaScript 區塊通過 `node --check`；`git diff --check` 通過；`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致。
 - Xcode App scheme 對指定 iPhone 17 Pro 的 Debug build 成功。AppIntents metadata 首次建置發現 WidgetConfigurationIntent 參數必須為 optional，已修正後重新建置成功。仍有專案既有 Swift／AppIcon 警告。
 - 尚待 iPhone 實機驗收：新增多組、切換／刪除、照片多選及移除、重開 App 後資料是否保留、Widget 編輯選單是否可選組別、不同尺寸裁切、每個 Widget 實例是否各自保存組別，以及多照片時間輪播行為。建置成功不代表上述互動已驗收。
+
+## 17. v36 阿鵝管家新舊版切換入口（2026-11-30）
+
+- 將 `輕應用/阿鵝管家.html` 作為新版來源，複製至 `www/mini-apps/goose-butler-v2.html`，透過獨立 iframe 嵌入儀表板「更多 > 阿鵝管家」入口；舊版原有 `gooseSubView` DOM、資料庫與功能未刪除。
+- 舊版標題列右上新增粉色漸層「新版阿鵝」切換鈕；新版首頁相同右上位置新增「舊版」按鈕，可返回原本版本。切換使用獨立進出動畫，舊版與新版狀態分開保留。
+- 新版 iframe 加入左側 28px 起點、向右滑超過 75px 且垂直位移小於 90px 的返回手勢；以同源 `postMessage` 通知外層返回「更多」。舊版原有左緣右滑返回更多邏輯保留。
+- 新版 IndexedDB `egg-butler` 與舊版原有 `super-dashboard-goose-media`／Notion localStorage 狀態彼此獨立；不自動搬移或覆蓋資料。
+- 新版仍有 Three.js CDN 依賴（jsDelivr），3D GLB 功能首次載入或離線時可能無法工作；此為來源檔原有依賴，本次未改成本機載入。
+- Web 版本 v36；主 App 與所有 Xcode targets Marketing Version 36、Build Number 30。
+- 待完成檢查：新版 iframe 在 WKWebView 的 IndexedDB 持久性、3D CDN 載入、舊／新版按鈕切換、切換後資料／畫面狀態保留、兩版左緣右滑返回更多，以及 iframe 滾動時不誤觸返回。

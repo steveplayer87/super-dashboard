@@ -5692,7 +5692,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v35 · 多組照片桌面小工具</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v36 · 阿鵝管家新舊版切換</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -5755,6 +5755,11 @@
         </div>
       </div>
 
+      <!-- 阿鵝管家新版：獨立輕應用，與舊版資料及 DOM 隔離 -->
+      <div id="gooseNewSubView" style="display:none;position:fixed;inset:0;z-index:91;background:#fff3f2;overflow:hidden;">
+        <iframe id="gooseNewFrame" title="阿鵝管家新版" src="mini-apps/goose-butler-v2.html" style="display:block;width:100%;height:100%;border:0;background:#fff3f2;" allow="fullscreen"></iframe>
+      </div>
+
       <!-- 阿鵝管家 專屬子頁面 -->
       <div id="gooseSubView" style="display:none; position:fixed; inset:0; z-index:90; background:var(--bg, #0E0C09); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 70px); box-sizing:border-box;">
                 <!-- 系統級手勢返回左側感應條 -->
@@ -5763,7 +5768,7 @@
           <button class="btn" id="btnBackToMore" onclick="window.showMoreSubView('hub')" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12.5px; cursor:pointer; background:var(--panel-raised-2); border:1px solid var(--border); color:var(--text-muted); border-radius:20px;">
             <span class="icon" id="iconGooseBack"></span>返回更多
           </button>
-          <span style="font-size:12px; color:var(--text-muted); font-weight:500;">守護夥伴中樞</span>
+          <button type="button" id="btnGooseNewVersion" onclick="window.switchGooseVersion('new')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#ffa0a8,#ff6b7a);border:1px solid rgba(255,107,122,.35);color:#fff;border-radius:20px;box-shadow:0 5px 16px rgba(255,107,122,.2);">新版阿鵝 ↗</button>
         </div>
 
         <!-- 阿鵝身分卡 (高質感深色向量徽章，無 emoji) -->
@@ -6671,9 +6676,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v35</h2>
+    <h2 id="updateNotesTitle">已更新至 v36</h2>
     <div class="update-notes-list">
-      <div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
+      <div class="update-notes-group"><strong>新增（v36）</strong><ul><li>阿鵝管家新增新版輕應用入口，可在新版與原本舊版之間來回切換</li><li>新版保留獨立資料空間與原有粉色視覺風格；兩個版本皆可由左緣右滑返回更多</li></ul></div><div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
       <div class="update-notes-group"><strong>修正（v33）</strong><ul><li>錢包「返回財務」直接沿用 Git 舊版三點按鈕的完整膠囊樣式，包含底色、邊框、色彩、圓角與尺寸</li></ul></div>
       <div class="update-notes-group"><strong>修正（v32）</strong><ul><li>對齊主頁編輯模式操作列，固定取消與完成按鈕位置</li><li>錢包返回財務移入標題列，沿用 Git 舊版三點膠囊按鈕規格</li><li>相片庫改為每批載入 24 個項目並非同步解碼；WebView 內容程序中止時自動嘗試恢復</li></ul></div>
       <div class="update-notes-group"><strong>修正（v31）</strong><ul><li>從 Git 舊版取回紅底垃圾桶卡片與鉛筆編輯樣式，改為原位覆蓋，編輯時不移動格子或財務列</li><li>保留 v30 修正的編輯防誤觸及相片庫快速切頁防黑畫面</li></ul></div>
@@ -7171,8 +7176,9 @@ window.showMoreSubView = function(view) {
     var hub = document.getElementById('moreHubView');
     var goose = document.getElementById('gooseSubView');
     var settings = document.getElementById('settingsSubView');
+    var gooseNew = document.getElementById('gooseNewSubView');
     var target = view === 'goose' ? goose : (view === 'settings' ? settings : null);
-    [goose, settings].forEach(function(el){
+    [goose, gooseNew, settings].forEach(function(el){
       if (!el || el === target) return;
       el.style.transition = 'transform 0.26s ease, opacity 0.22s ease';
       el.style.transform = 'translate3d(100%,0,0)';
@@ -7202,6 +7208,37 @@ window.showMoreSubView = function(view) {
     target.style.transform='translate3d(0,0,0)';
   } catch(e) { console.error('showMoreSubView error', e); }
 };
+
+// 阿鵝新舊版共用同一個入口層級；舊版 DOM／資料保留，不互相覆寫。
+window.switchGooseVersion = function(version) {
+  var oldView = document.getElementById('gooseSubView');
+  var newView = document.getElementById('gooseNewSubView');
+  var title = document.getElementById('brandTitle');
+  if (!oldView || !newView) return;
+  var useNew = version === 'new';
+  var outgoing = useNew ? oldView : newView;
+  var incoming = useNew ? newView : oldView;
+  outgoing.style.transition = 'transform 0.22s ease, opacity 0.18s ease';
+  outgoing.style.transform = 'translate3d(100%,0,0)';
+  outgoing.style.opacity = '0';
+  setTimeout(function(){ outgoing.style.display='none'; outgoing.style.transform='none'; outgoing.style.opacity='1'; }, 230);
+  incoming.style.display = 'block';
+  incoming.style.transition = 'none';
+  incoming.style.opacity = '1';
+  incoming.style.transform = 'translate3d(100%,0,0)';
+  void incoming.offsetWidth;
+  incoming.style.transition = 'transform 0.28s cubic-bezier(0.2,0.9,0.4,1)';
+  incoming.style.transform = 'translate3d(0,0,0)';
+  if (title) title.textContent = useNew ? '阿鵝管家' : '阿鵝管家（舊版）';
+};
+
+// 新版 iframe 內部的左緣右滑透過 postMessage 回到「更多」。
+window.addEventListener('message', function(event) {
+  var frame = document.getElementById('gooseNewFrame');
+  if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
+  if (event.data === 'goose-back-to-more') window.showMoreSubView('hub');
+  if (event.data === 'goose-switch-old') window.switchGooseVersion('old');
+});
 
 // 將既有設定元件集中到獨立「設定」下層；保留原始 DOM ID 與事件。
 window.initMoreSettings = function() {
@@ -8749,7 +8786,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v35';
+  var APP_VERSION = 'v36';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
