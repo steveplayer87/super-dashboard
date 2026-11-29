@@ -461,3 +461,15 @@ iOS App：WebView + Swift 原生層
 - Web 版本 v37；主 App 與所有 Xcode targets Marketing Version 37、Build Number 31。
 - npx cap copy ios 成功；三份 Web HTML 的 inline JavaScript 通過 node --check；git diff --check 通過；www/index.html 與 ios/App/App/public/index.html SHA-256 一致。
 - 待 iPhone 實機驗收：輕應用橫向滑動與金鑰掌控露出、現場List資料顯示與返回手勢、阿鵝新舊版切換、兩版返回手勢，以及主 App 底部分頁列是否完全隱藏。程式與建置通過不代表上述觸控行為已實機驗收。
+
+
+## 19. v38 輕應用全螢幕與阿鵝舊版視覺修正（2026-11-30）
+
+- 所有透過主 App 內嵌的輕應用（阿鵝舊版、新版、現場List）開啟時，統一隱藏主 App 頂部品牌標題列及底部分頁列；衣櫥由原生全螢幕 View Controller 呈現，本身不包含主 App 標題列／分頁列。
+- 阿鵝舊版最上方身分卡停用共用 .wallet-banner::after 掃光動畫，其他錢包橫幅不受影響；卡片照片改用 參考圖/IMG_0541.HEIC 轉製的 www/assets/goose-avatar-reference.jpg，原始參考照片保留不變。
+- 更多頁的阿鵝管家入口圖示改用 Health Icons 的 Duck outline SVG（www/assets/icons/duck.svg），來源：https://healthicons.org/icon/outline/zoonoses/duck ，採 CC0 授權；圖示以本機資產載入，不依賴執行時網路。
+- Web APP_VERSION、主 App 及所有 iOS／Watch targets Marketing Version 統一為 v38；Build Number 統一為 32。
+- npx cap copy ios 成功；www/index.html 的 5 個 inline JavaScript 區塊、阿鵝新版與現場List各 2 個 inline JavaScript 區塊均通過 node --check；git diff --check 通過。
+- www/index.html 與 ios/App/App/public/index.html SHA-256 一致；阿鵝照片與 Duck SVG 兩項靜態資產均確認已複製至 iOS bundle 且內容相同。
+- Xcode App scheme 對指定 iPhone 17 Pro 建置成功；App bundle 版本確認為 Marketing Version 38、Build Number 32。僅有既有 File Provider API deprecated 警告。
+- v38 已安裝至指定 iPhone 17 Pro；未強制啟動 App。標題列／底部分頁列、照片裁切及 icon 顯示仍待使用者在手機上確認，不能以安裝成功代替視覺驗收。

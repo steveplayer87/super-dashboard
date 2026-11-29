@@ -4683,7 +4683,11 @@
   }
 
 
+  /* 所有輕應用皆採全螢幕沉浸模式：隱藏主 App 頂部品牌標題列與底部分頁列。 */
+  body.mini-app-view-active .topbar,
   body.mini-app-view-active .tabbar{display:none!important;}
+  /* 阿鵝舊版身分卡不使用主 App 錢包橫幅的掃光動畫。 */
+  #gooseSubView .wallet-banner::after{display:none!important;animation:none!important;content:none!important;}
 
   #miniAppTrack::-webkit-scrollbar{display:none;}
 </style>
@@ -5449,7 +5453,7 @@
             <!-- 1. 阿鵝管家 (專屬鴨子向量圖標) -->
             <div class="mini-app-item" id="entryGooseHub" onclick="window.showMoreSubView('goose')" style="flex:0 0 calc((100% - 24px)/3); scroll-snap-align:start; background:var(--panel-raised); border:1px solid var(--border); border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; cursor:pointer; transition:transform .2s ease; position:relative;">
               <div style="width:48px; height:48px; border-radius:14px; background:linear-gradient(135deg, rgba(63,169,164,0.25), rgba(63,169,164,0.08)); border:1px solid rgba(63,169,164,0.35); display:flex; align-items:center; justify-content:center; color:var(--teal); margin-bottom:8px;">
-                <svg class="icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h3a2 2 0 0 1 0 4h-2"/><circle cx="12" cy="7" r="4"/><circle cx="13" cy="6" r="0.8" fill="currentColor"/><path d="M9 10c-2.5 1-4 3.5-4 6.5A4.5 4.5 0 0 0 9.5 21h6a5.5 5.5 0 0 0 5.5-5.5c0-2.8-2-4.5-4.5-5.5"/><path d="M8 21v2"/><path d="M14 21v2"/></svg>
+                <img src="assets/icons/duck.svg" alt="Duck icon" style="width:30px;height:30px;display:block;filter:invert(61%) sepia(26%) saturate(722%) hue-rotate(128deg) brightness(91%) contrast(88%);"/>
               </div>
               <div style="font-size:12.5px; font-weight:600; color:var(--text);">阿鵝管家</div>
               <div style="font-size:10px; color:var(--teal); margin-top:2px;">生活指標夥伴</div>
@@ -5715,7 +5719,7 @@
       </div>
 
       <!-- 設定：獨立下層頁面，不與更多首頁或其他功能混排 -->
-      <div id="settingsSubView" style="display:none; position:fixed; inset:0; z-index:10000; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 70px); box-sizing:border-box;">
+      <div id="settingsSubView" style="display:none; position:fixed; inset:0; z-index:10000; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 12px); box-sizing:border-box;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
           <button class="btn" onclick="window.showMoreSubView('hub')" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12.5px; cursor:pointer; background:var(--panel-raised-2); border:1px solid var(--border); color:var(--text-muted); border-radius:20px;">
             <span>‹</span>返回更多
@@ -5787,7 +5791,7 @@
           <button type="button" id="btnGooseNewVersion" onclick="window.switchGooseVersion('new')" style="position:absolute;right:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#ffa0a8,#ff6b7a);border:1px solid rgba(255,107,122,.35);color:#fff;border-radius:20px;box-shadow:0 5px 16px rgba(255,107,122,.2);">新版 ↗</button>
           <div style="display:flex; align-items:center; gap:14px;">
             <div id="gooseAvatar" style="width:62px; height:62px; border-radius:50%; border:2px solid var(--teal); overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow:0 4px 16px rgba(63,169,164,0.3); background:#0a0d10;">
-              <img src="metro_card.jpg" alt="阿鵝寫真頭貼" style="width:100%; height:100%; object-fit:cover; display:block;" />
+              <img src="assets/goose-avatar-reference.jpg" alt="阿鵝照片" style="width:100%; height:100%; object-fit:cover; display:block;" />
             </div>
             <div style="flex:1;">
               <div style="display:flex; align-items:center; gap:8px;">
@@ -6688,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v37</h2>
+    <h2 id="updateNotesTitle">已更新至 v38</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>修正（v38）</strong><ul><li>所有輕應用開啟時隱藏主 App 上方標題列與底部分頁列，改為完整沉浸畫面</li><li>阿鵝舊版身分卡移除掃光閃爍效果，並改用參考圖資料夾中的阿鵝照片</li><li>更多頁阿鵝管家入口改用網路取得的 Health Icons Duck 圖示</li></ul></div>
       <div class="update-notes-group"><strong>新增（v37）</strong><ul><li>輕應用中心改為左右滑動選單，整合阿鵝管家、衣櫥、現場List與尚未啟用的金鑰掌控</li><li>阿鵝新舊版入口移入內容區，移除多餘頂部返回列；輕應用開啟時隱藏主 App 底部分頁列</li></ul><strong>新增（v36）</strong><ul><li>阿鵝管家新增新版輕應用入口，可在新版與原本舊版之間來回切換</li><li>新版保留獨立資料空間與原有粉色視覺風格；兩個版本皆可由左緣右滑返回更多</li></ul></div><div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
       <div class="update-notes-group"><strong>修正（v33）</strong><ul><li>錢包「返回財務」直接沿用 Git 舊版三點按鈕的完整膠囊樣式，包含底色、邊框、色彩、圓角與尺寸</li></ul></div>
       <div class="update-notes-group"><strong>修正（v32）</strong><ul><li>對齊主頁編輯模式操作列，固定取消與完成按鈕位置</li><li>錢包返回財務移入標題列，沿用 Git 舊版三點膠囊按鈕規格</li><li>相片庫改為每批載入 24 個項目並非同步解碼；WebView 內容程序中止時自動嘗試恢復</li></ul></div>
@@ -8811,7 +8816,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v37';
+  var APP_VERSION = 'v38';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
