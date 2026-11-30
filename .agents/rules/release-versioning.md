@@ -1,10 +1,29 @@
-# 發版與版本資訊規則
+# 版本管理與發版規則（通用）
 
-每次修改完成並準備建置／部署 iOS App 時，必須同步完成以下項目，不得沿用上一版的更新公告：
+本規則適用於所有有版本號、更新公告、建置或部署流程的軟體專案。依專案實際平台、發行方式與版本策略執行；沒有對應機制的項目不適用，不得為了套用範例而新增不存在的檔案或設定。
 
-1. **版本號一致**：將 `www/index.html` 的 `APP_VERSION`、更新公告標題 `已更新至 vN`、更多頁「系統資訊」的 `aboutVersionLabel`，以及 `ios/App/App.xcodeproj/project.pbxproj` 的 `MARKETING_VERSION` 更新為同一個新版本號。
-2. **Build number**：同步遞增 `CURRENT_PROJECT_VERSION`；主 App、鍵盤與訊息延伸目標的版本設定保持一致。
-3. **本次更新內容必須重寫**：更新公告只列出本次實際交付的新增、調整、修復項目。移除已經屬於舊版本的內容，不可把歷史更新清單整份沿用。未完成、未驗證或僅研究中的項目不得寫成已完成。
-4. **HTML 執行來源**：iOS Capacitor 實際載入 `www/index.html`，修改後必須執行 `npx cap sync ios`，確認 `ios/App/App/public/index.html` 與 `www/index.html` 一致。根目錄 `index.html` 是另一份工作來源；若本次也維護它，必須同步版本與更新公告，不能假設 Capacitor 會自動讀取根目錄檔案。
-5. **發版前檢查**：搜尋整個專案的 `APP_VERSION`、`已更新至 vN`、`aboutVersionLabel`、`MARKETING_VERSION`、`CURRENT_PROJECT_VERSION`，確認沒有舊版本號或過期更新公告殘留；執行 `git diff --check`、JavaScript 語法檢查及 Xcode build。
-6. **不得虛報**：Build 成功、安裝成功、實機功能驗證與正式部署是不同狀態，更新公告只描述實際完成的變更。
+## 版本與更新內容
+
+1. **版本策略一致：**確認使用的版本號、Build／修訂編號及各發行目標的版本策略一致。若不同平台或元件刻意採用不同版本策略，須在專案文件說明。
+2. **Build／修訂編號：**每次正式建置或發行，依該平台規範更新 Build number、revision、package version 或等效欄位；不可重複使用平台要求唯一的編號。
+3. **更新公告必須反映本次交付：**只列出本次實際交付的新增、調整及修復。移除過期內容，不得整份沿用歷史清單。
+4. **狀態必須真實：**未完成、未驗證、僅研究或尚未部署的項目，不得寫成已完成或已發布。Build 成功、安裝成功、實機驗證與正式部署是不同狀態。
+5. **多平台一致性：**若同一產品有多個 App、Extension、Web、桌面或服務端發行目標，應確認版本資訊、相依性與更新公告相容；差異必須有明確理由。
+
+## 發版前檢查
+
+1. 搜尋專案中所有版本號、Build number、更新公告及發行設定，確認沒有過期資訊殘留。
+2. 執行與本次變更相符的格式、語法、靜態分析、測試及建置檢查。
+3. 若存在產生檔、打包資產或多份執行來源，確認真正被發行的來源已更新，並驗證輸出與來源一致；不可只憑同步指令成功就假設內容正確。
+4. 確認必要的遷移、設定、權限、簽章、依賴與部署環境已準備妥當。
+5. 發行後確認實際版本、部署目標與可用狀態；無法實際驗證時，明確標示限制。
+
+## 本專案指定檔名與操作（僅限本專案且條件成立時）
+
+每次修改完成並準備建置／部署本專案 iOS App 時，另外檢查以下指定項目：
+
+1. 將 `www/index.html` 的 `APP_VERSION`、更新公告標題 `已更新至 vN`、更多頁「系統資訊」的 `aboutVersionLabel`，以及 `ios/App/App.xcodeproj/project.pbxproj` 的 `MARKETING_VERSION` 更新為同一個新版本號。
+2. 同步遞增 `CURRENT_PROJECT_VERSION`；主 App、鍵盤與訊息延伸目標的版本設定保持一致。
+3. iOS Capacitor 實際載入 `www/index.html`；修改後執行 `npx cap sync ios`，確認 `ios/App/App/public/index.html` 與 `www/index.html` 一致。根目錄 `index.html` 是另一份工作來源；若本次也維護它，必須同步版本與更新公告，不能假設 Capacitor 會自動讀取根目錄檔案。
+4. 發版前搜尋整個專案的 `APP_VERSION`、`已更新至 vN`、`aboutVersionLabel`、`MARKETING_VERSION`、`CURRENT_PROJECT_VERSION`，確認沒有舊版本號或過期更新公告殘留；執行 `git diff --check`、JavaScript 語法檢查及 Xcode build。
+5. 若本次沒有修改或發行 iOS App，以上 iOS 專屬檢查不適用；不可因此略過該平台實際需要的版本與發版檢查。
