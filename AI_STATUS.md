@@ -121,5 +121,5 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 ## 8. 本次文件整併的範圍
 
 - 本次只整理 AI 守則與交接文件，不修改 App 程式碼、不建置、不安裝、不部署。
-- 三份原始規則已整合至 `AGENTS.md`；後續以該檔為唯一專案規則來源。
+- 三份獨立規則檔已刪除；通用規則位於父目錄 `Projects/AGENTS.md`，本專案技術例外位於本專案 `AGENTS.md`。
 - 本文件中的 Git 狀態是整併前查核快照；接手時必須重新執行 `git fetch`、`git status` 與 `git rev-parse`。
