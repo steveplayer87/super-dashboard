@@ -159,13 +159,28 @@ final class KeyboardViewController: UIInputViewController {
         reloadSharedData()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Some keyboard presentation transitions reuse the extension controller.
+        reloadSharedData()
+    }
+
     private var defaults: UserDefaults? { UserDefaults(suiteName: groupID) }
     private var groupContainer: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) }
 
     private func reloadSharedData() {
         defaults?.synchronize()
-        if let data = groupContainer.flatMap({ try? Data(contentsOf: $0.appendingPathComponent("keyboardQuick_copy.json")) }) ?? defaults?.data(forKey: storeKey) {
-            shortcuts = (try? JSONDecoder().decode([ClipItem].self, from: data)) ?? []
+        // App Group UserDefaults is the canonical source. The JSON file is kept only
+        // as a backward-compatible fallback; preferring it can leave the keyboard stale.
+        let sharedData = defaults?.data(forKey: storeKey)
+        let legacyFileData = groupContainer.flatMap {
+            try? Data(contentsOf: $0.appendingPathComponent("keyboardQuick_copy.json"))
+        }
+        if let data = sharedData ?? legacyFileData,
+           let decoded = try? JSONDecoder().decode([ClipItem].self, from: data) {
+            shortcuts = decoded
+        } else {
+            shortcuts = []
         }
         emojiBarEnabled = defaults?.object(forKey: emojiBarEnabledKey) as? Bool ?? true
         if let data = defaults?.data(forKey: historyKey) {
@@ -716,17 +731,9 @@ final class KeyboardViewController: UIInputViewController {
         contentScroll.isHidden = selectedSection.hasPrefix("emoji")
         refreshButton.isHidden = selectedSection.hasPrefix("emoji")
         if selectedSection == "home" {
+            // Quick items are independent of clipboard history; duplicates must remain visible.
             let firstSix = Array(shortcuts.filter { shortcut in
-                guard !(shortcut.type == "image" && shortcut.text.isEmpty) else { return false }
-                return !history.contains { item in
-                    if shortcut.type == "image" || shortcut.text.hasPrefix("data:image") {
-                        guard item.kind == "image", let file = item.imageFile, let folder = groupContainer,
-                              let stored = try? Data(contentsOf: folder.appendingPathComponent(file)),
-                              let image = decodeImage(shortcut.text), let shortcutData = image.pngData() else { return false }
-                        return stored == shortcutData
-                    }
-                    return item.kind == "text" && item.text == shortcut.text
-                }
+                !(shortcut.type == "image" && shortcut.text.isEmpty)
             }.prefix(6))
             for start in stride(from: 0, to: firstSix.count, by: 3) {
                 let row = UIStackView()

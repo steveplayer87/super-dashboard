@@ -1,6 +1,6 @@
 # 超級儀錶板 (Super Dashboard) 系統使用與技術手冊
 
-本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v42）。
+本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v43）。
 > 目前即時開發進度、Git 現況與待驗收項目請以 [AI_STATUS.md](./AI_STATUS.md) 為準；專案入口與啟動指令見 [README.md](./README.md)。
 
 ---
@@ -519,3 +519,14 @@ iOS App：WebView + Swift 原生層
 - 採 ID 刪除事件而非以鍵盤端快照覆蓋主 App 清單，避免鍵盤持有的舊清單覆蓋主 App 新增項目；重複事件具冪等性。
 - Web／Marketing Version 42，所有 Xcode targets Build Number 36。`npx cap sync ios` 成功；6 個主頁 inline JavaScript 區塊、JS 刪除／冪等／未知 ID harness、`plutil -lint`、`git diff --check` 通過。
 - 指定 iPhone 17 Pro 建置成功，內含 `com.steveplayer87.superdashboard.keyboard` 鍵盤延伸功能；App 與 Keyboard 簽署 entitlements 均包含相同 App Group。v42／Build 36 已安裝並由裝置 App 清單確認。鍵盤實際刪除後回主 App 的操作仍待使用者實機驗收。
+
+
+## 25. v43 主 App → 鍵盤快速項目同步修正（2026-12-07）
+
+- 根因：主 App 同時寫入 App Group UserDefaults.keyboardQuickCopyItems（Data）及 keyboardQuick_copy.json；鍵盤端讀取時優先採用 JSON 檔，可能讓舊檔覆蓋已更新的共享 UserDefaults 資料，形成主 App 新增項目不出現在鍵盤的情況。
+- 修正：App Group UserDefaults.keyboardQuickCopyItems 設為唯一優先來源；舊 JSON 檔只在共享 Data 不存在時作相容備援。原生端同步改為明確驗證 payload、App Group 與 JSON 編碼，寫入成功後更新筆數／時間／診斷訊息，舊 JSON 檔僅作鏡像並記錄寫入失敗。
+- 顯示修正：鍵盤快速項目區不再因項目同時存在於剪貼簿歷史而隱藏它；兩種清單各自顯示。鍵盤每次顯示後重新讀取共享資料；主 App 每次回到前景後主動從目前 Web state 重新推送完整清單。
+- 保留 v42 鍵盤刪除回主 App 的事件佇列與確認後清除機制。
+- 版本：Web／Marketing Version 43，所有 Xcode targets Build Number 37。Capacitor sync 成功；www/index.html 與 iOS bundle SHA-256 一致（42cd00599c67753ee02199de4516526516b8e9aec1456f15e9ed3819e055d70d）；6 個 inline JavaScript 區塊、兩個 Swift 檔 parser、plutil -lint、git diff --check 通過。
+- 指定 iPhone 17 Pro build 成功；App 內含 com.steveplayer87.superdashboard.keyboard extension。v43／Build 37 已安裝，並由裝置 App 清單確認。
+- 實機驗收仍待使用者操作：主 App 新增快速項目後打開鍵盤確認可見；再從鍵盤刪除後回主 App 確認雙向同步。

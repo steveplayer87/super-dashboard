@@ -913,6 +913,12 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         super.viewDidAppear(animated)
         becomeFirstResponder()
         setupDelegatesAndHandlers()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            self?.webView?.evaluateJavaScript("(function(){if(typeof window.syncKeyboardQuickCopy==='function')return window.syncKeyboardQuickCopy();return -1;})()") { result, error in
+                if let error { NSLog("[QuickCopy] foreground sync failed: %@", error.localizedDescription) }
+                else { NSLog("[QuickCopy] foreground sync requested: %@", String(describing: result)) }
+            }
+        }
         NotificationManager.checkAndReportStatus()
         startSensitiveShakeDetection()
         NotificationManager.scheduleUpdateNotification(version: "v33")
@@ -1285,7 +1291,12 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             return
         }
 
-        if act == "sync-keyboard-quick-copy", let dict = params as? [String: Any], let raw = dict["items"] as? [[String: Any]] {
+        if act == "sync-keyboard-quick-copy" {
+            guard let dict = params as? [String: Any],
+                  let raw = dict["items"] as? [[String: Any]] else {
+                NSLog("[QuickCopy] rejected sync: invalid payload")
+                return
+            }
             let keyboardItems: [[String: String]] = raw.compactMap { item in
                 guard let text = item["text"] as? String, !text.isEmpty else { return nil }
                 return ["id": item["id"] as? String ?? UUID().uuidString,
@@ -1295,19 +1306,28 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                         "type": item["type"] as? String ?? (text.hasPrefix("data:image") ? "image" : "text")]
             }
             let groupID = "group.com.steveplayer87.superdashboard"
-            let shared = UserDefaults(suiteName: groupID)
-            let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)
-            shared?.set("原生端已收到並完成解析：\(keyboardItems.count) 筆", forKey: "keyboardQuickCopyDiagnostic")
-            shared?.set(Date().timeIntervalSince1970, forKey: "keyboardQuickCopyDiagnosticAt")
-            if let data = try? JSONSerialization.data(withJSONObject: keyboardItems) {
-                shared?.set(data, forKey: "keyboardQuickCopyItems")
-                shared?.set(keyboardItems.count, forKey: "keyboardQuickCopyCount")
-                shared?.set(Date().timeIntervalSince1970, forKey: "keyboardQuickCopyUpdatedAt")
-                shared?.synchronize()
-                if let container = container {
-                    try? data.write(to: container.appendingPathComponent("keyboardQuick_copy.json"), options: .atomic)
+            guard let shared = UserDefaults(suiteName: groupID),
+                  let data = try? JSONSerialization.data(withJSONObject: keyboardItems) else {
+                NSLog("[QuickCopy] failed to access App Group or encode items")
+                return
+            }
+
+            // UserDefaults Data is the canonical keyboard source; file is legacy compatibility only.
+            shared.set(data, forKey: "keyboardQuickCopyItems")
+            shared.set(keyboardItems.count, forKey: "keyboardQuickCopyCount")
+            shared.set(Date().timeIntervalSince1970, forKey: "keyboardQuickCopyUpdatedAt")
+            shared.set("已同步：\(keyboardItems.count) 筆", forKey: "keyboardQuickCopyDiagnostic")
+            shared.set(Date().timeIntervalSince1970, forKey: "keyboardQuickCopyDiagnosticAt")
+            shared.synchronize()
+
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) {
+                do {
+                    try data.write(to: container.appendingPathComponent("keyboardQuick_copy.json"), options: .atomic)
+                } catch {
+                    NSLog("[QuickCopy] legacy file mirror failed: %@", error.localizedDescription)
                 }
             }
+            NSLog("[QuickCopy] shared UserDefaults updated: %d items", keyboardItems.count)
             return
         }
 

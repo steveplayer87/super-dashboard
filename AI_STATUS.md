@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-07T02:22:06+08:00（Asia/Taipei）
+> 最後更新：2026-12-07T03:10:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -171,3 +171,21 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 尚未驗收：需使用者在手機鍵盤長按刪除一個快速項目，切回主 App 確認相同項目消失；再由主 App 新增一筆，確認鍵盤可看到新項目。
 - Git：本輪修改範圍為 `www/index.html`、`ios/App/App/SceneDelegate.swift`、`ios/App/SuperDashboardKeyboard/KeyboardViewController.swift`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件；尚待 commit／push。
 - 下一步：使用者手動開啟 App 並完成鍵盤刪除→主 App 回寫、主 App 新增→鍵盤讀取的雙向實機驗收。
+
+
+## 13. v43 修正主 App 推送快速項目至鍵盤（2026-12-07）
+
+- 工作區：N2 MacBook-Pro-M2.local，隔離 worktree /private/tmp/super-dashboard-n2-install；分支 install/n2-iphone-test，開始時 HEAD／origin/main 均為 c4e49d8。原始工作目錄 /Users/steveplayer87/Projects/super-dashboard 未修改。
+- 問題：使用者回報主 App 後續新增快速項目沒有出現在鍵盤。檢查發現主 App 原本會同步至 App Group 的 keyboardQuickCopyItems Data 與 keyboardQuick_copy.json，但鍵盤 reloadSharedData() 優先讀 JSON 檔；若檔案未同步成功／舊檔存在，便會讀到舊清單，即使 UserDefaults 已更新。
+- 修改：
+  1. KeyboardViewController.reloadSharedData() 改為優先讀 App Group UserDefaults Data，舊 JSON 檔只作 fallback。
+  2. 原生 sync-keyboard-quick-copy handler 加入 payload／App Group／JSON 編碼檢查、診斷筆數／時間與 legacy mirror 寫入錯誤日誌。
+  3. 主 App MainViewController.viewDidAppear 於回到前景時主動以目前 Web state 再推送完整快速項目清單。
+  4. 鍵盤 viewDidAppear 再讀取共享清單；快速項目不再因與剪貼簿歷史重複而被隱藏。
+  5. 保留 v42 鍵盤刪除回主 App 的 pending event 雙向同步。
+- 版本：Web／Marketing Version 43，Xcode targets Build Number 37。
+- 驗證：Capacitor sync 成功；www/index.html 與 ios/App/App/public/index.html SHA-256 均為 42cd00599c67753ee02199de4516526516b8e9aec1456f15e9ed3819e055d70d；主頁 6 個 inline JS blocks 通過 node --check；SceneDelegate.swift 與 KeyboardViewController.swift 通過 swiftc -frontend -parse；plutil -lint 與 git diff --check 通過。
+- 建置／安裝：指定 iPhone 17 Pro 00008150-001A6CA23420401C 的 Xcode App scheme build 成功；App 內含 com.steveplayer87.superdashboard.keyboard。v43／Build 37 已安裝，devicectl device info apps 確認版本 43／Build 37。
+- 尚未驗收：未能在自動化流程中操作手機 UI；需要使用者主 App 新增一筆快速項目後開啟鍵盤確認可見，並測試鍵盤刪除回主 App 的反向同步。
+- Git：本輪修改 www/index.html、ios/App/App/SceneDelegate.swift、ios/App/SuperDashboardKeyboard/KeyboardViewController.swift、ios/App/App.xcodeproj/project.pbxproj、DOCUMENTATION.md、本文件；待 commit／push。
+- 下一步：使用者手動打開手機 v43，從主 App 新增快速項目，再切到鍵盤驗證；若仍未出現，查看共享 App Group 診斷鍵 keyboardQuickCopyDiagnostic／keyboardQuickCopyCount 的實際值，追查 message handler 送達狀態。
