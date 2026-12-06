@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-07 01:50（Asia/Taipei）
+> 最後更新：2026-12-07 01:55（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -145,4 +145,4 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 現場List：修正圖片與批次尋圖改呼叫 Worker；移除 Google API key／cx 設定 UI 及舊設定處理。當 Worker 結果少於 4 張時，前端以 iTunes API 補足音樂藝人專輯圖（iTunes API 已確認支援 GitHub Pages origin CORS）。
 - 已驗證：Worker Radiohead 與 Fuji Rock Festival 查詢回傳 Wikimedia Commons 圖片；繁中 美秀集團 查詢可回傳相符 Commons 圖片，前端另有 iTunes 備援。圖片代理對搜尋結果中的實際 Wikimedia 圖片回傳 200 image/jpeg；對 127.0.0.1 與非 HTTPS URL 回傳 400 invalid_url。GitHub Pages origin 的 Worker CORS preflight 回傳 200。
 - 語法／同步：Worker source node --check 通過；現場List 2 個 inline script node --check 通過；git diff --check 通過。已將最終 www/ 複製至 Capacitor 忽略目錄 ios/App/App/public/，並比對 index.html 與 mini-apps/live-list.html 相同。npm ci 因本機 npm EALLOWSCRIPTS 政策失敗，因此沒有宣稱執行 npx cap copy ios；使用直接資產同步，尚未執行 Xcode build 或安裝。
-- 已完成 Git 提交與 origin/main 推送，遠端 SHA 已核對相符；待確認 GitHub Pages 自動部署完成並刷新驗收。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋品質取決於 Commons／Wikipedia／iTunes 公開資料，並非完整 Google Images 等級的全網索引。
+- 已完成 Git 提交與 origin/main 推送，遠端 SHA 已核對相符；GitHub Pages 的 www/mini-apps/live-list.html 已以 cache-busting URL 驗證 HTTP 200，確認新 IMG_API 已上線且 Google key 設定 UI 已移除。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋品質取決於 Commons／Wikipedia／iTunes 公開資料，並非完整 Google Images 等級的全網索引。
