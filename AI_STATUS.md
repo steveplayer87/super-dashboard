@@ -49,7 +49,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 改造策略：先重做首頁與主要導覽，再逐步替換功能（Partial rewrite）。
 - 目標導覽：首頁、照護、日誌、圖鑑。
 - 採 Local-First；先保留舊資料來源，完成遷移與回讀驗證後才考慮退役舊 key。
-- 詳細規劃見 `GOOSE_BUTLER_2.0_PLAN.md`。
+- 詳細規劃見 `docs/GOOSE_BUTLER_2.0_PLAN.md`。
 
 ### 使用者近期提出、需要納入規格的需求
 
@@ -100,7 +100,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 1. 先安全處理原始工作目錄與遠端 main 的落差，保留所有未提交修改；先重新計算落後數，不要直接 pull。
 2. 確認根目錄 `index.html`、`www/index.html`、`ios/App/App/public/index.html` 的真實編輯／部署關係，補上唯一來源說明。
-3. 把阿鵝 2.0 最近提出的需求補入 `GOOSE_BUTLER_2.0_PLAN.md`，明確定義大換羽／掉毛期、羽色觀察、月度體重、提醒、GIF 詳情與 AR 研究範圍。
+3. 把阿鵝 2.0 最近提出的需求補入 `docs/GOOSE_BUTLER_2.0_PLAN.md`，明確定義大換羽／掉毛期、羽色觀察、月度體重、提醒、GIF 詳情與 AR 研究範圍。
 4. 從 P0-A 開始：盤點現有儲存 schema、資料來源與媒體引用，再建立新頁面容器；先不刪舊資料。
 5. 每一批完成後更新本文件，逐項記錄測試、建置、安裝、推送、部署及使用者驗收狀態。
 
