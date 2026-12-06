@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-06 19:30（Asia/Taipei）
+> 最後更新：2026-12-06 19:31（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -127,7 +127,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 證據：使用者在 `file:///.../www/index.html` 內嵌頁面點擊「舊版」按鈕無反應。檢查到新版 iframe 把 `location.origin` 當 `postMessage` 目標，父頁也只接受嚴格 origin 相等；此組合沒有處理 `file:` 的 opaque `null` origin。
 - 修正狀態：已修改子頁訊息發送與父頁 origin 驗證；在 `file:` 使用 wildcard 傳送，父層僅接受自家 file context 的 `null` origin，並保留 iframe `event.source` 驗證。返回手勢共用相同 helper。
 - 版本：Web／Marketing Version 40、Build 34。
-- 狀態：已建置（訊息路由檢查、7 個 inline JavaScript 語法檢查、`plutil -lint`、`git diff --check` 通過；Capacitor 同步與 Generic iOS build 成功）。未在瀏覽器 UI 實際點擊、未安裝、未推送或實機驗收。
+- 狀態：已推送（訊息路由檢查、7 個 inline JavaScript 語法檢查、`plutil -lint`、`git diff --check` 通過；Capacitor 同步與 Generic iOS build 成功；功能提交 `0e86c30` 已推送至 `origin/main` 並核對 SHA）。未在瀏覽器 UI 實際點擊、未安裝或實機驗收。
 - 範圍：`www/mini-apps/goose-butler-v2.html`、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件。
 - 驗證證據：Node 路由 harness 確認 `file:` 時以 wildcard 送達父頁，父頁只接受指定 iframe source；未知 source 與非 file origin 不觸發切換。7 個 inline JS blocks 通過 `node --check`；`npx cap sync ios` 成功且主頁 SHA-256 一致；generic iOS build 成功，產物版本 40 (34)。
-- 下一步：只 stage 本輪明確修改檔案，commit、push、核對遠端 SHA。使用者刷新本機預覽並實際點擊「舊版」按鈕確認；若仍無反應，再收集瀏覽器 console 和 iframe 來源狀態。
+- 下一步：使用者刷新本機預覽並實際點擊「舊版」按鈕確認；若仍無反應，再收集瀏覽器 console 和 iframe 來源狀態。
