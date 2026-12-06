@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-07 01:55（Asia/Taipei）
+> 最後更新：2026-12-07T02:22:06+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -157,3 +157,17 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 建置／安裝：指定 iPhone 17 Pro `00008150-001A6CA23420401C` 的 Xcode App scheme build 成功；首次因缺少 provisioning profiles 失敗，使用 `-allowProvisioningUpdates` 後成功。v41／Build 35 已安裝，`xcrun devicectl device info apps` 確認裝置已安裝版本 41、Build 35。依規則未自動啟動 App。
 - 尚未驗收：使用者尚未在手機實際開啟 App 測試現場List圖片搜尋、圖片代理下載與其他操作；Build／安裝成功不等於功能驗收。
 - 下一步：使用者手動開啟手機上的超級儀錶板，進入「更多 > 現場List」，實測修正圖片與批次尋找圖片；若結果正常再標記實機驗收完成。
+
+
+## 12. v42 鍵盤快速項目雙向同步（2026-12-07）
+
+- 工作區：N2 `MacBook-Pro-M2.local`，隔離 worktree `/private/tmp/super-dashboard-n2-install`，分支 `install/n2-iphone-test`；遠端起點與當時 `origin/main` 為 `27f4abe6781883b8117a61630c5102ab4c1e817f`。原始工作目錄 `/Users/steveplayer87/Projects/super-dashboard` 未修改。
+- 根因：主 App `saveData()` 已透過 `syncKeyboardQuickCopy()` 將 `state.copyItems` 單向同步至 App Group；鍵盤長按刪除只更新鍵盤端 JSON／UserDefaults，沒有回傳主 App，因此主 App 清單仍保留已刪除項目。
+- 修正：鍵盤刪除後寫入 App Group `keyboardQuickCopyPendingChanges`（含 eventID、action、id）；主 App `sceneDidBecomeActive` 呼叫 `drainKeyboardQuickCopyChanges()`，將事件送入 Web `applyKeyboardQuickCopyChanges()`，依 ID 修改主 App `state.copyItems` 並寫入 localStorage。主 App 確認持久化成功後才清除已處理事件；頁面未就緒或儲存失敗時保留事件並有限次重試。
+- 資料安全：不以鍵盤舊快照覆蓋主 App 清單；只套用刪除事件。重複刪除事件不會重複影響其他項目。主 App 原有新增／編輯／刪除推送至鍵盤的流程保留。
+- 版本：Web／Marketing Version 42；所有 Xcode targets Build Number 36。Capacitor `npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `301ebc8bed4930899df337e9c703424da0245f70e232c805b257a1444e1c865d`。
+- 驗證：JS harness 通過刪除指定 ID、重複事件冪等、未知 ID 與持久化確認；主頁 6 個 inline JavaScript blocks 通過 `node --check`；`plutil -lint` 與 `git diff --check` 通過。Xcode 指定 iPhone 17 Pro build 成功（既有 deprecated／unused warnings，無編譯錯誤）。
+- 安裝：v42／Build 36 已安裝至 iPhone 17 Pro `00008150-001A6CA23420401C`；`devicectl` 確認版本 42／Build 36。App 與內嵌 Keyboard extension 的簽署 entitlements 均包含 `group.com.steveplayer87.superdashboard`。未自動啟動 App。
+- 尚未驗收：需使用者在手機鍵盤長按刪除一個快速項目，切回主 App 確認相同項目消失；再由主 App 新增一筆，確認鍵盤可看到新項目。
+- Git：本輪修改範圍為 `www/index.html`、`ios/App/App/SceneDelegate.swift`、`ios/App/SuperDashboardKeyboard/KeyboardViewController.swift`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件；尚待 commit／push。
+- 下一步：使用者手動開啟 App 並完成鍵盤刪除→主 App 回寫、主 App 新增→鍵盤讀取的雙向實機驗收。

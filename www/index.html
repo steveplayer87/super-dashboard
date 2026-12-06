@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v41 · 現場List圖片搜尋免設定</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v42 · 鍵盤快速項目雙向同步</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v41</h2>
+    <h2 id="updateNotesTitle">已更新至 v42</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>修正（v42）</strong><ul><li>鍵盤快速項目刪除後會同步回主 App，主 App 回到前景時自動套用</li><li>主 App 與鍵盤共用同一份快速項目清單，避免兩邊資料脫鉤</li></ul></div>
       <div class="update-notes-group"><strong>新增（v41）</strong><ul><li>現場List圖片搜尋改由 Cloudflare Worker 提供，無需設定 Google API 金鑰即可使用</li><li>加入 Wikimedia／Wikipedia 圖片來源與音樂藝人圖片備援</li></ul></div>
       <div class="update-notes-group"><strong>修正（v40）</strong><ul><li>修正 file:// 預覽中阿鵝新版「舊版」按鈕與返回手勢的跨頁訊息無法送達</li></ul></div>
       <div class="update-notes-group"><strong>修正（v39）</strong><ul><li>阿鵝新版輕應用補滿安全區底色，底部分頁固定在原位並由內容區獨立捲動</li><li>首頁阿鵝模型下移，避開返回舊版按鈕</li></ul></div>
@@ -7549,6 +7550,33 @@ window.safeSetIcon = safeSetIcon;
     window.__keyboardQuickCopySync = {count:items.length, requestedAt:new Date().toISOString()};
     console.log('[QuickCopy] sync request sent:', items.length);
     return items.length;
+  };
+
+  // 接收鍵盤延伸功能的變更，套用到主 App 的唯一常用項目清單。
+  // 目前鍵盤端可刪除項目；以 ID 套用刪除，不用鍵盤快照覆蓋主 App 新增的資料。
+  window.applyKeyboardQuickCopyChanges = function(changes){
+    if(!Array.isArray(changes)) return false;
+    var removeIds = new Set();
+    changes.forEach(function(change){
+      if(change && change.action === 'delete' && typeof change.id === 'string' && change.id) removeIds.add(change.id);
+    });
+    var ids = Array.from(removeIds);
+    if(!ids.length) return true;
+    var before = Array.isArray(state.copyItems) ? state.copyItems : [];
+    var after = before.filter(function(item){ return !removeIds.has(String(item && item.id || '')); });
+    var changed = after.length !== before.length;
+    if(changed) state.copyItems = after;
+    // 即使記憶體中已經沒有該項目，也重新持久化並核對 localStorage，避免提早確認收件事件。
+    saveData();
+    if(changed){
+      if(typeof renderGrid === 'function' && typeof copyGrid !== 'undefined') renderGrid(copyGrid, 'copy');
+      console.log('[QuickCopy] keyboard changes applied:', before.length - after.length);
+    }
+    try{
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      var savedItems = Array.isArray(saved.copyItems) ? saved.copyItems : [];
+      return !ids.some(function(id){ return savedItems.some(function(item){ return String(item && item.id || '') === id; }); });
+    }catch(e){ return false; }
   };
 
 
@@ -8820,7 +8848,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v41';
+  var APP_VERSION = 'v42';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');

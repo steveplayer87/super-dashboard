@@ -542,9 +542,16 @@ final class KeyboardViewController: UIInputViewController {
             guard let self else { panel.removeFromSuperview(); return }
             self.shortcuts.removeAll { $0.id == item.id }
             if let data = try? JSONEncoder().encode(self.shortcuts) {
+                let updatedAt = Date().timeIntervalSince1970
                 self.defaults?.set(data, forKey: self.storeKey)
-                self.defaults?.synchronize()
+                self.defaults?.set(updatedAt, forKey: "keyboardQuickCopyUpdatedAt")
                 try? data.write(to: self.groupContainer?.appendingPathComponent("keyboardQuick_copy.json") ?? URL(fileURLWithPath: "/dev/null"), options: .atomic)
+
+                // 鍵盤端的刪除也要回傳主 App；先保留事件直到主 App 確認已寫回 localStorage。
+                var pending = self.defaults?.array(forKey: "keyboardQuickCopyPendingChanges") as? [[String: String]] ?? []
+                pending.append(["eventID": UUID().uuidString, "action": "delete", "id": item.id])
+                self.defaults?.set(Array(pending.suffix(100)), forKey: "keyboardQuickCopyPendingChanges")
+                self.defaults?.synchronize()
             }
             panel.removeFromSuperview()
             self.render()

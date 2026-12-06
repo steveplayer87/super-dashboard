@@ -2015,6 +2015,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
     func sceneDidBecomeActive(_ scene: UIScene) {
         registerDashboardFileProvider()
         drainSharedInbox()
+        drainKeyboardQuickCopyChanges()
         drainDashboardNotificationEvents()
     }
 
@@ -2146,6 +2147,45 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
                 }
                 self.finishDrain()
             }
+        }
+    }
+
+    // 鍵盤延伸功能的刪除事件：主 App 確認寫入 localStorage 後才從 App Group 收件佇列移除。
+    func drainKeyboardQuickCopyChanges(attempt: Int = 0) {
+        guard let defaults = UserDefaults(suiteName: SceneDelegate.sharedGroupID),
+              let pending = defaults.array(forKey: "keyboardQuickCopyPendingChanges") as? [[String: String]],
+              !pending.isEmpty else { return }
+
+        func retry() {
+            guard attempt < 20 else {
+                NSLog("[QuickCopy] keyboard changes remain queued; main web view not ready")
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.drainKeyboardQuickCopyChanges(attempt: attempt + 1)
+            }
+        }
+
+        guard let web = currentMainWebView(),
+              let payload = try? JSONSerialization.data(withJSONObject: pending) else {
+            retry()
+            return
+        }
+        let encoded = payload.base64EncodedString()
+        let script = "(function(){if(typeof window.applyKeyboardQuickCopyChanges!=='function')return false;var changes=JSON.parse(decodeURIComponent(escape(atob('\(encoded)'))));return window.applyKeyboardQuickCopyChanges(changes)===true;})()"
+        web.evaluateJavaScript(script) { result, error in
+            guard error == nil, (result as? Bool) == true else {
+                retry()
+                return
+            }
+            guard let latest = UserDefaults(suiteName: SceneDelegate.sharedGroupID),
+                  let current = latest.array(forKey: "keyboardQuickCopyPendingChanges") as? [[String: String]] else { return }
+            let processedIDs = Set(pending.compactMap { $0["eventID"] })
+            let remaining = current.filter { !processedIDs.contains($0["eventID"] ?? "") }
+            if remaining.isEmpty { latest.removeObject(forKey: "keyboardQuickCopyPendingChanges") }
+            else { latest.set(remaining, forKey: "keyboardQuickCopyPendingChanges") }
+            latest.synchronize()
+            NSLog("[QuickCopy] applied keyboard-originated changes: %d", pending.count)
         }
     }
 

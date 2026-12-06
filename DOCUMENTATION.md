@@ -1,6 +1,6 @@
 # 超級儀錶板 (Super Dashboard) 系統使用與技術手冊
 
-本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v41）。
+本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v42）。
 > 目前即時開發進度、Git 現況與待驗收項目請以 [AI_STATUS.md](./AI_STATUS.md) 為準；專案入口與啟動指令見 [README.md](./README.md)。
 
 ---
@@ -509,3 +509,13 @@ iOS App：WebView + Swift 原生層
 - `npx cap sync ios` 成功；`www/index.html` 與 iOS bundle、`www/mini-apps/live-list.html` 與 iOS bundle 的 SHA-256 分別一致。8 個 inline JavaScript 區塊、`plutil -lint`、`git diff --check` 通過。
 - 指定 iPhone 17 Pro（UDID `00008150-001A6CA23420401C`）的 Xcode App scheme build 成功；首次因缺少 provisioning profiles 失敗，加入 `-allowProvisioningUpdates` 後使用既有 Apple Development 簽署帳號完成建置。
 - v41（Build 35）已透過 `xcrun devicectl device install app` 安裝，並以裝置 App 清單確認版本 41／Build 35。未自動啟動 App；現場List搜尋、圖片下載與其他介面尚待使用者實機操作驗收。
+
+
+## 24. v42 鍵盤快速項目與主 App 雙向同步（2026-12-07）
+
+- 主 App 的 `state.copyItems`／`super-dashboard-data` localStorage 是快速項目的主要資料來源；主 App 每次儲存時，透過 `sync-keyboard-quick-copy` 將完整清單寫入 App Group `group.com.steveplayer87.superdashboard`，鍵盤讀取 `keyboardQuick_copy.json`／`keyboardQuickCopyItems`。
+- 修正原本單向同步：鍵盤長按刪除項目時，除更新鍵盤共享清單外，也會把 `{eventID, action: delete, id}` 寫入 App Group `keyboardQuickCopyPendingChanges`，並更新時間戳。
+- 主 App `sceneDidBecomeActive` 時讀取待處理事件，呼叫 Web `applyKeyboardQuickCopyChanges` 依項目 ID 刪除主 App 清單中的相同項目；主 App 寫入 localStorage 後回傳成功，原生端才移除已確認的事件。失敗／頁面未就緒時保留佇列並有限次重試。
+- 採 ID 刪除事件而非以鍵盤端快照覆蓋主 App 清單，避免鍵盤持有的舊清單覆蓋主 App 新增項目；重複事件具冪等性。
+- Web／Marketing Version 42，所有 Xcode targets Build Number 36。`npx cap sync ios` 成功；6 個主頁 inline JavaScript 區塊、JS 刪除／冪等／未知 ID harness、`plutil -lint`、`git diff --check` 通過。
+- 指定 iPhone 17 Pro 建置成功，內含 `com.steveplayer87.superdashboard.keyboard` 鍵盤延伸功能；App 與 Keyboard 簽署 entitlements 均包含相同 App Group。v42／Build 36 已安裝並由裝置 App 清單確認。鍵盤實際刪除後回主 App 的操作仍待使用者實機驗收。
