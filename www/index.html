@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v39 · 阿鵝輕應用沉浸導覽修正</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v40 · 修正阿鵝新版切換按鈕無反應</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v39</h2>
+    <h2 id="updateNotesTitle">已更新至 v40</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>修正（v40）</strong><ul><li>修正 file:// 預覽中阿鵝新版「舊版」按鈕與返回手勢的跨頁訊息無法送達</li></ul></div>
       <div class="update-notes-group"><strong>修正（v39）</strong><ul><li>阿鵝新版輕應用補滿安全區底色，底部分頁固定在原位並由內容區獨立捲動</li><li>首頁阿鵝模型下移，避開返回舊版按鈕</li></ul></div>
       <div class="update-notes-group"><strong>修正（v38）</strong><ul><li>所有輕應用開啟時隱藏主 App 上方標題列與底部分頁列，改為完整沉浸畫面</li><li>阿鵝舊版身分卡移除掃光閃爍效果，並改用參考圖資料夾中的阿鵝照片</li><li>更多頁阿鵝管家入口改用網路取得的 Health Icons Duck 圖示</li></ul></div>
       <div class="update-notes-group"><strong>新增（v37）</strong><ul><li>輕應用中心改為左右滑動選單，整合阿鵝管家、衣櫥、現場List與尚未啟用的金鑰掌控</li><li>阿鵝新舊版入口移入內容區，移除多餘頂部返回列；輕應用開啟時隱藏主 App 底部分頁列</li></ul><strong>新增（v36）</strong><ul><li>阿鵝管家新增新版輕應用入口，可在新版與原本舊版之間來回切換</li><li>新版保留獨立資料空間與原有粉色視覺風格；兩個版本皆可由左緣右滑返回更多</li></ul></div><div class="update-notes-group"><strong>新增（v35）</strong><ul><li>桌面照片小工具支援建立多組展示內容，每個 Widget 可獨立選擇組別</li><li>支援多張照片、文字大小／顏色／粗細與照片縮放／位置調整</li><li>新增小、中、大尺寸預覽與組別管理</li></ul></div><div class="update-notes-group"><strong>修正（v34）</strong><ul><li>桌面小工具設定區與上方卡片宣傳橫幅增加明確間距及分隔</li><li>修正桌面小工具標語顯示、圖片滿版裁切與系統預設黑色留白</li></ul></div>
@@ -7258,7 +7259,8 @@ window.switchGooseVersion = function(version) {
 
 // 新版 iframe 內部的左緣右滑透過 postMessage 回到「更多」。
 window.addEventListener('message', function(event) {
-  if (event.origin !== location.origin) return;
+  var localFileMessage = location.protocol === 'file:' && event.origin === 'null';
+  if (event.origin !== location.origin && !localFileMessage) return;
   var gooseFrame = document.getElementById('gooseNewFrame');
   var liveFrame = document.getElementById('liveListFrame');
   if (gooseFrame && event.source === gooseFrame.contentWindow) {
@@ -8817,7 +8819,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v39';
+  var APP_VERSION = 'v40';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');

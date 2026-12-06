@@ -213,7 +213,7 @@ function home(){
  const chips=st.map(x=>`<a class="chip" href="#pet" style="--c:${x.s.col}"><b>${x.s.txt}</b><small>${x.n}${x.s.l?'．'+md(x.s.l):''}</small></a>`).join('')
   +`<a class="chip" href="#pet" style="--c:${feedCol(f)}"><b>${Math.round(f)}%</b><small>飼料${S.feed.log.length?'．'+md(S.feed.at):''}</small></a>`;
  const a0=S.actions.find(x=>x.blob),p0=[...S.photos].sort((a,b)=>b.at-a.at)[0],m0=S.articles.find(x=>x.cover);
- return `<div class="ban"><div style="position:absolute;right:14px;top:12px;z-index:3;display:flex;gap:7px"><button type="button" id="gooseSwitchOld" style="padding:7px 11px;font-size:11px;font-weight:700;background:rgba(255,255,255,.94);color:var(--pri);border-radius:999px;box-shadow:none" onclick="parent.postMessage('goose-switch-old',location.origin)">舊版 ↗</button><button class="ib" data-a="set" aria-label="設定" style="width:36px;height:36px;background:rgba(255,255,255,.94);color:var(--pri);box-shadow:none">${I('set')}</button></div><div class="tx"><b>阿鵝今天${warn?'有 '+warn+' 項需要留意':'一切都好'}</b><a class="btn" href="#pet">查看阿鵝</a></div><div class="pic">${S.thumb?`<img alt="" src="${S.thumb.url}">`:goose()}</div></div>
+ return `<div class="ban"><div style="position:absolute;right:14px;top:12px;z-index:3;display:flex;gap:7px"><button type="button" id="gooseSwitchOld" style="padding:7px 11px;font-size:11px;font-weight:700;background:rgba(255,255,255,.94);color:var(--pri);border-radius:999px;box-shadow:none" onclick="window.notifyDashboard('goose-switch-old')">舊版 ↗</button><button class="ib" data-a="set" aria-label="設定" style="width:36px;height:36px;background:rgba(255,255,255,.94);color:var(--pri);box-shadow:none">${I('set')}</button></div><div class="tx"><b>阿鵝今天${warn?'有 '+warn+' 項需要留意':'一切都好'}</b><a class="btn" href="#pet">查看阿鵝</a></div><div class="pic">${S.thumb?`<img alt="" src="${S.thumb.url}">`:goose()}</div></div>
  <h2>目前狀態<a class="more" href="#pet">查看全部</a></h2><div class="chips">${chips}</div>
  <h2>功能</h2><div class="g2"><a class="fc w" href="#med"><div class="im">${m0?`<img alt="" src="${esc(m0.cover)}">`:I('shield',36)}</div><div class="t"><b>醫療</b><small>${S.articles.length} 篇文章</small></div></a>
  <a class="fc" href="#codex"><div class="im">${a0?`<img alt="" src="${bu(a0.id,a0.blob)}">`:I('book',40)}</div><div class="t"><b>動作圖鑑</b><small>${S.actions.length} 個動作</small></div></a>
@@ -291,6 +291,7 @@ function runImp(txts){PST={img:0};PEND=[];
  if(!PEND.length)return open(`<h3>沒有可匯入的文章</h3><small>找不到標題，請確認有 title 或 h1。</small><button data-a='imp'>重新選擇</button>`);
  const n=PEND.filter(a=>S.articles.some(x=>x.title===a.title)).length;
  open(`<h3>預覽匯入</h3><small>共 ${PEND.length} 篇，新增 ${PEND.length-n}、更新 ${n}${PST.img?`；${PST.img} 張圖片因不是內嵌格式被略過`:''}</small><div class='stack' style='gap:8px'>${PEND.map(a=>`<div class='row'><div><b>${esc(a.title)}</b><small>${esc(a.category)}</small></div></div>`).join('')}</div><button class='pri' data-a='doimp'>確認匯入</button><button data-a='imp'>重新選擇</button>`)}
+window.notifyDashboard=function(message){const targetOrigin=location.protocol==='file:'?'*':location.origin;parent.postMessage(message,targetOrigin)};
 const V={home,pet,codex,gallery,med};let cur;
 function render(){
  const r=V[location.hash.slice(1)]?location.hash.slice(1):'home';
@@ -364,7 +365,7 @@ addEventListener('hashchange',render);
 (function(){
   var sx=0,sy=0;
   document.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;var t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
-  document.addEventListener('touchend',function(e){if(!sx)return;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;var valid=sx<28&&dx>75&&Math.abs(dy)<90;sx=0;sy=0;if(valid)parent.postMessage('goose-back-to-more',location.origin);},{passive:true});
+  document.addEventListener('touchend',function(e){if(!sx)return;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;var valid=sx<28&&dx>75&&Math.abs(dy)<90;sx=0;sy=0;if(valid)window.notifyDashboard('goose-back-to-more');},{passive:true});
   document.addEventListener('touchcancel',function(){sx=0;sy=0;},{passive:true});
 })();
 </script>

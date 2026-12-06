@@ -481,3 +481,11 @@ iOS App：WebView + Swift 原生層
 - 首頁阿鵝插圖下移 16px，避開右上角「舊版」切換鈕。
 - Web 版本同步至 v39，iOS／Watch targets Marketing Version 39、Build Number 33；`npx cap copy ios` 成功，www 與 iOS bundle 的主頁雜湊一致。
 - 7 個 inline JavaScript 區塊通過 `node --check`，`plutil -lint` 與 `git diff --check` 通過。Generic iOS `xcodebuild` 成功，產物版本為 39 (33)。指定 iPhone UDID 未列在本次 CLI session 的 Xcode destinations，故未做指定裝置建置、安裝或實機畫面驗收。
+
+
+## 21. v40 阿鵝新版 file:// 切換訊息修正（2026-12-06）
+
+- 問題證據：本機預覽頁使用 `file://`；新版 iframe 的「舊版」按鈕直接以 `location.origin` 作為 `postMessage` 目標。`file://` 是 opaque origin，這種目標來源不能可靠地用一般 HTTP(S) 同源字串指定；舊接收器也沒有明確處理 `null` origin。
+- 修正：子頁在 `file:` 使用 `*` 投遞訊息，其他協定仍限制為自身 origin；外層只在自身同為 `file:` 時接受 `null` origin，且仍核對訊息來源為指定 iframe window。切回舊版按鈕與左緣返回手勢共用此訊息函式。
+- Web／Marketing Version 40；Xcode targets Build Number 34。訊息路由檢查確認 file 預覽可向父頁送出切換事件，未知來源與非 file origin 會被拒絕；7 個 inline JavaScript 區塊、`plutil -lint`、`git diff --check` 通過。
+- `npx cap sync ios` 成功，主頁 bundle 雜湊一致；Generic iOS `xcodebuild` 成功，產物為 40 (34)。沒有在實際瀏覽器 UI 點擊驗收，也未安裝或實機驗收。
