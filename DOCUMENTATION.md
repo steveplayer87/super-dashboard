@@ -495,7 +495,7 @@ iOS App：WebView + Swift 原生層
 ## 22. 現場List Cloudflare 圖片搜尋（2026-12-07）
 
 - 現場List 圖片搜尋統一呼叫既有 Cloudflare Worker https://super-dashboard-weather.jispig28.workers.dev，不再要求使用者設定 Google Programmable Search API key 或 cx。
-- GET /api/image-search?q=<keyword> 回傳 { query, source, items }；項目包含原圖 link、縮圖 th、尺寸 w／h 與搜尋脈絡 ctx。有設定 Brave Search／Serper secrets 時優先使用；未設定時使用 Wikimedia Commons、Wikipedia PageImages；Worker 嘗試查詢 Apple iTunes 專輯圖，前端也會在結果少於 4 張時直接查詢 iTunes 作為音樂藝人搜尋補足。
+- GET /api/image-search?q=<keyword> 回傳 { query, source, items }；項目包含原圖 link、縮圖 th、尺寸 w／h 與搜尋脈絡 ctx。有設定 Brave Search／Serper secrets 時優先使用；未設定時以 Wikimedia Commons、Wikipedia PageImages 備援；Worker 嘗試查詢 Apple iTunes 專輯圖，前端也會在結果少於 4 張時直接查詢 iTunes 作為音樂藝人搜尋補足。
 - GET /api/image-proxy?url=<https-image-url> 提供圖片跨域代理，支援下載／存圖；只接受 HTTPS，驗證每次重新導向目標，拒絕 localhost／私有樣式主機，並限制圖片回應大小 12 MiB。
 - 現場List 的「修正圖片」與「批次尋找圖片」共用此服務；圖片資料仍儲存在使用者裝置 IndexedDB，不會因搜尋而上傳使用者既有圖片。
 - Worker 已部署於 super-dashboard-weather.jispig28.workers.dev。已用 Radiohead、Fuji Rock Festival、繁中樂團關鍵字測試搜尋，並確認 Wikimedia 圖片代理、CORS 與拒絕不安全 URL 的行為。
