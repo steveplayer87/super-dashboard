@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-06 18:46（Asia/Taipei）
+> 最後更新：2026-12-06 18:47（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -18,8 +18,9 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 - Repository：`https://github.com/steveplayer87/super-dashboard.git`。
 - 分支：`main`。
-- 本機 HEAD：`aed0cea3af57b424b62a903a3a7a60c56cef11b9`。
-- `git ls-remote origin refs/heads/main` 回報同一 SHA；本機 `origin/main` 亦為同一 SHA。
+- 本輪開始基準：`aed0cea3af57b424b62a903a3a7a60c56cef11b9`。
+- 功能提交：`76ef9cd3d025deab7283e16df3dd26c40c621725`；推送後 `git ls-remote origin refs/heads/main` 與本機 HEAD 回報相同 SHA。
+- 本狀態文件會在後續文件同步提交中更新；交接時仍以 `git rev-parse HEAD`／`git ls-remote` 查詢最新 SHA。
 - 目前已確認一般 CLI 執行環境的網路沙箱會阻擋 DNS／路由 socket；以授權的唯讀連線檢查可解析 GitHub 並取得遠端 SHA。這是 CLI 沙箱限制，不是 Git URL 或倉庫分支設定錯誤。
 
 ### 工作目錄
@@ -112,9 +113,10 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 ## 9. v39 阿鵝新版沉浸導覽修正（2026-12-06）
 
 - 目標：填滿新版輕應用安全區底色；避免首頁舊版切換鈕遮住阿鵝插圖；圖鑑／相簿等頁切換時底部分頁列固定在同一位置。
-- 狀態：已建置（Web／版本資訊已修改；Capacitor copy、JavaScript 語法、plist、diff 檢查通過；generic iOS build 成功。尚未實機視覺驗收、安裝、commit 或推送）。
+- 狀態：已推送（Web／版本資訊已修改；Capacitor copy、JavaScript 語法、plist、diff 檢查通過；generic iOS build 成功；功能提交 `76ef9cd3d025deab7283e16df3dd26c40c621725` 已推送且遠端 SHA 相符）。尚未實機視覺驗收或安裝。
 - 修改範圍：`www/mini-apps/goose-butler-v2.html`、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件。
 - 版本：Web／Marketing Version 39，所有 Xcode targets Build Number 33。
-- Git 基準：本機及即時遠端 `main` 均為 `aed0cea3af57b424b62a903a3a7a60c56cef11b9`。一般 CLI 沙箱網路受限；可用授權網路執行 Git 唯讀連線。
+- Git 基準：本輪開始時本機與即時遠端 `main` 均為 `aed0cea3af57b424b62a903a3a7a60c56cef11b9`；功能提交 `76ef9cd3d025deab7283e16df3dd26c40c621725` 已推送並核對。一般 CLI 沙箱網路受限；需要 GitHub 網路時使用授權的 CLI 連線。
 - 建置證據：`xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -destination generic/platform=iOS -derivedDataPath /private/tmp/super-dashboard-derived -clonedSourcePackagesDirPath /private/tmp/super-dashboard-spm build` 成功；產物版本為 Marketing Version 39、Build 33。指定 UDID 在本次 CLI session 的 destination 清單不可用，因此未完成裝置指定 build。未安裝 App。
-- 下一步：只 stage 本輪 5 個 tracked 修改檔案，commit、push 至 `origin/main`，用 `git ls-remote` 核對遠端 SHA。手機實機畫面驗收待使用者操作。
+- 交付限制：指定 UDID 未列在本次 CLI session 的 destination 清單，故只完成 generic iOS build，沒有指定裝置 build、安裝或實機驗收。未追蹤檔案未納入提交。
+- 下一步：使用者在手機操作新版阿鵝管家，確認安全區底色、舊版按鈕與插圖避讓、圖鑑／相簿切換時底列固定；如有偏差，再依畫面修正。
