@@ -1,6 +1,6 @@
 # 超級儀錶板 (Super Dashboard) 系統使用與技術手冊
 
-本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v40）。
+本手冊提供《超級儀錶板》的架構設計、Data Schema、技術實作細節與歷史版本更新紀錄（v27–v41）。
 > 目前即時開發進度、Git 現況與待驗收項目請以 [AI_STATUS.md](./AI_STATUS.md) 為準；專案入口與啟動指令見 [README.md](./README.md)。
 
 ---
@@ -500,3 +500,12 @@ iOS App：WebView + Swift 原生層
 - 現場List 的「修正圖片」與「批次尋找圖片」共用此服務；圖片資料仍儲存在使用者裝置 IndexedDB，不會因搜尋而上傳使用者既有圖片。
 - Worker 已部署於 super-dashboard-weather.jispig28.workers.dev。已用 Radiohead、Fuji Rock Festival、繁中樂團關鍵字測試搜尋，並確認 Wikimedia 圖片代理、CORS 與拒絕不安全 URL 的行為。
 - GitHub Pages 推送後即可在重新載入頁面時使用；原生 iOS App 使用內嵌 Web 資產，需重新 copy／build／安裝才會更新既有安裝版本。
+
+
+## 23. v41 現場List圖片搜尋免設定與 iPhone 安裝（2026-12-07）
+
+- 現場List 圖片搜尋改由 Cloudflare Worker 提供，免設定 Google API key／cx；無金鑰時以 Wikimedia Commons、Wikipedia PageImages 為主要來源，並以 Apple iTunes 補足音樂藝人圖片。完整一般網頁圖片搜尋仍需設定 Brave Search 或 Serper secret。
+- Web `APP_VERSION`、系統資訊與更新公告同步為 v41；主 App、鍵盤、分享、訊息、File Provider、Widget 與 Watch targets 的 Marketing Version 統一 41、Build Number 統一 35。
+- `npx cap sync ios` 成功；`www/index.html` 與 iOS bundle、`www/mini-apps/live-list.html` 與 iOS bundle 的 SHA-256 分別一致。8 個 inline JavaScript 區塊、`plutil -lint`、`git diff --check` 通過。
+- 指定 iPhone 17 Pro（UDID `00008150-001A6CA23420401C`）的 Xcode App scheme build 成功；首次因缺少 provisioning profiles 失敗，加入 `-allowProvisioningUpdates` 後使用既有 Apple Development 簽署帳號完成建置。
+- v41（Build 35）已透過 `xcrun devicectl device install app` 安裝，並以裝置 App 清單確認版本 41／Build 35。未自動啟動 App；現場List搜尋、圖片下載與其他介面尚待使用者實機操作驗收。

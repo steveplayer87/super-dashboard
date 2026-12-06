@@ -146,3 +146,14 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 已驗證：Worker Radiohead 與 Fuji Rock Festival 查詢回傳 Wikimedia Commons 圖片；繁中 美秀集團 查詢可回傳相符 Commons 圖片，前端另有 iTunes 備援。圖片代理對搜尋結果中的實際 Wikimedia 圖片回傳 200 image/jpeg；對 127.0.0.1 與非 HTTPS URL 回傳 400 invalid_url。GitHub Pages origin 的 Worker CORS preflight 回傳 200。
 - 語法／同步：Worker source node --check 通過；現場List 2 個 inline script node --check 通過；git diff --check 通過。已將最終 www/ 複製至 Capacitor 忽略目錄 ios/App/App/public/，並比對 index.html 與 mini-apps/live-list.html 相同。npm ci 因本機 npm EALLOWSCRIPTS 政策失敗，因此沒有宣稱執行 npx cap copy ios；使用直接資產同步，尚未執行 Xcode build 或安裝。
 - 已完成 Git 提交與 origin/main 推送，遠端 SHA 已核對相符；GitHub Pages 的 www/mini-apps/live-list.html 已以 cache-busting URL 驗證 HTTP 200，確認新 IMG_API 已上線且 Google key 設定 UI 已移除。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋結果主要取自 Commons／Wikipedia，並以 iTunes 補足音樂藝人圖片；這不是完整 Google Images 等級的全網索引。
+
+
+## 11. v41 現場List圖片搜尋與 N2 iPhone 安裝（2026-12-07）
+
+- 本輪使用電腦：N2 `MacBook-Pro-M2.local`；原始專案工作目錄 `/Users/steveplayer87/Projects/super-dashboard` 有多個未追蹤資料夾／建置產物，未被修改或清理。原始 `main` 起點 `b095839bbe7831e466c4b8d23501c089dc0f85ab`，比當時遠端 `main` 落後 6 個提交；已在 `/private/tmp/super-dashboard-n2-install` 建立隔離 worktree，基於 `2b8ef73c440ab7026b60ac0b225b0b6d04f4c42c`。
+- 版本：Web／Marketing Version 41；所有 Xcode targets Build Number 35。更新公告說明現場List Cloudflare 圖片搜尋免設定 Google API key／cx。
+- Capacitor：`npx cap sync ios` 成功。`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `c90dc8c9ddb9c9a4f32c4aa69995395713182f303adb19d9fd5c348e3e37e80c`；`www/mini-apps/live-list.html` 與 iOS bundle SHA-256 均為 `4c674a447d4e13d2304cd20dc60aa9023a6ff26b2b2ec4098eaec5b97f374329`。
+- 檢查：主頁 6 個、現場List 2 個 inline JavaScript 區塊通過 `node --check`；`plutil -lint ios/App/App.xcodeproj/project.pbxproj` 與 `git diff --check` 通過。
+- 建置／安裝：指定 iPhone 17 Pro `00008150-001A6CA23420401C` 的 Xcode App scheme build 成功；首次因缺少 provisioning profiles 失敗，使用 `-allowProvisioningUpdates` 後成功。v41／Build 35 已安裝，`xcrun devicectl device info apps` 確認裝置已安裝版本 41、Build 35。依規則未自動啟動 App。
+- 尚未驗收：使用者尚未在手機實際開啟 App 測試現場List圖片搜尋、圖片代理下載與其他操作；Build／安裝成功不等於功能驗收。
+- 下一步：使用者手動開啟手機上的超級儀錶板，進入「更多 > 現場List」，實測修正圖片與批次尋找圖片；若結果正常再標記實機驗收完成。

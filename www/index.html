@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v40 · 修正阿鵝新版切換按鈕無反應</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v41 · 現場List圖片搜尋免設定</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v40</h2>
+    <h2 id="updateNotesTitle">已更新至 v41</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>新增（v41）</strong><ul><li>現場List圖片搜尋改由 Cloudflare Worker 提供，無需設定 Google API 金鑰即可使用</li><li>加入 Wikimedia／Wikipedia 圖片來源與音樂藝人圖片備援</li></ul></div>
       <div class="update-notes-group"><strong>修正（v40）</strong><ul><li>修正 file:// 預覽中阿鵝新版「舊版」按鈕與返回手勢的跨頁訊息無法送達</li></ul></div>
       <div class="update-notes-group"><strong>修正（v39）</strong><ul><li>阿鵝新版輕應用補滿安全區底色，底部分頁固定在原位並由內容區獨立捲動</li><li>首頁阿鵝模型下移，避開返回舊版按鈕</li></ul></div>
       <div class="update-notes-group"><strong>修正（v38）</strong><ul><li>所有輕應用開啟時隱藏主 App 上方標題列與底部分頁列，改為完整沉浸畫面</li><li>阿鵝舊版身分卡移除掃光閃爍效果，並改用參考圖資料夾中的阿鵝照片</li><li>更多頁阿鵝管家入口改用網路取得的 Health Icons Duck 圖示</li></ul></div>
@@ -8819,7 +8820,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v40';
+  var APP_VERSION = 'v41';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
