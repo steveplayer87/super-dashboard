@@ -13,3 +13,10 @@ Database records use the shared JSON form `{ "id": "stable-id", "title": "displa
 ## Deployment
 
 After Cloudflare OAuth, create a Workers KV namespace and replace the placeholder `id` in `wrangler.toml`. Then set both secrets in the Wrangler prompts and run `npx wrangler deploy` from this directory. Keep secret entry interactive; never put tokens on the command line or in files.
+
+## Live List image APIs
+
+- `GET /api/image-search?q=<keyword>` returns `{ query, source, items }`. Each item contains the original image URL (`link`), thumbnail (`th`), dimensions (`w` / `h`) and matching context (`ctx`).
+- Search providers are optional Brave Search / Serper secrets, followed by zero-key Wikimedia Commons and Wikipedia fallbacks. Apple iTunes album artwork is used as a music-specific fallback when available; the Live List client also queries iTunes directly when the Worker returns fewer than four results.
+- `GET /api/image-proxy?url=<https-image-url>` returns an image with CORS headers. Only HTTPS is accepted; redirect destinations are validated, local/private-style hosts are rejected, and responses are limited to 12 MiB.
+- Configure `BRAVE_SEARCH_API_KEY` or `SERPER_API_KEY` interactively with Wrangler only if broader general-web image search is desired. No key is required for the Wikimedia / iTunes fallback flow.

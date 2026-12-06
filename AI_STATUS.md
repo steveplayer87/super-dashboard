@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-06 19:31（Asia/Taipei）
+> 最後更新：2026-12-07 01:50（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -131,3 +131,17 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 範圍：`www/mini-apps/goose-butler-v2.html`、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件。
 - 驗證證據：Node 路由 harness 確認 `file:` 時以 wildcard 送達父頁，父頁只接受指定 iframe source；未知 source 與非 file origin 不觸發切換。7 個 inline JS blocks 通過 `node --check`；`npx cap sync ios` 成功且主頁 SHA-256 一致；generic iOS build 成功，產物版本 40 (34)。
 - 下一步：使用者刷新本機預覽並實際點擊「舊版」按鈕確認；若仍無反應，再收集瀏覽器 console 和 iframe 來源狀態。
+
+
+## 11. 現場List Cloudflare 圖片搜尋接手（2026-12-07）
+
+- 工作範圍：沿用既有 super-dashboard-weather Worker，不另建 Worker；前端為 www/mini-apps/live-list.html。
+- Git 基準：在隔離 worktree /private/tmp/superdashboard-imgsearch-wt，基準為當時最新 origin/main：0d191ccba8efd95df414325d7910933b4d94e710。原始工作目錄 /Users/youhitoshiyasu/Projects/superdashboard 有未提交修改且比遠端落後 17 個提交；本次未覆蓋、清理或合併原始目錄內容。
+- Worker API：
+  - GET /api/image-search?q=...：支援圖片搜尋。可選 Brave／Serper secrets；無金鑰時以 Wikimedia Commons、Wikipedia 作主要備援，Apple iTunes 音樂專輯圖由 Worker 嘗試查詢，前端也會在結果少於 4 張時直接查詢補足。
+  - GET /api/image-proxy?url=...：HTTPS 圖片代理，含 CORS、redirect target 驗證、拒絕本機／私有樣式 host、12 MiB 回應上限。
+  - Worker 部署版本：16719fb0-863f-4aeb-b8b5-4149d9485367，部署至 https://super-dashboard-weather.jispig28.workers.dev。
+- 現場List：修正圖片與批次尋圖改呼叫 Worker；移除 Google API key／cx 設定 UI 及舊設定處理。當 Worker 結果少於 4 張時，前端以 iTunes API 補足音樂藝人專輯圖（iTunes API 已確認支援 GitHub Pages origin CORS）。
+- 已驗證：Worker Radiohead 與 Fuji Rock Festival 查詢回傳 Wikimedia Commons 圖片；繁中 美秀集團 查詢可回傳相符 Commons 圖片，前端另有 iTunes 備援。圖片代理對搜尋結果中的實際 Wikimedia 圖片回傳 200 image/jpeg；對 127.0.0.1 與非 HTTPS URL 回傳 400 invalid_url。GitHub Pages origin 的 Worker CORS preflight 回傳 200。
+- 語法／同步：Worker source node --check 通過；現場List 2 個 inline script node --check 通過；git diff --check 通過。已將最終 www/ 複製至 Capacitor 忽略目錄 ios/App/App/public/，並比對 index.html 與 mini-apps/live-list.html 相同。npm ci 因本機 npm EALLOWSCRIPTS 政策失敗，因此沒有宣稱執行 npx cap copy ios；使用直接資產同步，尚未執行 Xcode build 或安裝。
+- 待完成：將本次明確的追蹤檔案提交並推送 origin/main，確認遠端 SHA；GitHub Pages 部署後刷新驗收。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋品質取決於 Commons／Wikipedia／iTunes 公開資料，並非完整 Google Images 等級的全網索引。
