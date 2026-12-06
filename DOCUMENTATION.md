@@ -473,3 +473,11 @@ iOS App：WebView + Swift 原生層
 - www/index.html 與 ios/App/App/public/index.html SHA-256 一致；阿鵝照片與 Duck SVG 兩項靜態資產均確認已複製至 iOS bundle 且內容相同。
 - Xcode App scheme 對指定 iPhone 17 Pro 建置成功；App bundle 版本確認為 Marketing Version 38、Build Number 32。僅有既有 File Provider API deprecated 警告。
 - v38 已安裝至指定 iPhone 17 Pro；未強制啟動 App。標題列／底部分頁列、照片裁切及 icon 顯示仍待使用者在手機上確認，不能以安裝成功代替視覺驗收。
+
+## 20. v39 阿鵝新版沉浸畫面與底部分頁穩定（2026-12-06）
+
+- 新版 `www/mini-apps/goose-butler-v2.html` 以滿版 flex 容器承載可捲動內容，文件背景與輕應用底色一致，填滿 iOS 安全區。
+- 底部分頁固定於視窗底部，內容區獨立捲動；切換首頁、阿鵝、圖鑑與相簿時不重建底列或改變其位置。
+- 首頁阿鵝插圖下移 16px，避開右上角「舊版」切換鈕。
+- Web 版本同步至 v39，iOS／Watch targets Marketing Version 39、Build Number 33；`npx cap copy ios` 成功，www 與 iOS bundle 的主頁雜湊一致。
+- 7 個 inline JavaScript 區塊通過 `node --check`，`plutil -lint` 與 `git diff --check` 通過。Generic iOS `xcodebuild` 成功，產物版本為 39 (33)。指定 iPhone UDID 未列在本次 CLI session 的 Xcode destinations，故未做指定裝置建置、安裝或實機畫面驗收。

@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-01 12:25（Asia/Taipei；本次文件整併）
+> 最後更新：2026-12-06 18:46（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -9,39 +9,24 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 - Repository：`https://github.com/steveplayer87/super-dashboard.git`
 - GitHub Pages：`https://steveplayer87.github.io/super-dashboard/`
-- 本機專案：`/Users/youhitoshiyasu/Projects/superdashboard`
+- 本機專案：`/Users/steveplayer87/Projects/super-dashboard`
 - 主要平台：iOS App／Capacitor、Web、GitHub Pages。
 
 ## 2. 狀態快照與 Git 現況
 
-### 遠端基準（本次整併前查核）
+### 遠端基準（2026-12-06 即時唯讀查核）
 
-- 遠端 `origin/main`：`5c13271f58165c998a7c643e9d4ee538cedc3eaf`（2026-11-30）。
-- 最近遠端提交包含：
-  - `5c13271`：要求開工前讀取完整專案守則。
-  - `1c9bdd0`：將協作規則一般化。
-  - `43f93f6`：修正輕應用沉浸畫面與阿鵝舊版視覺。
-  - `564609c`：整合現場List並改版輕應用滑動入口。
-  - `08c4994`：加入阿鵝管家版本切換。
-  - `d51b99f`：加入可設定的首頁照片展示元件。
-  - `3c99fbe`：改善首頁展示元件版面。
-- 上述代表程式碼已進入遠端 main；除非有對應測試或實際操作證據，不能一概標示為已驗收。
-
-### 本機原始工作目錄（查核時）
-
+- Repository：`https://github.com/steveplayer87/super-dashboard.git`。
 - 分支：`main`。
-- HEAD：`ea17580a4b9a89eea52da1cd8281781a9bdbb363`。
-- 初次查核時，原始工作目錄相較當時遠端 `origin/main` 落後 7 個 commits。之後守則整併系列已分批推送至遠端；原始工作目錄仍未合併這些提交，接手時必須重新計算落後數。
-- 工作目錄有使用者未提交變更；**不得直接 pull、reset、checkout 覆蓋或清理**。
+- 本機 HEAD：`aed0cea3af57b424b62a903a3a7a60c56cef11b9`。
+- `git ls-remote origin refs/heads/main` 回報同一 SHA；本機 `origin/main` 亦為同一 SHA。
+- 目前已確認一般 CLI 執行環境的網路沙箱會阻擋 DNS／路由 socket；以授權的唯讀連線檢查可解析 GitHub 並取得遠端 SHA。這是 CLI 沙箱限制，不是 Git URL 或倉庫分支設定錯誤。
 
-已確認的本機未提交工作：
-- `GOOSE_BUTLER_2.0_PLAN.md` 有新增既有功能盤點及狀態描述。
-- `super-dashboard.html` 與另一份舊掃描參考 HTML 顯示為刪除；其中 `super-dashboard.html` 的刪除符合使用者先前要求，不得擅自還原。
-- 多個舊圖檔／交通卡素材顯示為刪除。
-- `safari-extension/ichef-solo/manifest.json` 已修改；另有 README、逆向分析文件、程式與 tests 未追蹤。
-- 以上不是本次守則整併的內容，禁止納入文件整併 commit，也不得順手清理。
+### 工作目錄
 
-本次文件變更以獨立 worktree 從遠端基準建立，避免碰觸上述原始工作目錄。守則整併系列已推送至 `origin/main`（commit `9e6d2e3`、`398a077`，均已核對遠端 SHA）；原始工作目錄仍需另行安全同步，不得假設它已自動更新。
+- tracked 檔案在本輪修改前乾淨；本輪的程式及文件修改見本文件第 9 節。
+- 存在使用者未追蹤檔案及建置資料：`build_dev/`、`build_shortcut_open/`、`build_super_shortcut/`、`ios/App/App.xcworkspace/`、`ios/App/SourcePackages/`、多個 `ios/build_*`、`ios/iCHEF-Solo-Safari/`、`safari-extension/ichef-solo/`、`參考圖/`、`輕應用/`。均須保留，不得清理或混入本次提交。
+- 本輪遠端先前不可連時，僅將本機分支快轉至當時快取 `origin/main`；之後已用 `git ls-remote` 確認該 SHA 與目前遠端 `main` 相同。
 
 ## 3. 遠端已有功能與近期變更
 
@@ -123,3 +108,13 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 本次只整理 AI 守則與交接文件，不修改 App 程式碼、不建置、不安裝、不部署。
 - 三份獨立規則檔已刪除；通用規則位於父目錄 `Projects/AGENTS.md`，本專案技術例外位於本專案 `AGENTS.md`。
 - 本文件中的 Git 狀態是整併前查核快照；接手時必須重新執行 `git fetch`、`git status` 與 `git rev-parse`。
+
+## 9. v39 阿鵝新版沉浸導覽修正（2026-12-06）
+
+- 目標：填滿新版輕應用安全區底色；避免首頁舊版切換鈕遮住阿鵝插圖；圖鑑／相簿等頁切換時底部分頁列固定在同一位置。
+- 狀態：已建置（Web／版本資訊已修改；Capacitor copy、JavaScript 語法、plist、diff 檢查通過；generic iOS build 成功。尚未實機視覺驗收、安裝、commit 或推送）。
+- 修改範圍：`www/mini-apps/goose-butler-v2.html`、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、`DOCUMENTATION.md`、本文件。
+- 版本：Web／Marketing Version 39，所有 Xcode targets Build Number 33。
+- Git 基準：本機及即時遠端 `main` 均為 `aed0cea3af57b424b62a903a3a7a60c56cef11b9`。一般 CLI 沙箱網路受限；可用授權網路執行 Git 唯讀連線。
+- 建置證據：`xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -destination generic/platform=iOS -derivedDataPath /private/tmp/super-dashboard-derived -clonedSourcePackagesDirPath /private/tmp/super-dashboard-spm build` 成功；產物版本為 Marketing Version 39、Build 33。指定 UDID 在本次 CLI session 的 destination 清單不可用，因此未完成裝置指定 build。未安裝 App。
+- 下一步：只 stage 本輪 5 個 tracked 修改檔案，commit、push 至 `origin/main`，用 `git ls-remote` 核對遠端 SHA。手機實機畫面驗收待使用者操作。
