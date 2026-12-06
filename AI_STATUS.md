@@ -141,8 +141,8 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
   - GET /api/image-search?q=...：支援圖片搜尋。可選 Brave／Serper secrets；無金鑰時以 Wikimedia Commons、Wikipedia 作主要備援，Apple iTunes 音樂專輯圖由 Worker 嘗試查詢，前端也會在結果少於 4 張時直接查詢補足。
   - GET /api/image-proxy?url=...：HTTPS 圖片代理，含 CORS、redirect target 驗證、拒絕本機／私有樣式 host、12 MiB 回應上限。
   - Worker 部署版本：16719fb0-863f-4aeb-b8b5-4149d9485367，部署至 https://super-dashboard-weather.jispig28.workers.dev。
-- Git 功能提交：fb4dbc92c7404d3df518b2633f354c2bd86a42ee（feat: add Cloudflare-backed Live List image search）；後續文件提交將記錄推送驗證結果。
+- Git 功能提交：fb4dbc92c7404d3df518b2633f354c2bd86a42ee（feat: add Cloudflare-backed Live List image search）；交接文件提交：c16dc3ab36eb489ec7768c3cafe33e1c764a9d7b。已推送 origin/main，git ls-remote 回傳 SHA 與本機 HEAD 相同。
 - 現場List：修正圖片與批次尋圖改呼叫 Worker；移除 Google API key／cx 設定 UI 及舊設定處理。當 Worker 結果少於 4 張時，前端以 iTunes API 補足音樂藝人專輯圖（iTunes API 已確認支援 GitHub Pages origin CORS）。
 - 已驗證：Worker Radiohead 與 Fuji Rock Festival 查詢回傳 Wikimedia Commons 圖片；繁中 美秀集團 查詢可回傳相符 Commons 圖片，前端另有 iTunes 備援。圖片代理對搜尋結果中的實際 Wikimedia 圖片回傳 200 image/jpeg；對 127.0.0.1 與非 HTTPS URL 回傳 400 invalid_url。GitHub Pages origin 的 Worker CORS preflight 回傳 200。
 - 語法／同步：Worker source node --check 通過；現場List 2 個 inline script node --check 通過；git diff --check 通過。已將最終 www/ 複製至 Capacitor 忽略目錄 ios/App/App/public/，並比對 index.html 與 mini-apps/live-list.html 相同。npm ci 因本機 npm EALLOWSCRIPTS 政策失敗，因此沒有宣稱執行 npx cap copy ios；使用直接資產同步，尚未執行 Xcode build 或安裝。
-- 待完成：將本次明確的追蹤檔案提交並推送 origin/main，確認遠端 SHA；GitHub Pages 部署後刷新驗收。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋品質取決於 Commons／Wikipedia／iTunes 公開資料，並非完整 Google Images 等級的全網索引。
+- 已完成 Git 提交與 origin/main 推送，遠端 SHA 已核對相符；待確認 GitHub Pages 自動部署完成並刷新驗收。原生 iOS App 的已安裝版本不會因 GitHub push 自動更新，需之後重新 Capacitor copy／Xcode build／安裝才能把新 Mini App 資產帶入 App。Brave／Serper 未設定金鑰時，搜尋品質取決於 Commons／Wikipedia／iTunes 公開資料，並非完整 Google Images 等級的全網索引。
