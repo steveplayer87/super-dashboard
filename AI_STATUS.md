@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-06 18:47（Asia/Taipei）
+> 最後更新：2026-12-06 18:48（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -20,7 +20,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 分支：`main`。
 - 本輪開始基準：`aed0cea3af57b424b62a903a3a7a60c56cef11b9`。
 - 功能提交：`76ef9cd3d025deab7283e16df3dd26c40c621725`；推送後 `git ls-remote origin refs/heads/main` 與本機 HEAD 回報相同 SHA。
-- 本狀態文件會在後續文件同步提交中更新；交接時仍以 `git rev-parse HEAD`／`git ls-remote` 查詢最新 SHA。
+- 接手時以 `git rev-parse HEAD`／`git ls-remote` 查詢當下最新 SHA。
 - 目前已確認一般 CLI 執行環境的網路沙箱會阻擋 DNS／路由 socket；以授權的唯讀連線檢查可解析 GitHub 並取得遠端 SHA。這是 CLI 沙箱限制，不是 Git URL 或倉庫分支設定錯誤。
 
 ### 工作目錄
