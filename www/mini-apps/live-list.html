@@ -369,7 +369,7 @@ const tile=(k,cls='',fix=1)=>{const o=ent(k),T=fix?'button':'span';return`<${T} 
 async function hydrate(root=document){for(const el of root.querySelectorAll('[data-i]')){const id=el.dataset.i;try{if(!U[id]){const b=await im.get(id);if(b)U[id]=URL.createObjectURL(b)}}catch(e){}
  if(!U[id])continue;const g=new Image();g.alt='';g.onload=()=>{el.textContent='';el.classList.add('has');el.append(g)};g.src=U[id]}}
 /* ---- 圖片搜尋（Cloudflare Worker 雲端代理 + iTunes/Wiki 備援）與下載 ---- */
-const IMG_API='https://super-dashboard-weather.jispig28.workers.dev';
+const IMG_API='https://live-list.jispig28.workers.dev';
 const nz=s=>s.toLowerCase().replace(/[\s\-_.·]/g,'');
 async function gs(q){
  const out=[],seen=new Set(),add=x=>{if(x&&x.th&&!seen.has(x.th)){seen.add(x.th);out.push(x)}};
