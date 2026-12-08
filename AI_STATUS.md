@@ -196,5 +196,5 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 圖片調整：334 張 PNG 全部轉為 256 色索引 PNG，維持各張原始像素尺寸。檔案總和由 3,044,919 bytes 降至 1,218,691 bytes，減少 59.98%。全部 PNG 可正常解碼，尺寸逐張與 Git 原始版本相符；Alpha 通道有輕微量化誤差（RMSE 約 1.006/255，最大差 31），需在 iPhone 鍵盤實際檢查邊緣與透明背景觀感。
 - 版本：Web／Marketing Version 44；所有 Xcode targets Build Number 38。沿用既有更新公告，新增 v44 圖片容量調整說明。
 - 已驗證：334 張圖片數量、解碼及尺寸一致；`plutil -lint ios/App/App.xcodeproj/project.pbxproj` 與 `git diff --check` 通過。Xcode build／安裝未執行：目前連線的 xunans Mac 僅有 Command Line Tools，沒有完整 Xcode（`xcode-select -p` 指向 `/Library/Developer/CommandLineTools`）；具 Xcode 的 N2 `MacBook-Pro-M2.local` 當時離線。
-- Git：本次修改限於 334 張 TrafficSigns PNG、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、本文件。當前隔離分支 `release/v44-traffic-signs`，基於 `f127844`；待完成語法檢查、commit／push 及在 N2 上指定 iPhone build／安裝。
-- 下一步：N2 MacBook-Pro-M2.local 上線後，在該機取得本次提交、執行指定 iPhone 17 Pro `00008150-001A6CA23420401C` build 與安裝，再由使用者檢查鍵盤標誌顯示品質。
+- Git：本次修改限於 334 張 TrafficSigns PNG、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、本文件。當前隔離分支 `release/v44-traffic-signs`，基於 `f127844`；提交 `9111526d0ddb5eddf5dfc3fb5006f0b90a3da5a9` 已推送至 `origin/main`，並以 `git ls-remote` 核對遠端 SHA 相同。原始工作目錄未提交內容完整保留。
+- 下一步：N2 MacBook-Pro-M2.local 上線後，在該機取得 `origin/main` 最新提交，執行指定 iPhone 17 Pro `00008150-001A6CA23420401C` build 與安裝，再由使用者檢查鍵盤標誌顯示品質。
