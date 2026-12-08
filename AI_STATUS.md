@@ -189,3 +189,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 尚未驗收：未能在自動化流程中操作手機 UI；需要使用者主 App 新增一筆快速項目後開啟鍵盤確認可見，並測試鍵盤刪除回主 App 的反向同步。
 - Git：本輪修改 www/index.html、ios/App/App/SceneDelegate.swift、ios/App/SuperDashboardKeyboard/KeyboardViewController.swift、ios/App/App.xcodeproj/project.pbxproj、DOCUMENTATION.md、本文件；待 commit／push。
 - 下一步：使用者手動打開手機 v43，從主 App 新增快速項目，再切到鍵盤驗證；若仍未出現，查看共享 App Group 診斷鍵 keyboardQuickCopyDiagnostic／keyboardQuickCopyCount 的實際值，追查 message handler 送達狀態。
+
+## 14. v44 台灣道路標誌圖片壓縮與同步（2026-12-08）
+
+- 工作基準：已 `git fetch --all --prune`；遠端 `origin/main` 最新基準為 `f1278442005d2a4baf33c4e57082536d8e18067a`，包含 334 張台灣道路標誌 PNG。隔離 worktree `/private/tmp/superdashboard-traffic-signs-wt` 起始 HEAD 與 `origin/main` 相同；原始工作目錄 `~/Projects/superdashboard` 的未提交修改及落後狀態完整保留，未 pull、覆蓋或清理。
+- 圖片調整：334 張 PNG 全部轉為 256 色索引 PNG，維持各張原始像素尺寸。檔案總和由 3,044,919 bytes 降至 1,218,691 bytes，減少 59.98%。全部 PNG 可正常解碼，尺寸逐張與 Git 原始版本相符；Alpha 通道有輕微量化誤差（RMSE 約 1.006/255，最大差 31），需在 iPhone 鍵盤實際檢查邊緣與透明背景觀感。
+- 版本：Web／Marketing Version 44；所有 Xcode targets Build Number 38。沿用既有更新公告，新增 v44 圖片容量調整說明。
+- 已驗證：334 張圖片數量、解碼及尺寸一致；`plutil -lint ios/App/App.xcodeproj/project.pbxproj` 與 `git diff --check` 通過。Xcode build／安裝未執行：目前連線的 xunans Mac 僅有 Command Line Tools，沒有完整 Xcode（`xcode-select -p` 指向 `/Library/Developer/CommandLineTools`）；具 Xcode 的 N2 `MacBook-Pro-M2.local` 當時離線。
+- Git：本次修改限於 334 張 TrafficSigns PNG、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、本文件。當前隔離分支 `release/v44-traffic-signs`，基於 `f127844`；待完成語法檢查、commit／push 及在 N2 上指定 iPhone build／安裝。
+- 下一步：N2 MacBook-Pro-M2.local 上線後，在該機取得本次提交、執行指定 iPhone 17 Pro `00008150-001A6CA23420401C` build 與安裝，再由使用者檢查鍵盤標誌顯示品質。
