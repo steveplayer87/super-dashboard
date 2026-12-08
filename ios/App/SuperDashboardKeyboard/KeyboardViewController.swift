@@ -36,6 +36,7 @@ final class KeyboardViewController: UIInputViewController {
     private let content = UIStackView()
     private let emojiPager = UIScrollView()
     private let emojiPageStack = UIStackView()
+    private let trafficSignsView = TrafficSignsPanelView()
     private var emojiPageCategories: [Int] = []
     private var emojiPageItems: [[String]] = []
     private var isAdjustingEmojiPager = false
@@ -122,6 +123,19 @@ final class KeyboardViewController: UIInputViewController {
             emojiPageStack.heightAnchor.constraint(equalTo: emojiPager.frameLayoutGuide.heightAnchor)
         ])
         emojiPager.isHidden = true
+        trafficSignsView.translatesAutoresizingMaskIntoConstraints = false
+        trafficSignsView.isHidden = true
+        trafficSignsView.onSelectSign = { [weak self] item, data in
+            guard let self else { return }
+            self.haptic.impactOccurred()
+            UIPasteboard.general.setItems([["public.png": data]], options: [.localOnly: true])
+            self.showImageCopiedToast(message: "已複製「\(item.label)」圖片")
+        }
+        trafficSignsView.onPreviewSign = { [weak self] item, image in
+            guard let self else { return }
+            self.haptic.impactOccurred()
+            self.showImagePreview(image, caption: item.label)
+        }
         dock.axis = .horizontal
         dock.alignment = .center
         dock.distribution = .equalSpacing
@@ -131,11 +145,14 @@ final class KeyboardViewController: UIInputViewController {
         contentArea.translatesAutoresizingMaskIntoConstraints = false
         contentArea.addSubview(contentScroll)
         contentArea.addSubview(emojiPager)
+        contentArea.addSubview(trafficSignsView)
         NSLayoutConstraint.activate([
             contentScroll.leadingAnchor.constraint(equalTo: contentArea.leadingAnchor), contentScroll.trailingAnchor.constraint(equalTo: contentArea.trailingAnchor),
             contentScroll.topAnchor.constraint(equalTo: contentArea.topAnchor), contentScroll.bottomAnchor.constraint(equalTo: contentArea.bottomAnchor),
             emojiPager.leadingAnchor.constraint(equalTo: contentArea.leadingAnchor), emojiPager.trailingAnchor.constraint(equalTo: contentArea.trailingAnchor),
-            emojiPager.topAnchor.constraint(equalTo: contentArea.topAnchor), emojiPager.bottomAnchor.constraint(equalTo: contentArea.bottomAnchor)
+            emojiPager.topAnchor.constraint(equalTo: contentArea.topAnchor), emojiPager.bottomAnchor.constraint(equalTo: contentArea.bottomAnchor),
+            trafficSignsView.leadingAnchor.constraint(equalTo: contentArea.leadingAnchor), trafficSignsView.trailingAnchor.constraint(equalTo: contentArea.trailingAnchor),
+            trafficSignsView.topAnchor.constraint(equalTo: contentArea.topAnchor), trafficSignsView.bottomAnchor.constraint(equalTo: contentArea.bottomAnchor)
         ])
         root.addArrangedSubview(header)
         root.addArrangedSubview(contentArea)
@@ -280,13 +297,14 @@ final class KeyboardViewController: UIInputViewController {
             b.heightAnchor.constraint(equalToConstant: 25).isActive = true
             b.imageView?.contentMode = .scaleAspectFit
             b.imageEdgeInsets = UIEdgeInsets(top: -2, left: -2, bottom: -2, right: -2)
-            b.isHidden = !emojiBarEnabled
+            b.isHidden = isEmoji && !emojiBarEnabled
             b.addAction(UIAction { [weak self] _ in self?.haptic.impactOccurred(); action() }, for: .touchUpInside)
             dock.addArrangedSubview(b)
             dockButtons.append(b)
         }
         add("square.grid.2x2.fill", section: "home") { [weak self] in self?.selectedSection = "home"; self?.render() }
-        add("clock", section: "recent") { [weak self] in self?.selectedSection = "recent"; self?.render() }
+        add("signpost.right.fill", section: "signs") { [weak self] in self?.showTrafficSigns() }
+        add("clock", section: "recent", isEmoji: true) { [weak self] in self?.selectedSection = "recent"; self?.render() }
         for (index, category) in emojiCategories.enumerated() {
             add(category.0, section: "emoji\(index)", isEmoji: true) { [weak self] in self?.showEmojiCategory(index) }
         }
@@ -307,7 +325,12 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func updateDockSelection() {
-        let selected = selectedSection == "home" ? 0 : (selectedSection == "recent" ? 1 : (selectedSection.hasPrefix("emoji") ? selectedEmojiCategory + 2 : -1))
+        let selected: Int
+        if selectedSection == "home" { selected = 0 }
+        else if selectedSection == "signs" { selected = 1 }
+        else if selectedSection == "recent" { selected = 2 }
+        else if selectedSection.hasPrefix("emoji") { selected = selectedEmojiCategory + 3 }
+        else { selected = -1 }
         for (i, b) in dockButtons.enumerated() {
             b.backgroundColor = i == selected ? UIColor.label.withAlphaComponent(0.18) : .clear
             b.layer.cornerRadius = 14
@@ -324,16 +347,28 @@ final class KeyboardViewController: UIInputViewController {
         if gesture.state == .began || gesture.state == .changed {
             if gesture.state == .began { haptic.impactOccurred() }
             if index == 0 { selectedSection = "home" }
-            else if index == 1 { selectedSection = "recent" }
-            else if index - 2 < emojiCategories.count {
-                selectedEmojiCategory = index - 2
+            else if index == 1 { selectedSection = "signs" }
+            else if index == 2 { selectedSection = "recent" }
+            else if index - 3 < emojiCategories.count {
+                selectedEmojiCategory = index - 3
                 selectedSection = "emoji\(selectedEmojiCategory)"
             }
             updateDockSelection()
         } else if gesture.state == .ended {
-            if selectedSection.hasPrefix("emoji") { showEmojiCategory(selectedEmojiCategory) }
+            if selectedSection == "signs" { showTrafficSigns() }
+            else if selectedSection.hasPrefix("emoji") { showEmojiCategory(selectedEmojiCategory) }
             else { render() }
         }
+    }
+
+    private func showTrafficSigns() {
+        selectedSection = "signs"
+        trafficSignsView.ensureLoaded()
+        updateDockSelection()
+        refreshButton.isHidden = true
+        emojiPager.isHidden = true
+        contentScroll.isHidden = true
+        trafficSignsView.isHidden = false
     }
 
     private func showEmojiCategory(_ index: Int) {
@@ -345,6 +380,7 @@ final class KeyboardViewController: UIInputViewController {
         refreshButton.isHidden = true
         emojiPager.isHidden = false
         contentScroll.isHidden = true
+        trafficSignsView.isHidden = true
         if let page = emojiPageItems.indices.first(where: { $0 > 0 && $0 < emojiPageItems.count - 1 && emojiPageCategories[$0] == selectedEmojiCategory }) {
             emojiPager.setContentOffset(CGPoint(x: CGFloat(page) * emojiPager.bounds.width, y: 0), animated: false)
         }
@@ -485,10 +521,18 @@ final class KeyboardViewController: UIInputViewController {
         showInlineShortcutDeleteConfirmation(for: item)
     }
 
-    private func showImagePreview(_ image: UIImage) {
+    private func showImagePreview(_ image: UIImage, caption: String? = nil) {
         let overlay = UIView()
         overlay.backgroundColor = UIColor.black.withAlphaComponent(0.92)
         overlay.translatesAutoresizingMaskIntoConstraints = false
+        let captionLabel = UILabel()
+        captionLabel.text = caption
+        captionLabel.textColor = .white
+        captionLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        captionLabel.textAlignment = .center
+        captionLabel.numberOfLines = 1
+        captionLabel.isHidden = (caption == nil || caption?.isEmpty == true)
+        captionLabel.translatesAutoresizingMaskIntoConstraints = false
         let imageView = UIImageView(image: image)
         imageView.contentMode = .scaleAspectFit
         imageView.translatesAutoresizingMaskIntoConstraints = false
@@ -497,6 +541,7 @@ final class KeyboardViewController: UIInputViewController {
         close.setTitleColor(.white, for: .normal)
         close.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         close.translatesAutoresizingMaskIntoConstraints = false
+        overlay.addSubview(captionLabel)
         overlay.addSubview(imageView)
         overlay.addSubview(close)
         view.addSubview(overlay)
@@ -505,9 +550,12 @@ final class KeyboardViewController: UIInputViewController {
             overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             overlay.topAnchor.constraint(equalTo: view.topAnchor),
             overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            captionLabel.leadingAnchor.constraint(equalTo: overlay.leadingAnchor, constant: 12),
+            captionLabel.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -12),
+            captionLabel.topAnchor.constraint(equalTo: overlay.topAnchor, constant: 10),
             imageView.leadingAnchor.constraint(equalTo: overlay.leadingAnchor, constant: 12),
             imageView.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -12),
-            imageView.topAnchor.constraint(equalTo: overlay.topAnchor, constant: 12),
+            imageView.topAnchor.constraint(equalTo: captionLabel.bottomAnchor, constant: 8),
             imageView.bottomAnchor.constraint(equalTo: close.topAnchor, constant: -8),
             close.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
             close.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -10),
@@ -612,9 +660,9 @@ final class KeyboardViewController: UIInputViewController {
         return UIImage(data: data)
     }
 
-    private func showImageCopiedToast() {
+    private func showImageCopiedToast(message: String = "這是圖片已貼上到剪貼簿") {
         let toast = UILabel()
-        toast.text = "這是圖片已貼上到剪貼簿"
+        toast.text = "  \(message)  "
         toast.font = .systemFont(ofSize: 12, weight: .medium)
         toast.textColor = .white
         toast.backgroundColor = UIColor.black.withAlphaComponent(0.78)
@@ -627,7 +675,8 @@ final class KeyboardViewController: UIInputViewController {
             toast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             toast.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -48),
             toast.heightAnchor.constraint(equalToConstant: 30),
-            toast.widthAnchor.constraint(greaterThanOrEqualToConstant: 190)
+            toast.widthAnchor.constraint(greaterThanOrEqualToConstant: 190),
+            toast.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24)
         ])
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { toast.removeFromSuperview() }
     }
@@ -727,9 +776,16 @@ final class KeyboardViewController: UIInputViewController {
     private func render() {
         clear(content)
         renderDock()
-        emojiPager.isHidden = !selectedSection.hasPrefix("emoji")
-        contentScroll.isHidden = selectedSection.hasPrefix("emoji")
-        refreshButton.isHidden = selectedSection.hasPrefix("emoji")
+        let isEmoji = selectedSection.hasPrefix("emoji")
+        let isSigns = selectedSection == "signs"
+        emojiPager.isHidden = !isEmoji
+        trafficSignsView.isHidden = !isSigns
+        contentScroll.isHidden = isEmoji || isSigns
+        refreshButton.isHidden = isEmoji || isSigns
+        if isSigns {
+            trafficSignsView.ensureLoaded()
+            return
+        }
         if selectedSection == "home" {
             // Quick items are independent of clipboard history; duplicates must remain visible.
             let firstSix = Array(shortcuts.filter { shortcut in

@@ -1,0 +1,2674 @@
+[
+  {
+    "id": "tw_sign_001",
+    "category": "warning",
+    "code": "警1",
+    "name": "右彎",
+    "label": "警1 右彎",
+    "file": "tw_sign_001"
+  },
+  {
+    "id": "tw_sign_002",
+    "category": "warning",
+    "code": "警2",
+    "name": "左彎",
+    "label": "警2 左彎",
+    "file": "tw_sign_002"
+  },
+  {
+    "id": "tw_sign_003",
+    "category": "warning",
+    "code": "警3",
+    "name": "連續彎路先向右彎",
+    "label": "警3 連續彎路先向右彎",
+    "file": "tw_sign_003"
+  },
+  {
+    "id": "tw_sign_004",
+    "category": "warning",
+    "code": "警4",
+    "name": "連續彎路先向左彎",
+    "label": "警4 連續彎路先向左彎",
+    "file": "tw_sign_004"
+  },
+  {
+    "id": "tw_sign_005",
+    "category": "warning",
+    "code": "警5",
+    "name": "險升坡",
+    "label": "警5 險升坡",
+    "file": "tw_sign_005"
+  },
+  {
+    "id": "tw_sign_006",
+    "category": "warning",
+    "code": "警6",
+    "name": "險降坡",
+    "label": "警6 險降坡",
+    "file": "tw_sign_006"
+  },
+  {
+    "id": "tw_sign_007",
+    "category": "warning",
+    "code": "警7",
+    "name": "狹路",
+    "label": "警7 狹路",
+    "file": "tw_sign_007"
+  },
+  {
+    "id": "tw_sign_008",
+    "category": "warning",
+    "code": "警8",
+    "name": "車道、路寬縮減",
+    "label": "警8 車道、路寬縮減",
+    "file": "tw_sign_008"
+  },
+  {
+    "id": "tw_sign_009",
+    "category": "warning",
+    "code": "警9",
+    "name": "車道、路寬縮減",
+    "label": "警9 車道、路寬縮減",
+    "file": "tw_sign_009"
+  },
+  {
+    "id": "tw_sign_010",
+    "category": "warning",
+    "code": "警10",
+    "name": "狹橋",
+    "label": "警10 狹橋",
+    "file": "tw_sign_010"
+  },
+  {
+    "id": "tw_sign_011",
+    "category": "warning",
+    "code": "警11",
+    "name": "岔路",
+    "label": "警11 岔路",
+    "file": "tw_sign_011"
+  },
+  {
+    "id": "tw_sign_012",
+    "category": "warning",
+    "code": "警12",
+    "name": "岔路",
+    "label": "警12 岔路",
+    "file": "tw_sign_012"
+  },
+  {
+    "id": "tw_sign_013",
+    "category": "warning",
+    "code": "警13",
+    "name": "岔路",
+    "label": "警13 岔路",
+    "file": "tw_sign_013"
+  },
+  {
+    "id": "tw_sign_014",
+    "category": "warning",
+    "code": "警14",
+    "name": "岔路",
+    "label": "警14 岔路",
+    "file": "tw_sign_014"
+  },
+  {
+    "id": "tw_sign_015",
+    "category": "warning",
+    "code": "警15",
+    "name": "岔路",
+    "label": "警15 岔路",
+    "file": "tw_sign_015"
+  },
+  {
+    "id": "tw_sign_016",
+    "category": "warning",
+    "code": "警16",
+    "name": "岔路",
+    "label": "警16 岔路",
+    "file": "tw_sign_016"
+  },
+  {
+    "id": "tw_sign_017",
+    "category": "warning",
+    "code": "警17",
+    "name": "岔路",
+    "label": "警17 岔路",
+    "file": "tw_sign_017"
+  },
+  {
+    "id": "tw_sign_018",
+    "category": "warning",
+    "code": "警18",
+    "name": "岔路",
+    "label": "警18 岔路",
+    "file": "tw_sign_018"
+  },
+  {
+    "id": "tw_sign_019",
+    "category": "warning",
+    "code": "警19",
+    "name": "岔路",
+    "label": "警19 岔路",
+    "file": "tw_sign_019"
+  },
+  {
+    "id": "tw_sign_020",
+    "category": "warning",
+    "code": "警20",
+    "name": "匝道會車",
+    "label": "警20 匝道會車",
+    "file": "tw_sign_020"
+  },
+  {
+    "id": "tw_sign_021",
+    "category": "warning",
+    "code": "警21",
+    "name": "匝道會車",
+    "label": "警21 匝道會車",
+    "file": "tw_sign_021"
+  },
+  {
+    "id": "tw_sign_022",
+    "category": "warning",
+    "code": "警22",
+    "name": "分道行駛",
+    "label": "警22 分道行駛",
+    "file": "tw_sign_022"
+  },
+  {
+    "id": "tw_sign_023",
+    "category": "warning",
+    "code": "警23",
+    "name": "注意號誌",
+    "label": "警23 注意號誌",
+    "file": "tw_sign_023"
+  },
+  {
+    "id": "tw_sign_024",
+    "category": "warning",
+    "code": "警24",
+    "name": "注意圓環",
+    "label": "警24 注意圓環",
+    "file": "tw_sign_024"
+  },
+  {
+    "id": "tw_sign_025",
+    "category": "warning",
+    "code": "警25",
+    "name": "注意有柵門鐵路平交道",
+    "label": "警25 注意有柵門鐵路平交道",
+    "file": "tw_sign_025"
+  },
+  {
+    "id": "tw_sign_026",
+    "category": "warning",
+    "code": "警26",
+    "name": "無柵門鐵路平交道",
+    "label": "警26 無柵門鐵路平交道",
+    "file": "tw_sign_026"
+  },
+  {
+    "id": "tw_sign_027",
+    "category": "warning",
+    "code": "警27",
+    "name": "接近無柵門鐵路平交道1",
+    "label": "警27 接近無柵門鐵路平交道1",
+    "file": "tw_sign_027"
+  },
+  {
+    "id": "tw_sign_028",
+    "category": "warning",
+    "code": "警28",
+    "name": "接近無柵門鐵路平交道2",
+    "label": "警28 接近無柵門鐵路平交道2",
+    "file": "tw_sign_028"
+  },
+  {
+    "id": "tw_sign_029",
+    "category": "warning",
+    "code": "警29",
+    "name": "接近無柵門鐵路平交道3",
+    "label": "警29 接近無柵門鐵路平交道3",
+    "file": "tw_sign_029"
+  },
+  {
+    "id": "tw_sign_030",
+    "category": "warning",
+    "code": "警30",
+    "name": "注意路面顛簸",
+    "label": "警30 注意路面顛簸",
+    "file": "tw_sign_030"
+  },
+  {
+    "id": "tw_sign_031",
+    "category": "warning",
+    "code": "警31",
+    "name": "注意路面高突",
+    "label": "警31 注意路面高突",
+    "file": "tw_sign_031"
+  },
+  {
+    "id": "tw_sign_032",
+    "category": "warning",
+    "code": "警32",
+    "name": "注意路面低窪",
+    "label": "警32 注意路面低窪",
+    "file": "tw_sign_032"
+  },
+  {
+    "id": "tw_sign_033",
+    "category": "warning",
+    "code": "警33",
+    "name": "注意路滑",
+    "label": "警33 注意路滑",
+    "file": "tw_sign_033"
+  },
+  {
+    "id": "tw_sign_034",
+    "category": "warning",
+    "code": "警34",
+    "name": "當心行人",
+    "label": "警34 當心行人",
+    "file": "tw_sign_034"
+  },
+  {
+    "id": "tw_sign_035",
+    "category": "warning",
+    "code": "警35",
+    "name": "當心兒童",
+    "label": "警35 當心兒童",
+    "file": "tw_sign_035"
+  },
+  {
+    "id": "tw_sign_036",
+    "category": "warning",
+    "code": "警36",
+    "name": "當心身心障礙者",
+    "label": "警36 當心身心障礙者",
+    "file": "tw_sign_036"
+  },
+  {
+    "id": "tw_sign_037",
+    "category": "warning",
+    "code": "警37",
+    "name": "當心動物",
+    "label": "警37 當心動物",
+    "file": "tw_sign_037"
+  },
+  {
+    "id": "tw_sign_038",
+    "category": "warning",
+    "code": "警38",
+    "name": "當心台車",
+    "label": "警38 當心台車",
+    "file": "tw_sign_038"
+  },
+  {
+    "id": "tw_sign_039",
+    "category": "warning",
+    "code": "警39",
+    "name": "當心自行車",
+    "label": "警39 當心自行車",
+    "file": "tw_sign_039"
+  },
+  {
+    "id": "tw_sign_040",
+    "category": "warning",
+    "code": "警40",
+    "name": "當心飛機",
+    "label": "警40 當心飛機",
+    "file": "tw_sign_040"
+  },
+  {
+    "id": "tw_sign_041",
+    "category": "warning",
+    "code": "警41",
+    "name": "當心隧道",
+    "label": "警41 當心隧道",
+    "file": "tw_sign_041"
+  },
+  {
+    "id": "tw_sign_042",
+    "category": "warning",
+    "code": "警42",
+    "name": "注意會車",
+    "label": "警42 注意會車",
+    "file": "tw_sign_042"
+  },
+  {
+    "id": "tw_sign_043",
+    "category": "warning",
+    "code": "警43",
+    "name": "注意碼頭、堤岸",
+    "label": "警43 注意碼頭、堤岸",
+    "file": "tw_sign_043"
+  },
+  {
+    "id": "tw_sign_044",
+    "category": "warning",
+    "code": "警44",
+    "name": "注意右側斷崖",
+    "label": "警44 注意右側斷崖",
+    "file": "tw_sign_044"
+  },
+  {
+    "id": "tw_sign_045",
+    "category": "warning",
+    "code": "警45",
+    "name": "注意左側斷崖",
+    "label": "警45 注意左側斷崖",
+    "file": "tw_sign_045"
+  },
+  {
+    "id": "tw_sign_046",
+    "category": "warning",
+    "code": "警46",
+    "name": "注意右側落石",
+    "label": "警46 注意右側落石",
+    "file": "tw_sign_046"
+  },
+  {
+    "id": "tw_sign_047",
+    "category": "warning",
+    "code": "警47",
+    "name": "注意左側落石",
+    "label": "警47 注意左側落石",
+    "file": "tw_sign_047"
+  },
+  {
+    "id": "tw_sign_048",
+    "category": "warning",
+    "code": "警48",
+    "name": "注意強風",
+    "label": "警48 注意強風",
+    "file": "tw_sign_048"
+  },
+  {
+    "id": "tw_sign_049",
+    "category": "warning",
+    "code": "警49",
+    "name": "小心慢行",
+    "label": "警49 小心慢行",
+    "file": "tw_sign_049"
+  },
+  {
+    "id": "tw_sign_050",
+    "category": "warning",
+    "code": "警50",
+    "name": "危險",
+    "label": "警50 危險",
+    "file": "tw_sign_050"
+  },
+  {
+    "id": "tw_sign_051",
+    "category": "warning",
+    "code": "警51",
+    "name": "當心大眾捷運系統車輛",
+    "label": "警51 當心大眾捷運系統車輛",
+    "file": "tw_sign_051"
+  },
+  {
+    "id": "tw_sign_052",
+    "category": "warning",
+    "code": "警52",
+    "name": "測速取締",
+    "label": "警52 測速取締",
+    "file": "tw_sign_052"
+  },
+  {
+    "id": "tw_sign_053",
+    "category": "mandatory",
+    "code": "遵1",
+    "name": "停車再開",
+    "label": "遵1 停車再開",
+    "file": "tw_sign_053"
+  },
+  {
+    "id": "tw_sign_054",
+    "category": "mandatory",
+    "code": "遵2",
+    "name": "讓路",
+    "label": "遵2 讓路",
+    "file": "tw_sign_054"
+  },
+  {
+    "id": "tw_sign_055",
+    "category": "mandatory",
+    "code": "遵3",
+    "name": "停車檢查",
+    "label": "遵3 停車檢查",
+    "file": "tw_sign_055"
+  },
+  {
+    "id": "tw_sign_056",
+    "category": "mandatory",
+    "code": "遵4",
+    "name": "停車檢查（關卡停車）",
+    "label": "遵4 停車檢查（關卡停車）",
+    "file": "tw_sign_056"
+  },
+  {
+    "id": "tw_sign_057",
+    "category": "mandatory",
+    "code": "遵5",
+    "name": "停車檢查（停車繳費）",
+    "label": "遵5 停車檢查（停車繳費）",
+    "file": "tw_sign_057"
+  },
+  {
+    "id": "tw_sign_058",
+    "category": "mandatory",
+    "code": "遵6",
+    "name": "停車檢查（貨車過磅）",
+    "label": "遵6 停車檢查（貨車過磅）",
+    "file": "tw_sign_058"
+  },
+  {
+    "id": "tw_sign_059",
+    "category": "mandatory",
+    "code": "遵7",
+    "name": "道路僅-{准}-直行",
+    "label": "遵7 道路僅-{准}-直行",
+    "file": "tw_sign_059"
+  },
+  {
+    "id": "tw_sign_060",
+    "category": "mandatory",
+    "code": "遵8",
+    "name": "道路僅-{准}-右轉",
+    "label": "遵8 道路僅-{准}-右轉",
+    "file": "tw_sign_060"
+  },
+  {
+    "id": "tw_sign_061",
+    "category": "mandatory",
+    "code": "遵9",
+    "name": "道路僅-{准}-左轉",
+    "label": "遵9 道路僅-{准}-左轉",
+    "file": "tw_sign_061"
+  },
+  {
+    "id": "tw_sign_062",
+    "category": "mandatory",
+    "code": "遵10",
+    "name": "道路僅-{准}-左右轉",
+    "label": "遵10 道路僅-{准}-左右轉",
+    "file": "tw_sign_062"
+  },
+  {
+    "id": "tw_sign_063",
+    "category": "mandatory",
+    "code": "遵8",
+    "name": "(大貨車) 大貨車僅-{准}-右轉通行",
+    "label": "遵8 (大貨車) 大貨車僅-{准}-右轉通行",
+    "file": "tw_sign_063"
+  },
+  {
+    "id": "tw_sign_064",
+    "category": "mandatory",
+    "code": "遵11",
+    "name": "車道僅-{准}-直行",
+    "label": "遵11 車道僅-{准}-直行",
+    "file": "tw_sign_064"
+  },
+  {
+    "id": "tw_sign_065",
+    "category": "mandatory",
+    "code": "遵12",
+    "name": "車道僅-{准}-右轉",
+    "label": "遵12 車道僅-{准}-右轉",
+    "file": "tw_sign_065"
+  },
+  {
+    "id": "tw_sign_066",
+    "category": "mandatory",
+    "code": "遵13",
+    "name": "車道僅-{准}-左轉",
+    "label": "遵13 車道僅-{准}-左轉",
+    "file": "tw_sign_066"
+  },
+  {
+    "id": "tw_sign_067",
+    "category": "mandatory",
+    "code": "遵14",
+    "name": "車道僅-{准}-直行及右轉",
+    "label": "遵14 車道僅-{准}-直行及右轉",
+    "file": "tw_sign_067"
+  },
+  {
+    "id": "tw_sign_068",
+    "category": "mandatory",
+    "code": "遵15",
+    "name": "車道僅-{准}-直行及左轉",
+    "label": "遵15 車道僅-{准}-直行及左轉",
+    "file": "tw_sign_068"
+  },
+  {
+    "id": "tw_sign_069",
+    "category": "mandatory",
+    "code": "遵16",
+    "name": "單行道",
+    "label": "遵16 單行道",
+    "file": "tw_sign_069"
+  },
+  {
+    "id": "tw_sign_070",
+    "category": "mandatory",
+    "code": "遵17",
+    "name": "單行道",
+    "label": "遵17 單行道",
+    "file": "tw_sign_070"
+  },
+  {
+    "id": "tw_sign_071",
+    "category": "mandatory",
+    "code": "遵18",
+    "name": "靠右行駛",
+    "label": "遵18 靠右行駛",
+    "file": "tw_sign_071"
+  },
+  {
+    "id": "tw_sign_072",
+    "category": "mandatory",
+    "code": "遵19",
+    "name": "靠左行駛",
+    "label": "遵19 靠左行駛",
+    "file": "tw_sign_072"
+  },
+  {
+    "id": "tw_sign_073",
+    "category": "mandatory",
+    "code": "遵20",
+    "name": "機慢車兩段左轉",
+    "label": "遵20 機慢車兩段左轉",
+    "file": "tw_sign_073"
+  },
+  {
+    "id": "tw_sign_074",
+    "category": "mandatory",
+    "code": "遵20.1",
+    "name": "機慢車兩段右轉",
+    "label": "遵20.1 機慢車兩段右轉",
+    "file": "tw_sign_074"
+  },
+  {
+    "id": "tw_sign_075",
+    "category": "mandatory",
+    "code": "遵21",
+    "name": "圓環遵行方向",
+    "label": "遵21 圓環遵行方向",
+    "file": "tw_sign_075"
+  },
+  {
+    "id": "tw_sign_076",
+    "category": "mandatory",
+    "code": "遵22",
+    "name": "行人專用",
+    "label": "遵22 行人專用",
+    "file": "tw_sign_076"
+  },
+  {
+    "id": "tw_sign_077",
+    "category": "mandatory",
+    "code": "遵22-1",
+    "name": "行人及自行車專用",
+    "label": "遵22-1 行人及自行車專用",
+    "file": "tw_sign_077"
+  },
+  {
+    "id": "tw_sign_078",
+    "category": "mandatory",
+    "code": "遵22-2",
+    "name": "行人優先區起點",
+    "label": "遵22-2 行人優先區起點",
+    "file": "tw_sign_078"
+  },
+  {
+    "id": "tw_sign_079",
+    "category": "mandatory",
+    "code": "遵22-3",
+    "name": "行人優先區終點",
+    "label": "遵22-3 行人優先區終點",
+    "file": "tw_sign_079"
+  },
+  {
+    "id": "tw_sign_080",
+    "category": "mandatory",
+    "code": "遵23",
+    "name": "道路指定四輪以上汽車專行",
+    "label": "遵23 道路指定四輪以上汽車專行",
+    "file": "tw_sign_080"
+  },
+  {
+    "id": "tw_sign_081",
+    "category": "mandatory",
+    "code": "遵23.1",
+    "name": "道路指定四輪以上汽車及汽缸總排氣量550立方公分以上之大型重型機車專行",
+    "label": "遵23.1 道路指定四輪以上汽車及汽缸總排氣量550立方公分以上之大型重型機車專行",
+    "file": "tw_sign_081"
+  },
+  {
+    "id": "tw_sign_082",
+    "category": "mandatory",
+    "code": "遵23.2",
+    "name": "道路指定四輪以上汽車及大型重型機車專行",
+    "label": "遵23.2 道路指定四輪以上汽車及大型重型機車專行",
+    "file": "tw_sign_082"
+  },
+  {
+    "id": "tw_sign_083",
+    "category": "mandatory",
+    "code": "遵24",
+    "name": "道路指定自行車及大型重型機車以外之機車專行",
+    "label": "遵24 道路指定自行車及大型重型機車以外之機車專行",
+    "file": "tw_sign_083"
+  },
+  {
+    "id": "tw_sign_084",
+    "category": "mandatory",
+    "code": "遵25",
+    "name": "道路指定大客車專行",
+    "label": "遵25 道路指定大客車專行",
+    "file": "tw_sign_084"
+  },
+  {
+    "id": "tw_sign_085",
+    "category": "mandatory",
+    "code": "遵26",
+    "name": "車道指定四輪以上汽車專行",
+    "label": "遵26 車道指定四輪以上汽車專行",
+    "file": "tw_sign_085"
+  },
+  {
+    "id": "tw_sign_086",
+    "category": "mandatory",
+    "code": "遵26.1",
+    "name": "車道指定四輪以上汽車及汽缸總排氣量550立方公分以上之大型重型機車專行",
+    "label": "遵26.1 車道指定四輪以上汽車及汽缸總排氣量550立方公分以上之大型重型機車專行",
+    "file": "tw_sign_086"
+  },
+  {
+    "id": "tw_sign_087",
+    "category": "mandatory",
+    "code": "遵26.2",
+    "name": "車道指定四輪以上汽車及大型重型機車專行",
+    "label": "遵26.2 車道指定四輪以上汽車及大型重型機車專行",
+    "file": "tw_sign_087"
+  },
+  {
+    "id": "tw_sign_088",
+    "category": "mandatory",
+    "code": "遵27",
+    "name": "車道指定自行車及大型重型機車以外之機車專行",
+    "label": "遵27 車道指定自行車及大型重型機車以外之機車專行",
+    "file": "tw_sign_088"
+  },
+  {
+    "id": "tw_sign_089",
+    "category": "mandatory",
+    "code": "遵28",
+    "name": "車道指定大客車專行",
+    "label": "遵28 車道指定大客車專行",
+    "file": "tw_sign_089"
+  },
+  {
+    "id": "tw_sign_090",
+    "category": "mandatory",
+    "code": "遵28.1",
+    "name": "車道指定自行車專行",
+    "label": "遵28.1 車道指定自行車專行",
+    "file": "tw_sign_090"
+  },
+  {
+    "id": "tw_sign_091",
+    "category": "mandatory",
+    "code": "遵28.2",
+    "name": "車道指定自行車專行",
+    "label": "遵28.2 車道指定自行車專行",
+    "file": "tw_sign_091"
+  },
+  {
+    "id": "tw_sign_092",
+    "category": "mandatory",
+    "code": "遵28.3",
+    "name": "車道指定大眾捷運系統車輛專行",
+    "label": "遵28.3 車道指定大眾捷運系統車輛專行",
+    "file": "tw_sign_092"
+  },
+  {
+    "id": "tw_sign_093",
+    "category": "mandatory",
+    "code": "遵28.4",
+    "name": "車道指定高乘載車輛專行",
+    "label": "遵28.4 車道指定高乘載車輛專行",
+    "file": "tw_sign_093"
+  },
+  {
+    "id": "tw_sign_094",
+    "category": "mandatory",
+    "code": "遵29",
+    "name": "輪胎加鏈",
+    "label": "遵29 輪胎加鏈",
+    "file": "tw_sign_094"
+  },
+  {
+    "id": "tw_sign_095",
+    "category": "mandatory",
+    "code": "遵30",
+    "name": "按鳴喇叭",
+    "label": "遵30 按鳴喇叭",
+    "file": "tw_sign_095"
+  },
+  {
+    "id": "tw_sign_096",
+    "category": "mandatory",
+    "code": "遵30-1",
+    "name": "開亮頭燈",
+    "label": "遵30-1 開亮頭燈",
+    "file": "tw_sign_096"
+  },
+  {
+    "id": "tw_sign_097",
+    "category": "mandatory",
+    "code": "遵31",
+    "name": "單線鐵路平交道",
+    "label": "遵31 單線鐵路平交道",
+    "file": "tw_sign_097"
+  },
+  {
+    "id": "tw_sign_098",
+    "category": "mandatory",
+    "code": "遵32",
+    "name": "雙線以上線鐵路平交道",
+    "label": "遵32 雙線以上線鐵路平交道",
+    "file": "tw_sign_098"
+  },
+  {
+    "id": "tw_sign_099",
+    "category": "mandatory",
+    "code": "遵33",
+    "name": "單線電化鐵路平交道",
+    "label": "遵33 單線電化鐵路平交道",
+    "file": "tw_sign_099"
+  },
+  {
+    "id": "tw_sign_100",
+    "category": "mandatory",
+    "code": "遵34",
+    "name": "雙線以上電化鐵路平交道",
+    "label": "遵34 雙線以上電化鐵路平交道",
+    "file": "tw_sign_100"
+  },
+  {
+    "id": "tw_sign_101",
+    "category": "prohibitory",
+    "code": "禁1",
+    "name": "所有車輛禁止進入",
+    "label": "禁1 所有車輛禁止進入",
+    "file": "tw_sign_101"
+  },
+  {
+    "id": "tw_sign_102",
+    "category": "prohibitory",
+    "code": "禁2",
+    "name": "禁止四輪以上汽車進入",
+    "label": "禁2 禁止四輪以上汽車進入",
+    "file": "tw_sign_102"
+  },
+  {
+    "id": "tw_sign_103",
+    "category": "prohibitory",
+    "code": "禁2.1",
+    "name": "禁止汽缸總排氣量550立方公分以上之大型重型機車進入",
+    "label": "禁2.1 禁止汽缸總排氣量550立方公分以上之大型重型機車進入",
+    "file": "tw_sign_103"
+  },
+  {
+    "id": "tw_sign_104",
+    "category": "prohibitory",
+    "code": "禁2.2",
+    "name": "禁止大型重型機車進入",
+    "label": "禁2.2 禁止大型重型機車進入",
+    "file": "tw_sign_104"
+  },
+  {
+    "id": "tw_sign_105",
+    "category": "prohibitory",
+    "code": "禁3",
+    "name": "禁止大型重型機車以外之機車進入",
+    "label": "禁3 禁止大型重型機車以外之機車進入",
+    "file": "tw_sign_105"
+  },
+  {
+    "id": "tw_sign_106",
+    "category": "prohibitory",
+    "code": "禁3.1",
+    "name": "禁止大客車進入",
+    "label": "禁3.1 禁止大客車進入",
+    "file": "tw_sign_106"
+  },
+  {
+    "id": "tw_sign_107",
+    "category": "prohibitory",
+    "code": "禁4",
+    "name": "禁止大貨車及聯結車進入",
+    "label": "禁4 禁止大貨車及聯結車進入",
+    "file": "tw_sign_107"
+  },
+  {
+    "id": "tw_sign_108",
+    "category": "prohibitory",
+    "code": "禁5",
+    "name": "禁止聯結車進入",
+    "label": "禁5 禁止聯結車進入",
+    "file": "tw_sign_108"
+  },
+  {
+    "id": "tw_sign_109",
+    "category": "prohibitory",
+    "code": "禁6",
+    "name": "禁止大客車、大貨車及聯結車進入",
+    "label": "禁6 禁止大客車、大貨車及聯結車進入",
+    "file": "tw_sign_109"
+  },
+  {
+    "id": "tw_sign_110",
+    "category": "prohibitory",
+    "code": "禁7",
+    "name": "禁止空計程車進入",
+    "label": "禁7 禁止空計程車進入",
+    "file": "tw_sign_110"
+  },
+  {
+    "id": "tw_sign_111",
+    "category": "prohibitory",
+    "code": "禁9",
+    "name": "禁止三輪車進入",
+    "label": "禁9 禁止三輪車進入",
+    "file": "tw_sign_111"
+  },
+  {
+    "id": "tw_sign_112",
+    "category": "prohibitory",
+    "code": "禁10",
+    "name": "禁止自行車進入",
+    "label": "禁10 禁止自行車進入",
+    "file": "tw_sign_112"
+  },
+  {
+    "id": "tw_sign_113",
+    "category": "prohibitory",
+    "code": "禁11",
+    "name": "禁止微型電動二輪車進入",
+    "label": "禁11 禁止微型電動二輪車進入",
+    "file": "tw_sign_113"
+  },
+  {
+    "id": "tw_sign_114",
+    "category": "prohibitory",
+    "code": "禁12",
+    "name": "禁止獸力車進入",
+    "label": "禁12 禁止獸力車進入",
+    "file": "tw_sign_114"
+  },
+  {
+    "id": "tw_sign_115",
+    "category": "prohibitory",
+    "code": "禁13",
+    "name": "禁止三輪車及獸力車進入",
+    "label": "禁13 禁止三輪車及獸力車進入",
+    "file": "tw_sign_115"
+  },
+  {
+    "id": "tw_sign_116",
+    "category": "prohibitory",
+    "code": "禁15",
+    "name": "禁止四輪以上汽車及機車進入",
+    "label": "禁15 禁止四輪以上汽車及機車進入",
+    "file": "tw_sign_116"
+  },
+  {
+    "id": "tw_sign_117",
+    "category": "prohibitory",
+    "code": "禁16",
+    "name": "車道禁止進入",
+    "label": "禁16 車道禁止進入",
+    "file": "tw_sign_117"
+  },
+  {
+    "id": "tw_sign_118",
+    "category": "prohibitory",
+    "code": "禁17",
+    "name": "禁止右轉",
+    "label": "禁17 禁止右轉",
+    "file": "tw_sign_118"
+  },
+  {
+    "id": "tw_sign_119",
+    "category": "prohibitory",
+    "code": "禁18",
+    "name": "禁止左轉及迴車",
+    "label": "禁18 禁止左轉及迴車",
+    "file": "tw_sign_119"
+  },
+  {
+    "id": "tw_sign_120",
+    "category": "prohibitory",
+    "code": "禁19",
+    "name": "禁止左右轉及迴車",
+    "label": "禁19 禁止左右轉及迴車",
+    "file": "tw_sign_120"
+  },
+  {
+    "id": "tw_sign_121",
+    "category": "prohibitory",
+    "code": "禁20",
+    "name": "禁止直行右轉",
+    "label": "禁20 禁止直行右轉",
+    "file": "tw_sign_121"
+  },
+  {
+    "id": "tw_sign_122",
+    "category": "prohibitory",
+    "code": "禁21",
+    "name": "禁止直行左轉及迴車",
+    "label": "禁21 禁止直行左轉及迴車",
+    "file": "tw_sign_122"
+  },
+  {
+    "id": "tw_sign_123",
+    "category": "prohibitory",
+    "code": "",
+    "name": "禁止大型重型機車左轉及迴車",
+    "label": "禁止大型重型機車左轉及迴車",
+    "file": "tw_sign_123"
+  },
+  {
+    "id": "tw_sign_124",
+    "category": "prohibitory",
+    "code": "",
+    "name": "禁止大貨車左轉及迴車",
+    "label": "禁止大貨車左轉及迴車",
+    "file": "tw_sign_124"
+  },
+  {
+    "id": "tw_sign_125",
+    "category": "prohibitory",
+    "code": "",
+    "name": "禁止大客車左轉及迴車",
+    "label": "禁止大客車左轉及迴車",
+    "file": "tw_sign_125"
+  },
+  {
+    "id": "tw_sign_126",
+    "category": "prohibitory",
+    "code": "禁22",
+    "name": "禁止迴車",
+    "label": "禁22 禁止迴車",
+    "file": "tw_sign_126"
+  },
+  {
+    "id": "tw_sign_127",
+    "category": "prohibitory",
+    "code": "禁23",
+    "name": "禁止超車",
+    "label": "禁23 禁止超車",
+    "file": "tw_sign_127"
+  },
+  {
+    "id": "tw_sign_128",
+    "category": "prohibitory",
+    "code": "禁24",
+    "name": "禁止行人通行",
+    "label": "禁24 禁止行人通行",
+    "file": "tw_sign_128"
+  },
+  {
+    "id": "tw_sign_129",
+    "category": "prohibitory",
+    "code": "禁25",
+    "name": "禁止停車",
+    "label": "禁25 禁止停車",
+    "file": "tw_sign_129"
+  },
+  {
+    "id": "tw_sign_130",
+    "category": "prohibitory",
+    "code": "禁26",
+    "name": "禁止臨時停車",
+    "label": "禁26 禁止臨時停車",
+    "file": "tw_sign_130"
+  },
+  {
+    "id": "tw_sign_131",
+    "category": "prohibitory",
+    "code": "禁27",
+    "name": "禁止會車",
+    "label": "禁27 禁止會車",
+    "file": "tw_sign_131"
+  },
+  {
+    "id": "tw_sign_132",
+    "category": "prohibitory",
+    "code": "限1",
+    "name": "車輛總重限制",
+    "label": "限1 車輛總重限制",
+    "file": "tw_sign_132"
+  },
+  {
+    "id": "tw_sign_133",
+    "category": "prohibitory",
+    "code": "限2",
+    "name": "車輛寬度限制",
+    "label": "限2 車輛寬度限制",
+    "file": "tw_sign_133"
+  },
+  {
+    "id": "tw_sign_134",
+    "category": "prohibitory",
+    "code": "限3",
+    "name": "車輛高度限制",
+    "label": "限3 車輛高度限制",
+    "file": "tw_sign_134"
+  },
+  {
+    "id": "tw_sign_135",
+    "category": "prohibitory",
+    "code": "限4",
+    "name": "車輛長度限制",
+    "label": "限4 車輛長度限制",
+    "file": "tw_sign_135"
+  },
+  {
+    "id": "tw_sign_136",
+    "category": "prohibitory",
+    "code": "限4-1",
+    "name": "行車安全距離限制",
+    "label": "限4-1 行車安全距離限制",
+    "file": "tw_sign_136"
+  },
+  {
+    "id": "tw_sign_137",
+    "category": "prohibitory",
+    "code": "限5",
+    "name": "最高速限",
+    "label": "限5 最高速限",
+    "file": "tw_sign_137"
+  },
+  {
+    "id": "tw_sign_138",
+    "category": "prohibitory",
+    "code": "限6",
+    "name": "最低速限",
+    "label": "限6 最低速限",
+    "file": "tw_sign_138"
+  },
+  {
+    "id": "tw_sign_139",
+    "category": "guide",
+    "code": "指0",
+    "name": "觀光遊樂地區方向",
+    "label": "指0 觀光遊樂地區方向",
+    "file": "tw_sign_139"
+  },
+  {
+    "id": "tw_sign_140",
+    "category": "guide",
+    "code": "指0.1",
+    "name": "觀光遊樂地區行車方向",
+    "label": "指0.1 觀光遊樂地區行車方向",
+    "file": "tw_sign_140"
+  },
+  {
+    "id": "tw_sign_141",
+    "category": "guide",
+    "code": "指0.2",
+    "name": "觀光遊樂地區行車方向及距離",
+    "label": "指0.2 觀光遊樂地區行車方向及距離",
+    "file": "tw_sign_141"
+  },
+  {
+    "id": "tw_sign_142",
+    "category": "guide",
+    "code": "指0.3",
+    "name": "觀光遊樂地區",
+    "label": "指0.3 觀光遊樂地區",
+    "file": "tw_sign_142"
+  },
+  {
+    "id": "tw_sign_143",
+    "category": "guide",
+    "code": "",
+    "name": "體育館",
+    "label": "體育館",
+    "file": "tw_sign_143"
+  },
+  {
+    "id": "tw_sign_144",
+    "category": "guide",
+    "code": "",
+    "name": "運動場",
+    "label": "運動場",
+    "file": "tw_sign_144"
+  },
+  {
+    "id": "tw_sign_145",
+    "category": "guide",
+    "code": "",
+    "name": "棒球場",
+    "label": "棒球場",
+    "file": "tw_sign_145"
+  },
+  {
+    "id": "tw_sign_146",
+    "category": "guide",
+    "code": "",
+    "name": "公園",
+    "label": "公園",
+    "file": "tw_sign_146"
+  },
+  {
+    "id": "tw_sign_147",
+    "category": "guide",
+    "code": "",
+    "name": "露營場",
+    "label": "露營場",
+    "file": "tw_sign_147"
+  },
+  {
+    "id": "tw_sign_148",
+    "category": "guide",
+    "code": "",
+    "name": "動物園",
+    "label": "動物園",
+    "file": "tw_sign_148"
+  },
+  {
+    "id": "tw_sign_149",
+    "category": "guide",
+    "code": "指0.4",
+    "name": "自行車路線",
+    "label": "指0.4 自行車路線",
+    "file": "tw_sign_149"
+  },
+  {
+    "id": "tw_sign_150",
+    "category": "guide",
+    "code": "指0.5",
+    "name": "自行車路線",
+    "label": "指0.5 自行車路線",
+    "file": "tw_sign_150"
+  },
+  {
+    "id": "tw_sign_151",
+    "category": "guide",
+    "code": "指1",
+    "name": "國道路線編號",
+    "label": "指1 國道路線編號",
+    "file": "tw_sign_151"
+  },
+  {
+    "id": "tw_sign_152",
+    "category": "guide",
+    "code": "指2",
+    "name": "省道路線編號",
+    "label": "指2 省道路線編號",
+    "file": "tw_sign_152"
+  },
+  {
+    "id": "tw_sign_153",
+    "category": "guide",
+    "code": "指2",
+    "name": "省道路線編號",
+    "label": "指2 省道路線編號",
+    "file": "tw_sign_153"
+  },
+  {
+    "id": "tw_sign_154",
+    "category": "guide",
+    "code": "指2",
+    "name": "省道路線編號",
+    "label": "指2 省道路線編號",
+    "file": "tw_sign_154"
+  },
+  {
+    "id": "tw_sign_155",
+    "category": "guide",
+    "code": "指2",
+    "name": "省道路線編號",
+    "label": "指2 省道路線編號",
+    "file": "tw_sign_155"
+  },
+  {
+    "id": "tw_sign_156",
+    "category": "guide",
+    "code": "指2.1",
+    "name": "快速公路之省道路線編號",
+    "label": "指2.1 快速公路之省道路線編號",
+    "file": "tw_sign_156"
+  },
+  {
+    "id": "tw_sign_157",
+    "category": "guide",
+    "code": "指3",
+    "name": "市、縣道路線編號",
+    "label": "指3 市、縣道路線編號",
+    "file": "tw_sign_157"
+  },
+  {
+    "id": "tw_sign_158",
+    "category": "guide",
+    "code": "指3.1",
+    "name": "市、縣道路線編號",
+    "label": "指3.1 市、縣道路線編號",
+    "file": "tw_sign_158"
+  },
+  {
+    "id": "tw_sign_159",
+    "category": "guide",
+    "code": "指3.2",
+    "name": "市、縣道路線編號",
+    "label": "指3.2 市、縣道路線編號",
+    "file": "tw_sign_159"
+  },
+  {
+    "id": "tw_sign_160",
+    "category": "guide",
+    "code": "指4",
+    "name": "區、鄉道路線編號",
+    "label": "指4 區、鄉道路線編號",
+    "file": "tw_sign_160"
+  },
+  {
+    "id": "tw_sign_161",
+    "category": "guide",
+    "code": "指4.1",
+    "name": "自行車路線編號",
+    "label": "指4.1 自行車路線編號",
+    "file": "tw_sign_161"
+  },
+  {
+    "id": "tw_sign_162",
+    "category": "guide",
+    "code": "指7",
+    "name": "指向東行",
+    "label": "指7 指向東行",
+    "file": "tw_sign_162"
+  },
+  {
+    "id": "tw_sign_163",
+    "category": "guide",
+    "code": "指8",
+    "name": "指向南行",
+    "label": "指8 指向南行",
+    "file": "tw_sign_163"
+  },
+  {
+    "id": "tw_sign_164",
+    "category": "guide",
+    "code": "指9",
+    "name": "指向西行",
+    "label": "指9 指向西行",
+    "file": "tw_sign_164"
+  },
+  {
+    "id": "tw_sign_165",
+    "category": "guide",
+    "code": "指10",
+    "name": "指向北行",
+    "label": "指10 指向北行",
+    "file": "tw_sign_165"
+  },
+  {
+    "id": "tw_sign_166",
+    "category": "guide",
+    "code": "指11",
+    "name": "直行方向",
+    "label": "指11 直行方向",
+    "file": "tw_sign_166"
+  },
+  {
+    "id": "tw_sign_167",
+    "category": "guide",
+    "code": "指12",
+    "name": "左右轉方向",
+    "label": "指12 左右轉方向",
+    "file": "tw_sign_167"
+  },
+  {
+    "id": "tw_sign_168",
+    "category": "guide",
+    "code": "指13",
+    "name": "右轉方向",
+    "label": "指13 右轉方向",
+    "file": "tw_sign_168"
+  },
+  {
+    "id": "tw_sign_169",
+    "category": "guide",
+    "code": "指14",
+    "name": "右轉方向",
+    "label": "指14 右轉方向",
+    "file": "tw_sign_169"
+  },
+  {
+    "id": "tw_sign_170",
+    "category": "guide",
+    "code": "指15",
+    "name": "左轉方向",
+    "label": "指15 左轉方向",
+    "file": "tw_sign_170"
+  },
+  {
+    "id": "tw_sign_171",
+    "category": "guide",
+    "code": "指16",
+    "name": "左轉方向",
+    "label": "指16 左轉方向",
+    "file": "tw_sign_171"
+  },
+  {
+    "id": "tw_sign_172",
+    "category": "guide",
+    "code": "指17",
+    "name": "直行後右轉",
+    "label": "指17 直行後右轉",
+    "file": "tw_sign_172"
+  },
+  {
+    "id": "tw_sign_173",
+    "category": "guide",
+    "code": "指18",
+    "name": "直行後右轉",
+    "label": "指18 直行後右轉",
+    "file": "tw_sign_173"
+  },
+  {
+    "id": "tw_sign_174",
+    "category": "guide",
+    "code": "指19",
+    "name": "直行後左轉",
+    "label": "指19 直行後左轉",
+    "file": "tw_sign_174"
+  },
+  {
+    "id": "tw_sign_175",
+    "category": "guide",
+    "code": "指20",
+    "name": "直行後左轉",
+    "label": "指20 直行後左轉",
+    "file": "tw_sign_175"
+  },
+  {
+    "id": "tw_sign_176",
+    "category": "guide",
+    "code": "指21",
+    "name": "行政區或地點",
+    "label": "指21 行政區或地點",
+    "file": "tw_sign_176"
+  },
+  {
+    "id": "tw_sign_177",
+    "category": "guide",
+    "code": "指21.1",
+    "name": "行政區或地點",
+    "label": "指21.1 行政區或地點",
+    "file": "tw_sign_177"
+  },
+  {
+    "id": "tw_sign_178",
+    "category": "guide",
+    "code": "指22",
+    "name": "行政區或地點",
+    "label": "指22 行政區或地點",
+    "file": "tw_sign_178"
+  },
+  {
+    "id": "tw_sign_179",
+    "category": "guide",
+    "code": "指22.1",
+    "name": "地名方向指示",
+    "label": "指22.1 地名方向指示",
+    "file": "tw_sign_179"
+  },
+  {
+    "id": "tw_sign_180",
+    "category": "guide",
+    "code": "指22.2",
+    "name": "地名方向指示",
+    "label": "指22.2 地名方向指示",
+    "file": "tw_sign_180"
+  },
+  {
+    "id": "tw_sign_181",
+    "category": "guide",
+    "code": "指22.3",
+    "name": "地名方向指示",
+    "label": "指22.3 地名方向指示",
+    "file": "tw_sign_181"
+  },
+  {
+    "id": "tw_sign_182",
+    "category": "guide",
+    "code": "指22.4",
+    "name": "地名方向指示",
+    "label": "指22.4 地名方向指示",
+    "file": "tw_sign_182"
+  },
+  {
+    "id": "tw_sign_183",
+    "category": "guide",
+    "code": "指22.5",
+    "name": "地名方向指示",
+    "label": "指22.5 地名方向指示",
+    "file": "tw_sign_183"
+  },
+  {
+    "id": "tw_sign_184",
+    "category": "guide",
+    "code": "指22.6",
+    "name": "地名方向指示",
+    "label": "指22.6 地名方向指示",
+    "file": "tw_sign_184"
+  },
+  {
+    "id": "tw_sign_185",
+    "category": "guide",
+    "code": "指23",
+    "name": "地點及里程",
+    "label": "指23 地點及里程",
+    "file": "tw_sign_185"
+  },
+  {
+    "id": "tw_sign_186",
+    "category": "guide",
+    "code": "指23.1",
+    "name": "地點及里程",
+    "label": "指23.1 地點及里程",
+    "file": "tw_sign_186"
+  },
+  {
+    "id": "tw_sign_187",
+    "category": "guide",
+    "code": "指23.2",
+    "name": "地點及里程",
+    "label": "指23.2 地點及里程",
+    "file": "tw_sign_187"
+  },
+  {
+    "id": "tw_sign_188",
+    "category": "guide",
+    "code": "指24",
+    "name": "地點方向及里程",
+    "label": "指24 地點方向及里程",
+    "file": "tw_sign_188"
+  },
+  {
+    "id": "tw_sign_189",
+    "category": "guide",
+    "code": "指24.1",
+    "name": "地點方向及里程",
+    "label": "指24.1 地點方向及里程",
+    "file": "tw_sign_189"
+  },
+  {
+    "id": "tw_sign_190",
+    "category": "guide",
+    "code": "指25",
+    "name": "相交道路之名稱",
+    "label": "指25 相交道路之名稱",
+    "file": "tw_sign_190"
+  },
+  {
+    "id": "tw_sign_191",
+    "category": "guide",
+    "code": "指25.1",
+    "name": "相交道路之名稱",
+    "label": "指25.1 相交道路之名稱",
+    "file": "tw_sign_191"
+  },
+  {
+    "id": "tw_sign_192",
+    "category": "guide",
+    "code": "指26",
+    "name": "爬坡車道預告",
+    "label": "指26 爬坡車道預告",
+    "file": "tw_sign_192"
+  },
+  {
+    "id": "tw_sign_193",
+    "category": "guide",
+    "code": "指27",
+    "name": "慢速車靠右",
+    "label": "指27 慢速車靠右",
+    "file": "tw_sign_193"
+  },
+  {
+    "id": "tw_sign_194",
+    "category": "guide",
+    "code": "指28",
+    "name": "大型車靠右",
+    "label": "指28 大型車靠右",
+    "file": "tw_sign_194"
+  },
+  {
+    "id": "tw_sign_195",
+    "category": "guide",
+    "code": "指29",
+    "name": "通達地點行駛車道",
+    "label": "指29 通達地點行駛車道",
+    "file": "tw_sign_195"
+  },
+  {
+    "id": "tw_sign_196",
+    "category": "guide",
+    "code": "指29",
+    "name": "通達地點行駛車道",
+    "label": "指29 通達地點行駛車道",
+    "file": "tw_sign_196"
+  },
+  {
+    "id": "tw_sign_197",
+    "category": "guide",
+    "code": "指30",
+    "name": "高速公路指引",
+    "label": "指30 高速公路指引",
+    "file": "tw_sign_197"
+  },
+  {
+    "id": "tw_sign_198",
+    "category": "guide",
+    "code": "指30.1",
+    "name": "高速公路指引",
+    "label": "指30.1 高速公路指引",
+    "file": "tw_sign_198"
+  },
+  {
+    "id": "tw_sign_199",
+    "category": "guide",
+    "code": "指30.2",
+    "name": "快速公路指引",
+    "label": "指30.2 快速公路指引",
+    "file": "tw_sign_199"
+  },
+  {
+    "id": "tw_sign_200",
+    "category": "guide",
+    "code": "指31",
+    "name": "高 (快) 速公路出口地點預告",
+    "label": "指31 高 (快) 速公路出口地點預告",
+    "file": "tw_sign_200"
+  },
+  {
+    "id": "tw_sign_201",
+    "category": "guide",
+    "code": "指32",
+    "name": "高 (快) 速公路出口地點預告",
+    "label": "指32 高 (快) 速公路出口地點預告",
+    "file": "tw_sign_201"
+  },
+  {
+    "id": "tw_sign_202",
+    "category": "guide",
+    "code": "指33",
+    "name": "高 (快) 速公路出口地點預告",
+    "label": "指33 高 (快) 速公路出口地點預告",
+    "file": "tw_sign_202"
+  },
+  {
+    "id": "tw_sign_203",
+    "category": "guide",
+    "code": "指33.1",
+    "name": "高 (快) 速公路出口地點預告",
+    "label": "指33.1 高 (快) 速公路出口地點預告",
+    "file": "tw_sign_203"
+  },
+  {
+    "id": "tw_sign_204",
+    "category": "guide",
+    "code": "指33.2",
+    "name": "高 (快) 速公路出口地點預告",
+    "label": "指33.2 高 (快) 速公路出口地點預告",
+    "file": "tw_sign_204"
+  },
+  {
+    "id": "tw_sign_205",
+    "category": "guide",
+    "code": "指33-1",
+    "name": "出口距離",
+    "label": "指33-1 出口距離",
+    "file": "tw_sign_205"
+  },
+  {
+    "id": "tw_sign_206",
+    "category": "guide",
+    "code": "指33-1.1",
+    "name": "出口距離",
+    "label": "指33-1.1 出口距離",
+    "file": "tw_sign_206"
+  },
+  {
+    "id": "tw_sign_207",
+    "category": "guide",
+    "code": "指33-1.2",
+    "name": "出口距離",
+    "label": "指33-1.2 出口距離",
+    "file": "tw_sign_207"
+  },
+  {
+    "id": "tw_sign_208",
+    "category": "guide",
+    "code": "指33-2.1",
+    "name": "高乘載車道起點預告",
+    "label": "指33-2.1 高乘載車道起點預告",
+    "file": "tw_sign_208"
+  },
+  {
+    "id": "tw_sign_209",
+    "category": "guide",
+    "code": "指33-2.2",
+    "name": "高乘載車道起點預告",
+    "label": "指33-2.2 高乘載車道起點預告",
+    "file": "tw_sign_209"
+  },
+  {
+    "id": "tw_sign_210",
+    "category": "guide",
+    "code": "指33-2.3",
+    "name": "高乘載車道起點預告",
+    "label": "指33-2.3 高乘載車道起點預告",
+    "file": "tw_sign_210"
+  },
+  {
+    "id": "tw_sign_211",
+    "category": "guide",
+    "code": "指33-3.1",
+    "name": "高乘載車道終點預告",
+    "label": "指33-3.1 高乘載車道終點預告",
+    "file": "tw_sign_211"
+  },
+  {
+    "id": "tw_sign_212",
+    "category": "guide",
+    "code": "指33-3.2",
+    "name": "高乘載車道終點",
+    "label": "指33-3.2 高乘載車道終點",
+    "file": "tw_sign_212"
+  },
+  {
+    "id": "tw_sign_213",
+    "category": "guide",
+    "code": "指34",
+    "name": "高速公路出口處數",
+    "label": "指34 高速公路出口處數",
+    "file": "tw_sign_213"
+  },
+  {
+    "id": "tw_sign_214",
+    "category": "guide",
+    "code": "指35",
+    "name": "高速公路出口處街名及里程",
+    "label": "指35 高速公路出口處街名及里程",
+    "file": "tw_sign_214"
+  },
+  {
+    "id": "tw_sign_215",
+    "category": "guide",
+    "code": "指36",
+    "name": "​高（快）速公路交流道名稱",
+    "label": "指36 ​高（快）速公路交流道名稱",
+    "file": "tw_sign_215"
+  },
+  {
+    "id": "tw_sign_216",
+    "category": "guide",
+    "code": "指36",
+    "name": "設置圖例",
+    "label": "指36 設置圖例",
+    "file": "tw_sign_216"
+  },
+  {
+    "id": "tw_sign_217",
+    "category": "guide",
+    "code": "指36",
+    "name": "設置圖例",
+    "label": "指36 設置圖例",
+    "file": "tw_sign_217"
+  },
+  {
+    "id": "tw_sign_218",
+    "category": "guide",
+    "code": "指37",
+    "name": "交流道出口",
+    "label": "指37 交流道出口",
+    "file": "tw_sign_218"
+  },
+  {
+    "id": "tw_sign_219",
+    "category": "guide",
+    "code": "指37",
+    "name": "設置圖例",
+    "label": "指37 設置圖例",
+    "file": "tw_sign_219"
+  },
+  {
+    "id": "tw_sign_220",
+    "category": "guide",
+    "code": "指38",
+    "name": "服務區預告",
+    "label": "指38 服務區預告",
+    "file": "tw_sign_220"
+  },
+  {
+    "id": "tw_sign_221",
+    "category": "guide",
+    "code": "指39",
+    "name": "服務區進口",
+    "label": "指39 服務區進口",
+    "file": "tw_sign_221"
+  },
+  {
+    "id": "tw_sign_222",
+    "category": "guide",
+    "code": "指40",
+    "name": "休息站預告",
+    "label": "指40 休息站預告",
+    "file": "tw_sign_222"
+  },
+  {
+    "id": "tw_sign_223",
+    "category": "guide",
+    "code": "指41",
+    "name": "休息站進口",
+    "label": "指41 休息站進口",
+    "file": "tw_sign_223"
+  },
+  {
+    "id": "tw_sign_224",
+    "category": "guide",
+    "code": "指42",
+    "name": "前有收費站",
+    "label": "指42 前有收費站",
+    "file": "tw_sign_224"
+  },
+  {
+    "id": "tw_sign_225",
+    "category": "guide",
+    "code": "指43",
+    "name": "路況廣播",
+    "label": "指43 路況廣播",
+    "file": "tw_sign_225"
+  },
+  {
+    "id": "tw_sign_226",
+    "category": "guide",
+    "code": "指44",
+    "name": "里程碑",
+    "label": "指44 里程碑",
+    "file": "tw_sign_226"
+  },
+  {
+    "id": "tw_sign_227",
+    "category": "guide",
+    "code": "指45",
+    "name": "里程牌",
+    "label": "指45 里程牌",
+    "file": "tw_sign_227"
+  },
+  {
+    "id": "tw_sign_228",
+    "category": "guide",
+    "code": "指46",
+    "name": "公共停車場",
+    "label": "指46 公共停車場",
+    "file": "tw_sign_228"
+  },
+  {
+    "id": "tw_sign_229",
+    "category": "guide",
+    "code": "指47",
+    "name": "公共停車場",
+    "label": "指47 公共停車場",
+    "file": "tw_sign_229"
+  },
+  {
+    "id": "tw_sign_230",
+    "category": "guide",
+    "code": "指48",
+    "name": "可停放五十輛以上小型車公共停車場方向及里程",
+    "label": "指48 可停放五十輛以上小型車公共停車場方向及里程",
+    "file": "tw_sign_230"
+  },
+  {
+    "id": "tw_sign_231",
+    "category": "guide",
+    "code": "指48.1",
+    "name": "可停放五十輛以上小型車公共停車場方向及里程",
+    "label": "指48.1 可停放五十輛以上小型車公共停車場方向及里程",
+    "file": "tw_sign_231"
+  },
+  {
+    "id": "tw_sign_232",
+    "category": "guide",
+    "code": "指49",
+    "name": "身心障礙者專用停車位",
+    "label": "指49 身心障礙者專用停車位",
+    "file": "tw_sign_232"
+  },
+  {
+    "id": "tw_sign_233",
+    "category": "guide",
+    "code": "指52",
+    "name": "拖吊放置場距離",
+    "label": "指52 拖吊放置場距離",
+    "file": "tw_sign_233"
+  },
+  {
+    "id": "tw_sign_234",
+    "category": "guide",
+    "code": "指53",
+    "name": "捷運車站",
+    "label": "指53 捷運車站",
+    "file": "tw_sign_234"
+  },
+  {
+    "id": "tw_sign_235",
+    "category": "guide",
+    "code": "指53.1",
+    "name": "航空站",
+    "label": "指53.1 航空站",
+    "file": "tw_sign_235"
+  },
+  {
+    "id": "tw_sign_236",
+    "category": "guide",
+    "code": "指53.2",
+    "name": "港埠",
+    "label": "指53.2 港埠",
+    "file": "tw_sign_236"
+  },
+  {
+    "id": "tw_sign_237",
+    "category": "guide",
+    "code": "指53.3",
+    "name": "鐵路車站",
+    "label": "指53.3 鐵路車站",
+    "file": "tw_sign_237"
+  },
+  {
+    "id": "tw_sign_238",
+    "category": "guide",
+    "code": "指53.4",
+    "name": "高速鐵路車站",
+    "label": "指53.4 高速鐵路車站",
+    "file": "tw_sign_238"
+  },
+  {
+    "id": "tw_sign_239",
+    "category": "guide",
+    "code": "指53.5",
+    "name": "公路汽車客運車站或轉運站",
+    "label": "指53.5 公路汽車客運車站或轉運站",
+    "file": "tw_sign_239"
+  },
+  {
+    "id": "tw_sign_240",
+    "category": "guide",
+    "code": "指53-5.1",
+    "name": "纜車站",
+    "label": "指53-5.1 纜車站",
+    "file": "tw_sign_240"
+  },
+  {
+    "id": "tw_sign_241",
+    "category": "guide",
+    "code": "指53-5.2",
+    "name": "運具共用場站",
+    "label": "指53-5.2 運具共用場站",
+    "file": "tw_sign_241"
+  },
+  {
+    "id": "tw_sign_242",
+    "category": "guide",
+    "code": "指53-5.3",
+    "name": "場站種類及名稱",
+    "label": "指53-5.3 場站種類及名稱",
+    "file": "tw_sign_242"
+  },
+  {
+    "id": "tw_sign_243",
+    "category": "guide",
+    "code": "指53-1",
+    "name": "政府機關（構）",
+    "label": "指53-1 政府機關（構）",
+    "file": "tw_sign_243"
+  },
+  {
+    "id": "tw_sign_244",
+    "category": "guide",
+    "code": "指54",
+    "name": "人行天橋",
+    "label": "指54 人行天橋",
+    "file": "tw_sign_244"
+  },
+  {
+    "id": "tw_sign_245",
+    "category": "guide",
+    "code": "指55",
+    "name": "人行地下道",
+    "label": "指55 人行地下道",
+    "file": "tw_sign_245"
+  },
+  {
+    "id": "tw_sign_246",
+    "category": "guide",
+    "code": "指56",
+    "name": "救護站",
+    "label": "指56 救護站",
+    "file": "tw_sign_246"
+  },
+  {
+    "id": "tw_sign_247",
+    "category": "guide",
+    "code": "指57",
+    "name": "修理站",
+    "label": "指57 修理站",
+    "file": "tw_sign_247"
+  },
+  {
+    "id": "tw_sign_248",
+    "category": "guide",
+    "code": "指58",
+    "name": "加油站",
+    "label": "指58 加油站",
+    "file": "tw_sign_248"
+  },
+  {
+    "id": "tw_sign_249",
+    "category": "guide",
+    "code": "指58-1",
+    "name": "加氣站",
+    "label": "指58-1 加氣站",
+    "file": "tw_sign_249"
+  },
+  {
+    "id": "tw_sign_250",
+    "category": "guide",
+    "code": "指58-2",
+    "name": "充電站",
+    "label": "指58-2 充電站",
+    "file": "tw_sign_250"
+  },
+  {
+    "id": "tw_sign_251",
+    "category": "guide",
+    "code": "指58-3",
+    "name": "電動汽車充電站",
+    "label": "指58-3 電動汽車充電站",
+    "file": "tw_sign_251"
+  },
+  {
+    "id": "tw_sign_252",
+    "category": "guide",
+    "code": "指58-4",
+    "name": "電動機車充電站",
+    "label": "指58-4 電動機車充電站",
+    "file": "tw_sign_252"
+  },
+  {
+    "id": "tw_sign_253",
+    "category": "guide",
+    "code": "指58-5",
+    "name": "電動機車換電站",
+    "label": "指58-5 電動機車換電站",
+    "file": "tw_sign_253"
+  },
+  {
+    "id": "tw_sign_254",
+    "category": "guide",
+    "code": "指59",
+    "name": "緊急電話",
+    "label": "指59 緊急電話",
+    "file": "tw_sign_254"
+  },
+  {
+    "id": "tw_sign_255",
+    "category": "guide",
+    "code": "指60",
+    "name": "渡口",
+    "label": "指60 渡口",
+    "file": "tw_sign_255"
+  },
+  {
+    "id": "tw_sign_256",
+    "category": "guide",
+    "code": "指61",
+    "name": "餐旅服務",
+    "label": "指61 餐旅服務",
+    "file": "tw_sign_256"
+  },
+  {
+    "id": "tw_sign_257",
+    "category": "guide",
+    "code": "指62",
+    "name": "學校",
+    "label": "指62 學校",
+    "file": "tw_sign_257"
+  },
+  {
+    "id": "tw_sign_258",
+    "category": "guide",
+    "code": "指63",
+    "name": "醫院",
+    "label": "指63 醫院",
+    "file": "tw_sign_258"
+  },
+  {
+    "id": "tw_sign_259",
+    "category": "guide",
+    "code": "指64",
+    "name": "避車彎",
+    "label": "指64 避車彎",
+    "file": "tw_sign_259"
+  },
+  {
+    "id": "tw_sign_260",
+    "category": "guide",
+    "code": "指65",
+    "name": "此路不通",
+    "label": "指65 此路不通",
+    "file": "tw_sign_260"
+  },
+  {
+    "id": "tw_sign_261",
+    "category": "guide",
+    "code": "指66",
+    "name": "迴轉道",
+    "label": "指66 迴轉道",
+    "file": "tw_sign_261"
+  },
+  {
+    "id": "tw_sign_262",
+    "category": "guide",
+    "code": "指67",
+    "name": "繞道行駛",
+    "label": "指67 繞道行駛",
+    "file": "tw_sign_262"
+  },
+  {
+    "id": "tw_sign_263",
+    "category": "guide",
+    "code": "指67",
+    "name": "繞道行駛",
+    "label": "指67 繞道行駛",
+    "file": "tw_sign_263"
+  },
+  {
+    "id": "tw_sign_264",
+    "category": "guide",
+    "code": "指67",
+    "name": "繞道行駛",
+    "label": "指67 繞道行駛",
+    "file": "tw_sign_264"
+  },
+  {
+    "id": "tw_sign_265",
+    "category": "guide",
+    "code": "指68",
+    "name": "道路通阻指示",
+    "label": "指68 道路通阻指示",
+    "file": "tw_sign_265"
+  },
+  {
+    "id": "tw_sign_266",
+    "category": "guide",
+    "code": "指69",
+    "name": "替代路線指引 (橫式，指示地名方向)",
+    "label": "指69 替代路線指引 (橫式，指示地名方向)",
+    "file": "tw_sign_266"
+  },
+  {
+    "id": "tw_sign_267",
+    "category": "guide",
+    "code": "指69.1",
+    "name": "替代路線指引 (直式，指示地名方向)",
+    "label": "指69.1 替代路線指引 (直式，指示地名方向)",
+    "file": "tw_sign_267"
+  },
+  {
+    "id": "tw_sign_268",
+    "category": "guide",
+    "code": "指69.2",
+    "name": "替代路線指引 (橫式，指示地名里程)",
+    "label": "指69.2 替代路線指引 (橫式，指示地名里程)",
+    "file": "tw_sign_268"
+  },
+  {
+    "id": "tw_sign_269",
+    "category": "guide",
+    "code": "指69.3",
+    "name": "替代路線指引 (直式，指示地名里程)",
+    "label": "指69.3 替代路線指引 (直式，指示地名里程)",
+    "file": "tw_sign_269"
+  },
+  {
+    "id": "tw_sign_270",
+    "category": "auxiliary",
+    "code": "輔1",
+    "name": "車道預告",
+    "label": "輔1 車道預告",
+    "file": "tw_sign_270"
+  },
+  {
+    "id": "tw_sign_271",
+    "category": "auxiliary",
+    "code": "輔2",
+    "name": "安全方向導引",
+    "label": "輔2 安全方向導引",
+    "file": "tw_sign_271"
+  },
+  {
+    "id": "tw_sign_272",
+    "category": "auxiliary",
+    "code": "輔2",
+    "name": "安全方向導引，設於丁字路口",
+    "label": "輔2 安全方向導引，設於丁字路口",
+    "file": "tw_sign_272"
+  },
+  {
+    "id": "tw_sign_273",
+    "category": "auxiliary",
+    "code": "輔2",
+    "name": "安全方向導引，設於直角彎道",
+    "label": "輔2 安全方向導引，設於直角彎道",
+    "file": "tw_sign_273"
+  },
+  {
+    "id": "tw_sign_274",
+    "category": "auxiliary",
+    "code": "輔2",
+    "name": "安全方向導引，設於直角彎道",
+    "label": "輔2 安全方向導引，設於直角彎道",
+    "file": "tw_sign_274"
+  },
+  {
+    "id": "tw_sign_275",
+    "category": "auxiliary",
+    "code": "輔3",
+    "name": "調撥車道路段之分向限制線",
+    "label": "輔3 調撥車道路段之分向限制線",
+    "file": "tw_sign_275"
+  },
+  {
+    "id": "tw_sign_276",
+    "category": "auxiliary",
+    "code": "",
+    "name": "警告性質告示牌",
+    "label": "警告性質告示牌",
+    "file": "tw_sign_276"
+  },
+  {
+    "id": "tw_sign_277",
+    "category": "auxiliary",
+    "code": "",
+    "name": "禁制性質告示牌",
+    "label": "禁制性質告示牌",
+    "file": "tw_sign_277"
+  },
+  {
+    "id": "tw_sign_278",
+    "category": "auxiliary",
+    "code": "",
+    "name": "行車指示性質告示牌",
+    "label": "行車指示性質告示牌",
+    "file": "tw_sign_278"
+  },
+  {
+    "id": "tw_sign_279",
+    "category": "auxiliary",
+    "code": "",
+    "name": "服務設施指示性質告示牌",
+    "label": "服務設施指示性質告示牌",
+    "file": "tw_sign_279"
+  },
+  {
+    "id": "tw_sign_280",
+    "category": "auxiliary",
+    "code": "",
+    "name": "通學區起點",
+    "label": "通學區起點",
+    "file": "tw_sign_280"
+  },
+  {
+    "id": "tw_sign_281",
+    "category": "auxiliary",
+    "code": "",
+    "name": "通學區終點",
+    "label": "通學區終點",
+    "file": "tw_sign_281"
+  },
+  {
+    "id": "tw_sign_282",
+    "category": "auxiliary",
+    "code": "",
+    "name": "車輛故障標誌",
+    "label": "車輛故障標誌",
+    "file": "tw_sign_282"
+  },
+  {
+    "id": "tw_sign_283",
+    "category": "auxiliary",
+    "code": "",
+    "name": "固定型拒馬",
+    "label": "固定型拒馬",
+    "file": "tw_sign_283"
+  },
+  {
+    "id": "tw_sign_284",
+    "category": "auxiliary",
+    "code": "",
+    "name": "活動型拒馬",
+    "label": "活動型拒馬",
+    "file": "tw_sign_284"
+  },
+  {
+    "id": "tw_sign_285",
+    "category": "auxiliary",
+    "code": "拒1",
+    "name": "道路施工",
+    "label": "拒1 道路施工",
+    "file": "tw_sign_285"
+  },
+  {
+    "id": "tw_sign_286",
+    "category": "auxiliary",
+    "code": "拒2",
+    "name": "車輛慢行",
+    "label": "拒2 車輛慢行",
+    "file": "tw_sign_286"
+  },
+  {
+    "id": "tw_sign_287",
+    "category": "auxiliary",
+    "code": "拒3",
+    "name": "道路封閉",
+    "label": "拒3 道路封閉",
+    "file": "tw_sign_287"
+  },
+  {
+    "id": "tw_sign_288",
+    "category": "auxiliary",
+    "code": "拒4",
+    "name": "車輛改道",
+    "label": "拒4 車輛改道",
+    "file": "tw_sign_288"
+  },
+  {
+    "id": "tw_sign_289",
+    "category": "auxiliary",
+    "code": "拒5",
+    "name": "交通管制",
+    "label": "拒5 交通管制",
+    "file": "tw_sign_289"
+  },
+  {
+    "id": "tw_sign_290",
+    "category": "auxiliary",
+    "code": "拒6",
+    "name": "車輛向左改道",
+    "label": "拒6 車輛向左改道",
+    "file": "tw_sign_290"
+  },
+  {
+    "id": "tw_sign_291",
+    "category": "auxiliary",
+    "code": "拒7",
+    "name": "車輛向右改道",
+    "label": "拒7 車輛向右改道",
+    "file": "tw_sign_291"
+  },
+  {
+    "id": "tw_sign_292",
+    "category": "auxiliary",
+    "code": "施1",
+    "name": "前方道路施工",
+    "label": "施1 前方道路施工",
+    "file": "tw_sign_292"
+  },
+  {
+    "id": "tw_sign_293",
+    "category": "auxiliary",
+    "code": "施2",
+    "name": "前方道路施工",
+    "label": "施2 前方道路施工",
+    "file": "tw_sign_293"
+  },
+  {
+    "id": "tw_sign_294",
+    "category": "auxiliary",
+    "code": "施3",
+    "name": "道路施工",
+    "label": "施3 道路施工",
+    "file": "tw_sign_294"
+  },
+  {
+    "id": "tw_sign_295",
+    "category": "auxiliary",
+    "code": "施4",
+    "name": "前方道路封閉",
+    "label": "施4 前方道路封閉",
+    "file": "tw_sign_295"
+  },
+  {
+    "id": "tw_sign_296",
+    "category": "auxiliary",
+    "code": "施5",
+    "name": "前方道路封閉",
+    "label": "施5 前方道路封閉",
+    "file": "tw_sign_296"
+  },
+  {
+    "id": "tw_sign_297",
+    "category": "auxiliary",
+    "code": "施6",
+    "name": "道路封閉",
+    "label": "施6 道路封閉",
+    "file": "tw_sign_297"
+  },
+  {
+    "id": "tw_sign_298",
+    "category": "auxiliary",
+    "code": "施7",
+    "name": "前方右道封閉",
+    "label": "施7 前方右道封閉",
+    "file": "tw_sign_298"
+  },
+  {
+    "id": "tw_sign_299",
+    "category": "auxiliary",
+    "code": "施8",
+    "name": "前方右道封閉",
+    "label": "施8 前方右道封閉",
+    "file": "tw_sign_299"
+  },
+  {
+    "id": "tw_sign_300",
+    "category": "auxiliary",
+    "code": "施9",
+    "name": "右道封閉",
+    "label": "施9 右道封閉",
+    "file": "tw_sign_300"
+  },
+  {
+    "id": "tw_sign_301",
+    "category": "auxiliary",
+    "code": "施10",
+    "name": "前方左道封閉",
+    "label": "施10 前方左道封閉",
+    "file": "tw_sign_301"
+  },
+  {
+    "id": "tw_sign_302",
+    "category": "auxiliary",
+    "code": "施11",
+    "name": "前方左道封閉",
+    "label": "施11 前方左道封閉",
+    "file": "tw_sign_302"
+  },
+  {
+    "id": "tw_sign_303",
+    "category": "auxiliary",
+    "code": "施12",
+    "name": "左道封閉",
+    "label": "施12 左道封閉",
+    "file": "tw_sign_303"
+  },
+  {
+    "id": "tw_sign_304",
+    "category": "auxiliary",
+    "code": "施13",
+    "name": "前方中間車道封閉",
+    "label": "施13 前方中間車道封閉",
+    "file": "tw_sign_304"
+  },
+  {
+    "id": "tw_sign_305",
+    "category": "auxiliary",
+    "code": "施14",
+    "name": "前方中間車道封閉",
+    "label": "施14 前方中間車道封閉",
+    "file": "tw_sign_305"
+  },
+  {
+    "id": "tw_sign_306",
+    "category": "auxiliary",
+    "code": "施15",
+    "name": "中間車道封閉",
+    "label": "施15 中間車道封閉",
+    "file": "tw_sign_306"
+  },
+  {
+    "id": "tw_sign_307",
+    "category": "auxiliary",
+    "code": "施16",
+    "name": "車輛改道向左",
+    "label": "施16 車輛改道向左",
+    "file": "tw_sign_307"
+  },
+  {
+    "id": "tw_sign_308",
+    "category": "auxiliary",
+    "code": "施17",
+    "name": "車輛改道向右",
+    "label": "施17 車輛改道向右",
+    "file": "tw_sign_308"
+  },
+  {
+    "id": "tw_sign_309",
+    "category": "auxiliary",
+    "code": "施18",
+    "name": "向左改道行駛",
+    "label": "施18 向左改道行駛",
+    "file": "tw_sign_309"
+  },
+  {
+    "id": "tw_sign_310",
+    "category": "auxiliary",
+    "code": "施19",
+    "name": "向右改道行駛",
+    "label": "施19 向右改道行駛",
+    "file": "tw_sign_310"
+  },
+  {
+    "id": "tw_sign_311",
+    "category": "auxiliary",
+    "code": "施20",
+    "name": "單線行車",
+    "label": "施20 單線行車",
+    "file": "tw_sign_311"
+  },
+  {
+    "id": "tw_sign_312",
+    "category": "auxiliary",
+    "code": "警3",
+    "name": "、4附牌 連續急彎之里程",
+    "label": "警3 、4附牌 連續急彎之里程",
+    "file": "tw_sign_312"
+  },
+  {
+    "id": "tw_sign_313",
+    "category": "auxiliary",
+    "code": "警5",
+    "name": "、6附牌 險坡升或降，及其坡度、長度",
+    "label": "警5 、6附牌 險坡升或降，及其坡度、長度",
+    "file": "tw_sign_313"
+  },
+  {
+    "id": "tw_sign_314",
+    "category": "auxiliary",
+    "code": "警7",
+    "name": "附牌 狹路長度",
+    "label": "警7 附牌 狹路長度",
+    "file": "tw_sign_314"
+  },
+  {
+    "id": "tw_sign_315",
+    "category": "auxiliary",
+    "code": "警8",
+    "name": "、9附牌 車道或路寬將縮減距離",
+    "label": "警8 、9附牌 車道或路寬將縮減距離",
+    "file": "tw_sign_315"
+  },
+  {
+    "id": "tw_sign_316",
+    "category": "auxiliary",
+    "code": "警21",
+    "name": "附牌 來車方向",
+    "label": "警21 附牌 來車方向",
+    "file": "tw_sign_316"
+  },
+  {
+    "id": "tw_sign_317",
+    "category": "auxiliary",
+    "code": "警49",
+    "name": "附牌 慢行英文或原因",
+    "label": "警49 附牌 慢行英文或原因",
+    "file": "tw_sign_317"
+  },
+  {
+    "id": "tw_sign_318",
+    "category": "auxiliary",
+    "code": "遵1",
+    "name": "附牌 停車再開英文",
+    "label": "遵1 附牌 停車再開英文",
+    "file": "tw_sign_318"
+  },
+  {
+    "id": "tw_sign_319",
+    "category": "auxiliary",
+    "code": "遵2",
+    "name": "附牌 讓路英文",
+    "label": "遵2 附牌 讓路英文",
+    "file": "tw_sign_319"
+  },
+  {
+    "id": "tw_sign_320",
+    "category": "auxiliary",
+    "code": "遵18",
+    "name": "、19附牌 靠右（左）行駛",
+    "label": "遵18 、19附牌 靠右（左）行駛",
+    "file": "tw_sign_320"
+  },
+  {
+    "id": "tw_sign_321",
+    "category": "auxiliary",
+    "code": "遵20",
+    "name": "附牌 機慢車兩段左（右）轉",
+    "label": "遵20 附牌 機慢車兩段左（右）轉",
+    "file": "tw_sign_321"
+  },
+  {
+    "id": "tw_sign_322",
+    "category": "auxiliary",
+    "code": "遵22-1",
+    "name": "附牌 行人優先",
+    "label": "遵22-1 附牌 行人優先",
+    "file": "tw_sign_322"
+  },
+  {
+    "id": "tw_sign_323",
+    "category": "auxiliary",
+    "code": "禁25",
+    "name": "附牌 禁止停車時間及區間",
+    "label": "禁25 附牌 禁止停車時間及區間",
+    "file": "tw_sign_323"
+  },
+  {
+    "id": "tw_sign_324",
+    "category": "auxiliary",
+    "code": "禁27",
+    "name": "附牌 禁止交會",
+    "label": "禁27 附牌 禁止交會",
+    "file": "tw_sign_324"
+  },
+  {
+    "id": "tw_sign_325",
+    "category": "auxiliary",
+    "code": "禁27",
+    "name": "附牌 禁止交會事項說明",
+    "label": "禁27 附牌 禁止交會事項說明",
+    "file": "tw_sign_325"
+  },
+  {
+    "id": "tw_sign_326",
+    "category": "auxiliary",
+    "code": "指46",
+    "name": "、47附牌 停車場收費方式",
+    "label": "指46 、47附牌 停車場收費方式",
+    "file": "tw_sign_326"
+  },
+  {
+    "id": "tw_sign_327",
+    "category": "auxiliary",
+    "code": "指46",
+    "name": "、47附牌 停車場方向指示",
+    "label": "指46 、47附牌 停車場方向指示",
+    "file": "tw_sign_327"
+  },
+  {
+    "id": "tw_sign_328",
+    "category": "auxiliary",
+    "code": "指46",
+    "name": "、47附牌 停車場車種",
+    "label": "指46 、47附牌 停車場車種",
+    "file": "tw_sign_328"
+  },
+  {
+    "id": "tw_sign_329",
+    "category": "auxiliary",
+    "code": "指46",
+    "name": "、47附牌 停車場車種",
+    "label": "指46 、47附牌 停車場車種",
+    "file": "tw_sign_329"
+  },
+  {
+    "id": "tw_sign_330",
+    "category": "auxiliary",
+    "code": "指46",
+    "name": "、47附牌 停車場收費時間",
+    "label": "指46 、47附牌 停車場收費時間",
+    "file": "tw_sign_330"
+  },
+  {
+    "id": "tw_sign_331",
+    "category": "auxiliary",
+    "code": "指62",
+    "name": "附牌 學校英文",
+    "label": "指62 附牌 學校英文",
+    "file": "tw_sign_331"
+  },
+  {
+    "id": "tw_sign_332",
+    "category": "auxiliary",
+    "code": "指63",
+    "name": "附牌 醫院英文",
+    "label": "指63 附牌 醫院英文",
+    "file": "tw_sign_332"
+  },
+  {
+    "id": "tw_sign_333",
+    "category": "auxiliary",
+    "code": "指63",
+    "name": "附牌 醫院方向及距離",
+    "label": "指63 附牌 醫院方向及距離",
+    "file": "tw_sign_333"
+  },
+  {
+    "id": "tw_sign_334",
+    "category": "auxiliary",
+    "code": "",
+    "name": "通學區標誌附牌 上課日之上下學時段",
+    "label": "通學區標誌附牌 上課日之上下學時段",
+    "file": "tw_sign_334"
+  }
+]
