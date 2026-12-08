@@ -198,3 +198,13 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 已驗證：334 張圖片數量、解碼及尺寸一致；`plutil -lint ios/App/App.xcodeproj/project.pbxproj` 與 `git diff --check` 通過。Xcode build／安裝未執行：目前連線的 xunans Mac 僅有 Command Line Tools，沒有完整 Xcode（`xcode-select -p` 指向 `/Library/Developer/CommandLineTools`）；具 Xcode 的 N2 `MacBook-Pro-M2.local` 當時離線。
 - Git：本次修改限於 334 張 TrafficSigns PNG、`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj`、本文件。當前隔離分支 `release/v44-traffic-signs`，基於 `f127844`；提交 `9111526d0ddb5eddf5dfc3fb5006f0b90a3da5a9` 已推送至 `origin/main`，並以 `git ls-remote` 核對遠端 SHA 相同。原始工作目錄未提交內容完整保留。
 - 下一步：N2 MacBook-Pro-M2.local 上線後，在該機取得 `origin/main` 最新提交，執行指定 iPhone 17 Pro `00008150-001A6CA23420401C` build 與安裝，再由使用者檢查鍵盤標誌顯示品質。
+
+## 11. v44 台灣道路標誌圖片壓縮與 iPhone 安裝（2026-12-08）
+
+- 遠端程式來源：`main`，安裝建置所依據的程式碼 SHA 為 `0adb8197b4c4013694a7b97ddf107935c49ec8be`（v44 交通標誌鍵盤與 334 張壓縮 PNG）。
+- M2 同步：原本本機 `main` 落後遠端 9 個提交；確認遠端變更路徑與 17 組未追蹤檔案沒有路徑衝突後，以 `git merge --ff-only origin/main` 快轉成功。未追蹤建置資料、Safari 擴充工作及其他資料均保留，沒有進行清理或混入提交。
+- 建置環境：MacBook-Pro-M2，macOS 26.7.3、Xcode 27.2。隔離工作區 `/private/tmp/superdashboard-v44-install`，執行 `npm ci`、`npx cap sync ios`，再以 `xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS' -derivedDataPath /private/tmp/super-dashboard-v44-generic build` 建置成功（exit 0）。
+- 產物驗證：Bundle ID `com.steveplayer87.superdashboard`；Marketing Version `44`；Build `38`；`codesign --verify --deep --strict` 通過。建置使用 Apple Development 簽署與自動佈建設定。
+- 實機安裝：`xcrun devicectl device install app --device 00008150-001A6CA23420401C .../App.app` 成功，目標為已配對 iPhone 17 Pro「阿鵝五號」。本輪依既有 CLI 流程只安裝、不自動啟動 App；尚未完成使用者介面與鍵盤功能實機驗收。
+- 依賴安裝：`npm ci` 完成；npm audit 回報 7 項既有相依套件弱點（5 moderate、1 high、1 critical），本輪未執行自動修補，以免擴大變更範圍。
+- 下一步：使用者在 iPhone 開啟 Super Dashboard v44，確認主畫面及道路標誌鍵盤圖片透明邊緣、清晰度與操作正常；如鍵盤未出現，再到「設定 → 一般 → 鍵盤 → 鍵盤」確認已加入「超級儀表板」。
