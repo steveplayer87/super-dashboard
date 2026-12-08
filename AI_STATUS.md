@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-07T03:10:00+08:00（Asia/Taipei）
+> 最後更新：2026-12-08T21:30:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 1. 專案目標
@@ -9,7 +9,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 - Repository：`https://github.com/steveplayer87/super-dashboard.git`
 - GitHub Pages：`https://steveplayer87.github.io/super-dashboard/`
-- 本機專案：`/Users/steveplayer87/Projects/super-dashboard`
+- 本機專案：`/Users/youhitoshiyasu/Projects/superdashboard`
 - 主要平台：iOS App／Capacitor、Web、GitHub Pages。
 
 ## 2. 狀態快照與 Git 現況
@@ -150,7 +150,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 ## 11. v41 現場List圖片搜尋與 N2 iPhone 安裝（2026-12-07）
 
-- 本輪使用電腦：N2 `MacBook-Pro-M2.local`；原始專案工作目錄 `/Users/steveplayer87/Projects/super-dashboard` 有多個未追蹤資料夾／建置產物，未被修改或清理。原始 `main` 起點 `b095839bbe7831e466c4b8d23501c089dc0f85ab`，比當時遠端 `main` 落後 6 個提交；已在 `/private/tmp/super-dashboard-n2-install` 建立隔離 worktree，基於 `2b8ef73c440ab7026b60ac0b225b0b6d04f4c42c`。
+- 本輪使用電腦：N2 `MacBook-Pro-M2.local`；原始專案工作目錄 `/Users/youhitoshiyasu/Projects/superdashboard` 有多個未追蹤資料夾／建置產物，未被修改或清理。原始 `main` 起點 `b095839bbe7831e466c4b8d23501c089dc0f85ab`，比當時遠端 `main` 落後 6 個提交；已在 `/private/tmp/super-dashboard-n2-install` 建立隔離 worktree，基於 `2b8ef73c440ab7026b60ac0b225b0b6d04f4c42c`。
 - 版本：Web／Marketing Version 41；所有 Xcode targets Build Number 35。更新公告說明現場List Cloudflare 圖片搜尋免設定 Google API key／cx。
 - Capacitor：`npx cap sync ios` 成功。`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `c90dc8c9ddb9c9a4f32c4aa69995395713182f303adb19d9fd5c348e3e37e80c`；`www/mini-apps/live-list.html` 與 iOS bundle SHA-256 均為 `4c674a447d4e13d2304cd20dc60aa9023a6ff26b2b2ec4098eaec5b97f374329`。
 - 檢查：主頁 6 個、現場List 2 個 inline JavaScript 區塊通過 `node --check`；`plutil -lint ios/App/App.xcodeproj/project.pbxproj` 與 `git diff --check` 通過。
@@ -161,7 +161,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 ## 12. v42 鍵盤快速項目雙向同步（2026-12-07）
 
-- 工作區：N2 `MacBook-Pro-M2.local`，隔離 worktree `/private/tmp/super-dashboard-n2-install`，分支 `install/n2-iphone-test`；遠端起點與當時 `origin/main` 為 `27f4abe6781883b8117a61630c5102ab4c1e817f`。原始工作目錄 `/Users/steveplayer87/Projects/super-dashboard` 未修改。
+- 工作區：N2 `MacBook-Pro-M2.local`，隔離 worktree `/private/tmp/super-dashboard-n2-install`，分支 `install/n2-iphone-test`；遠端起點與當時 `origin/main` 為 `27f4abe6781883b8117a61630c5102ab4c1e817f`。原始工作目錄 `/Users/youhitoshiyasu/Projects/superdashboard` 未修改。
 - 根因：主 App `saveData()` 已透過 `syncKeyboardQuickCopy()` 將 `state.copyItems` 單向同步至 App Group；鍵盤長按刪除只更新鍵盤端 JSON／UserDefaults，沒有回傳主 App，因此主 App 清單仍保留已刪除項目。
 - 修正：鍵盤刪除後寫入 App Group `keyboardQuickCopyPendingChanges`（含 eventID、action、id）；主 App `sceneDidBecomeActive` 呼叫 `drainKeyboardQuickCopyChanges()`，將事件送入 Web `applyKeyboardQuickCopyChanges()`，依 ID 修改主 App `state.copyItems` 並寫入 localStorage。主 App 確認持久化成功後才清除已處理事件；頁面未就緒或儲存失敗時保留事件並有限次重試。
 - 資料安全：不以鍵盤舊快照覆蓋主 App 清單；只套用刪除事件。重複刪除事件不會重複影響其他項目。主 App 原有新增／編輯／刪除推送至鍵盤的流程保留。
@@ -175,7 +175,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 ## 13. v43 修正主 App 推送快速項目至鍵盤（2026-12-07）
 
-- 工作區：N2 MacBook-Pro-M2.local，隔離 worktree /private/tmp/super-dashboard-n2-install；分支 install/n2-iphone-test，開始時 HEAD／origin/main 均為 c4e49d8。原始工作目錄 /Users/steveplayer87/Projects/super-dashboard 未修改。
+- 工作區：N2 MacBook-Pro-M2.local，隔離 worktree /private/tmp/super-dashboard-n2-install；分支 install/n2-iphone-test，開始時 HEAD／origin/main 均為 c4e49d8。原始工作目錄 /Users/youhitoshiyasu/Projects/superdashboard 未修改。
 - 問題：使用者回報主 App 後續新增快速項目沒有出現在鍵盤。檢查發現主 App 原本會同步至 App Group 的 keyboardQuickCopyItems Data 與 keyboardQuick_copy.json，但鍵盤 reloadSharedData() 優先讀 JSON 檔；若檔案未同步成功／舊檔存在，便會讀到舊清單，即使 UserDefaults 已更新。
 - 修改：
   1. KeyboardViewController.reloadSharedData() 改為優先讀 App Group UserDefaults Data，舊 JSON 檔只作 fallback。
@@ -208,3 +208,14 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 實機安裝：`xcrun devicectl device install app --device 00008150-001A6CA23420401C .../App.app` 成功，目標為已配對 iPhone 17 Pro「阿鵝五號」。本輪依既有 CLI 流程只安裝、不自動啟動 App；尚未完成使用者介面與鍵盤功能實機驗收。
 - 依賴安裝：`npm ci` 完成；npm audit 回報 7 項既有相依套件弱點（5 moderate、1 high、1 critical），本輪未執行自動修補，以免擴大變更範圍。
 - 下一步：使用者在 iPhone 開啟 Super Dashboard v44，確認主畫面及道路標誌鍵盤圖片透明邊緣、清晰度與操作正常；如鍵盤未出現，再到「設定 → 一般 → 鍵盤 → 鍵盤」確認已加入「超級儀表板」。
+
+
+## 15. 2026-12-08 遠端 main 差異整合
+
+- 即時 fetch origin 後，原始本機 main 相對 origin/main 為 ahead 1／behind 31；遠端基準 7286be1。遠端 31 筆提交涵蓋共用／專案守則整併、現場List 圖片搜尋、鍵盤快速項目雙向同步、v41–v44 發版及台灣道路標誌圖片壓縮等。
+- 本機唯一獨有提交 2bf1874 Add recent task history log，只新增 AI_RECENT.md（8 行）。
+- 原始工作目錄仍有多筆 tracked 修改／刪除及未追蹤 Safari 擴充功能、Cloudflare Wrangler cache 等資料；未對原始工作目錄執行 pull、reset、checkout 或清理。
+- 已在隔離 worktree /private/tmp/superdashboard-sync-20261208 以 origin/main 為基準，將本機獨有提交 cherry-pick 為 26c1ea0；原始工作目錄內容未搬動。
+- 本輪另更新本文件與 AI_RECENT.md，只記錄 Git 同步事實；未修改 App 程式碼，未執行 iOS build／安裝／功能驗收。
+- 推送狀態以本輪最後 git push 結果及 git ls-remote origin refs/heads/main 核對為準。
+- 原始工作目錄仍保留在舊 main checkout，因有未提交變更而未直接快轉；後續需在不覆蓋這些變更的前提下再同步其工作目錄。
