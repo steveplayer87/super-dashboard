@@ -545,38 +545,79 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   addPlanWall(5.55, 11.35, 6.85, 11.35, 0.10, 2.35, elevDarkMetalMat);
   addPlanWall(5.55, 12.65, 6.85, 12.65, 0.10, 2.35, elevDarkMetalMat);
   addPlanWall(5.55, 11.35, 5.55, 12.65, 0.10, 2.35, elevDarkMetalMat);
-  // Elevator cabin mirror, handrail & ceiling panel
+  // Elevator cabin: 3 MIRRORED WALLS (back, left, right) + mirrored inner doors + handrail & ceiling panel
+  const elevMirrorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.05, metalness: 0.94 });
+  const makeElevLedTex = (label) => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 124, 60);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 34px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 64, 34);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const makeElevBtnMat = (label, bg = '#1e293b', fg = '#f8fafc') => {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 96, 96);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 88, 88);
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 48, 50);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, emissive: 0x223344, emissiveIntensity: 0.35, roughness: 0.3 });
+  };
+
   otherRoomsGroup.add(
-    makeBox(0.02, 1.15, 0.85, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.08, metalness: 0.9 }), 5.62, 1.38, 12.0, false),
+    // 3 Mirrored walls inside 10F cabin
+    makeBox(0.02, 1.95, 1.18, elevMirrorMat, 5.62, 1.18, 12.0, false),   // Back wall mirror (facing door)
+    makeBox(1.16, 1.95, 0.02, elevMirrorMat, 6.20, 1.18, 11.42, false),  // Left wall mirror
+    makeBox(1.16, 1.95, 0.02, elevMirrorMat, 6.20, 1.18, 12.58, false),  // Right wall mirror
     makeBox(0.04, 0.03, 0.96, chromeMat, 5.66, 0.92, 12.0, false),
     makeBox(1.26, 0.06, 1.26, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.55 }), 6.20, 2.32, 12.0, false),
-    makeBox(0.18, 0.65, 1.18, elevDarkMetalMat, 6.85, 2.55, 12.0, false) // Header above elevator door
+    makeBox(0.18, 0.65, 1.18, elevDarkMetalMat, 6.85, 2.55, 12.0, false), // Header above elevator door
+    makeBox(0.02, 0.20, 0.42, new THREE.MeshBasicMaterial({ map: makeElevLedTex('10F') }), 6.95, 2.42, 12.0, false) // Outside LED display
   );
 
-  // 5F Elevator Sliding Double Doors (z: 11.45..12.55, center z = 12.0)
-  const elev5DoorL = makeBox(0.06, 2.2, 0.54, elevMetalMat, 6.86, 1.1, 11.73, false);
-  const elev5DoorR = makeBox(0.06, 2.2, 0.54, elevMetalMat, 6.86, 1.1, 12.27, false);
+  // 10F Elevator Sliding Double Doors (closed by default! z: 11.45..12.55, center z = 12.0)
+  const elev5DoorL = makeBox(0.06, 2.2, 0.54, elevMirrorMat, 6.86, 1.1, 11.73, false);
+  const elev5DoorR = makeBox(0.06, 2.2, 0.54, elevMirrorMat, 6.86, 1.1, 12.27, false);
   otherRoomsGroup.add(elev5DoorL, elev5DoorR);
-  // 5F Call Button Panel (outside elevator, right of door at z=12.75) + LED floor display
-  const elev5CallPanel = new THREE.Group();
-  elev5CallPanel.position.set(6.93, 1.18, 12.74);
-  elev5CallPanel.add(
-    makeBox(0.03, 0.24, 0.12, elevDarkMetalMat, 0, 0, 0, false),
-    makeBox(0.04, 0.045, 0.045, elevBtnGlowMat, 0.01, 0.045, 0, false),
-    makeBox(0.04, 0.045, 0.045, elevBtnGlowMat, 0.01, -0.045, 0, false)
-  );
-  otherRoomsGroup.add(elev5CallPanel);
-  // 5F Interior Button Panel ("1F 大廳" button inside cabin)
-  const elev5InsidePanel = new THREE.Group();
-  elev5InsidePanel.position.set(6.62, 1.18, 12.58);
-  elev5InsidePanel.add(
-    makeBox(0.14, 0.30, 0.03, elevDarkMetalMat, 0, 0, 0, false),
-    makeBox(0.055, 0.055, 0.04, elevBtnGlowMat, 0, 0.05, -0.01, false),
-    makeBox(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 }), 0, -0.05, -0.01, false)
-  );
-  otherRoomsGroup.add(elev5InsidePanel);
 
-  // ── DOWNSTAIRS 1F BUILDING LOBBY & EXTERIOR FACADE (Separate 3D Space!) ──
+  // 10F Outside Call Panel: separate ▲ UP & ▼ DOWN buttons
+  otherRoomsGroup.add(makeBox(0.03, 0.34, 0.16, elevDarkMetalMat, 6.93, 1.18, 12.76, false));
+  const elev10CallUp = makeBox(0.04, 0.11, 0.11, makeElevBtnMat('▲', '#1e293b', '#fde047'), 6.95, 1.25, 12.76, false);
+  const elev10CallDown = makeBox(0.04, 0.11, 0.11, makeElevBtnMat('▼', '#1e293b', '#38bdf8'), 6.95, 1.11, 12.76, false);
+  otherRoomsGroup.add(elev10CallUp, elev10CallDown);
+
+  // 10F Interior Button Panel (inside cabin right wall, protruding cleanly for easy tap!)
+  otherRoomsGroup.add(
+    makeBox(0.32, 0.52, 0.03, elevDarkMetalMat, 6.46, 1.22, 12.54, false),
+    makeBox(0.24, 0.11, 0.02, new THREE.MeshBasicMaterial({ map: makeElevLedTex('10F') }), 6.46, 1.40, 12.52, false)
+  );
+  const elev10Btn10F = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('10F', '#0f172a', '#fde047'), 6.39, 1.26, 12.51, false);
+  const elev10Btn1F  = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('1F', '#0369a1', '#ffffff'), 6.53, 1.26, 12.51, false);
+  const elev10BtnOpen  = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('開', '#14532d', '#86efac'), 6.39, 1.10, 12.51, false);
+  const elev10BtnClose = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('關', '#7f1d1d', '#fca5a5'), 6.53, 1.10, 12.51, false);
+  otherRoomsGroup.add(elev10Btn10F, elev10Btn1F, elev10BtnOpen, elev10BtnClose);
+
+  // ── DOWNSTAIRS 1F BUILDING LOBBY & EXTERIOR FACADE (Completely Separate Dimension!) ──
   const lobbyGroup = new THREE.Group();
   lobbyGroup.visible = false;
   const lobbyMarbleMat = new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.22, metalness: 0.08 });
@@ -584,7 +625,6 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const facadeStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8bfb2, roughness: 0.78 });
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88 });
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 });
-  // 1F Lobby Floor + Exterior Sidewalk & Street (added to walkableFloors dynamically or always checked)
   const lobbyFloor = makeBox(11.0, 0.14, 7.2, lobbyMarbleMat, 7.5, -0.07, 13.5, false);
   lobbyFloor.name = 'walkable_floor';
   const sidewalkFloor = makeBox(15.0, 0.12, 6.0, sidewalkMat, 7.5, -0.08, 20.1, false);
@@ -593,70 +633,65 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   walkableFloors.push(lobbyFloor, sidewalkFloor);
   lobbyGroup.add(lobbyFloor, sidewalkFloor, streetFloor);
 
-  // 1F Elevator Cabin & Sliding Doors (exact same x/z coordinates as 5F so riding feels seamless!)
-  const elev1DoorL = makeBox(0.06, 2.2, 0.54, elevMetalMat, 6.86, 1.1, 11.73, false);
-  const elev1DoorR = makeBox(0.06, 2.2, 0.54, elevMetalMat, 6.86, 1.1, 12.27, false);
+  // 1F Elevator Cabin (3 mirrored walls + closed sliding doors by default!)
+  const elev1DoorL = makeBox(0.06, 2.2, 0.54, elevMirrorMat, 6.86, 1.1, 11.73, false);
+  const elev1DoorR = makeBox(0.06, 2.2, 0.54, elevMirrorMat, 6.86, 1.1, 12.27, false);
   lobbyGroup.add(
     makeBox(1.3, 0.12, 1.3, elevDarkMetalMat, 6.20, -0.06, 12.0, false),
     makeBox(1.3, 2.35, 0.10, elevDarkMetalMat, 6.20, 1.175, 11.35, false),
     makeBox(1.3, 2.35, 0.10, elevDarkMetalMat, 6.20, 1.175, 12.65, false),
     makeBox(0.10, 2.35, 1.30, elevDarkMetalMat, 5.55, 1.175, 12.0, false),
-    makeBox(0.02, 1.15, 0.85, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.08, metalness: 0.9 }), 5.62, 1.38, 12.0, false),
+    makeBox(0.02, 1.95, 1.18, elevMirrorMat, 5.62, 1.18, 12.0, false),
+    makeBox(1.16, 1.95, 0.02, elevMirrorMat, 6.20, 1.18, 11.42, false),
+    makeBox(1.16, 1.95, 0.02, elevMirrorMat, 6.20, 1.18, 12.58, false),
     makeBox(1.26, 0.06, 1.26, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.55 }), 6.20, 2.32, 12.0, false),
+    makeBox(0.02, 0.20, 0.42, new THREE.MeshBasicMaterial({ map: makeElevLedTex('1F') }), 6.95, 2.42, 12.0, false),
     elev1DoorL,
     elev1DoorR
   );
-  // 1F Lobby Walls, Reception Desk, Mailbox Wall, Glass Building Entrance & Exterior Facade Canopy
   lobbyGroup.add(
-    makeBox(11.0, 3.2, 0.18, lobbyWallMat, 7.5, 1.6, 9.95, false),   // Back wall
-    makeBox(0.18, 3.2, 7.2, lobbyWallMat, 2.1, 1.6, 13.5, false),    // West wall
-    makeBox(0.18, 3.2, 7.2, lobbyWallMat, 12.9, 1.6, 13.5, false),   // East wall
-    // Front Building Facade (z = 17.1) with wide central glass lobby entrance (x: 6.2..9.4)
+    makeBox(11.0, 3.2, 0.18, lobbyWallMat, 7.5, 1.6, 9.95, false),
+    makeBox(0.18, 3.2, 7.2, lobbyWallMat, 2.1, 1.6, 13.5, false),
+    makeBox(0.18, 3.2, 7.2, lobbyWallMat, 12.9, 1.6, 13.5, false),
     makeBox(4.2, 3.6, 0.24, facadeStoneMat, 4.1, 1.8, 17.1, false),
     makeBox(3.6, 3.6, 0.24, facadeStoneMat, 11.2, 1.8, 17.1, false),
     makeBox(3.4, 1.1, 0.24, facadeStoneMat, 7.8, 3.05, 17.1, false),
-    // Upper Building Facade Story Preview (shows apartment exterior above lobby!)
     makeBox(11.0, 2.4, 0.24, facadeStoneMat, 7.5, 4.8, 17.1, false),
-    // Glass entrance canopy & framing
     makeBox(3.8, 0.14, 1.6, elevDarkMetalMat, 7.8, 2.65, 17.95, false),
     makeBox(0.08, 2.5, 0.08, elevDarkMetalMat, 6.2, 1.25, 17.1, false),
     makeBox(0.08, 2.5, 0.08, elevDarkMetalMat, 9.4, 1.25, 17.1, false),
-    // Reception / Security Desk on East side of lobby
     makeBox(0.75, 1.05, 2.4, darkWoodFurnMat, 11.4, 0.525, 14.0, false),
     makeBox(0.82, 0.06, 2.48, lobbyMarbleMat, 11.4, 1.08, 14.0, false),
-    // Brass Mailbox Wall on Back Wall
     makeBox(2.4, 1.35, 0.16, new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.4, metalness: 0.65 }), 10.0, 1.35, 10.12, false),
-    // Exterior Planters flanking the entrance
     makeBox(0.7, 0.55, 0.7, potMat, 5.4, 0.275, 17.85, false),
     makeBox(0.7, 0.55, 0.7, potMat, 10.2, 0.275, 17.85, false),
-    // Streetlamp on sidewalk
     makeBox(0.09, 3.2, 0.09, elevDarkMetalMat, 4.4, 1.6, 21.8, false),
     makeBox(0.32, 0.14, 0.32, new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.2 }), 4.4, 3.22, 21.8, false)
   );
-  // Decorative bushes in exterior planters
   [5.4, 10.2].forEach((px) => {
     const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), plantLeafMat);
     bush.position.set(px, 0.78, 17.85);
     lobbyGroup.add(bush);
   });
-  // 1F Elevator Call Button & Interior "5F 家裡" Button
-  const elev1CallPanel = new THREE.Group();
-  elev1CallPanel.position.set(6.93, 1.18, 12.74);
-  elev1CallPanel.add(
-    makeBox(0.03, 0.24, 0.12, elevDarkMetalMat, 0, 0, 0, false),
-    makeBox(0.04, 0.045, 0.045, elevBtnGlowMat, 0.01, 0.045, 0, false)
+  // 1F Outside Call Panel (▲ UP / ▼ DOWN)
+  lobbyGroup.add(makeBox(0.03, 0.34, 0.16, elevDarkMetalMat, 6.93, 1.18, 12.76, false));
+  const elev1CallUp = makeBox(0.04, 0.11, 0.11, makeElevBtnMat('▲', '#1e293b', '#22c55e'), 6.95, 1.25, 12.76, false);
+  const elev1CallDown = makeBox(0.04, 0.11, 0.11, makeElevBtnMat('▼', '#1e293b', '#94a3b8'), 6.95, 1.11, 12.76, false);
+  lobbyGroup.add(elev1CallUp, elev1CallDown);
+  // 1F Interior Button Panel (10F, 1F, 開, 關)
+  lobbyGroup.add(
+    makeBox(0.32, 0.52, 0.03, elevDarkMetalMat, 6.46, 1.22, 12.54, false),
+    makeBox(0.24, 0.11, 0.02, new THREE.MeshBasicMaterial({ map: makeElevLedTex('1F') }), 6.46, 1.40, 12.52, false)
   );
-  const elev1InsidePanel = new THREE.Group();
-  elev1InsidePanel.position.set(6.62, 1.18, 12.58);
-  elev1InsidePanel.add(
-    makeBox(0.14, 0.30, 0.03, elevDarkMetalMat, 0, 0, 0, false),
-    makeBox(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.9 }), 0, 0.05, -0.01, false)
-  );
-  lobbyGroup.add(elev1CallPanel, elev1InsidePanel);
+  const elev1Btn10F = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('10F', '#15803d', '#ffffff'), 6.39, 1.26, 12.51, false);
+  const elev1Btn1F  = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('1F', '#0f172a', '#fde047'), 6.53, 1.26, 12.51, false);
+  const elev1BtnOpen  = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('開', '#14532d', '#86efac'), 6.39, 1.10, 12.51, false);
+  const elev1BtnClose = makeBox(0.11, 0.11, 0.04, makeElevBtnMat('關', '#7f1d1d', '#fca5a5'), 6.53, 1.10, 12.51, false);
+  lobbyGroup.add(elev1Btn10F, elev1Btn1F, elev1BtnOpen, elev1BtnClose);
   scene.add(lobbyGroup);
 
-  // Elevator state & door animation controller
-  let currentFloor = '5F'; // '5F' | '1F'
+  // Elevator state & door animation controller (10F <-> 1F separate dimension, doors CLOSED by default!)
+  let currentFloor = '10F'; // '10F' | '1F'
   let elev5Open = false;
   let elev5Progress = 0;
   let elev1Open = false;
@@ -670,18 +705,10 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     const isLobby = fl === '1F';
     roomGroup.visible = !isLobby;
     lobbyGroup.visible = isLobby;
-    if (isLobby) {
-      elev1Open = true;
-    } else {
-      elev5Open = true;
-    }
+    // Arriving doors stay closed until user presses Open (or opens after ride transition)
+    elev5Open = false;
+    elev1Open = false;
   }
-  const toggleElev5 = () => {
-    elev5Open = !elev5Open;
-  };
-  const toggleElev1 = () => {
-    elev1Open = !elev1Open;
-  };
   const triggerRideTo = (targetFloor) => {
     if (typeof onElevatorRideCallback === 'function') {
       onElevatorRideCallback(targetFloor);
@@ -689,20 +716,29 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       setBuildingFloor(targetFloor);
     }
   };
-  register(elev5CallPanel, 'elev_5f_call', '5F 電梯呼叫鈕', '點擊開啟／關閉電梯門，走進電梯即可搭到 1F 樓下大廳！', toggleElev5);
-  register(elev5DoorL, 'elev_5f_door', '5F 電梯門', '點擊開關電梯門，進電梯後點面板即可下樓！', toggleElev5);
-  register(elev5DoorR, 'elev_5f_door', '5F 電梯門', '點擊開關電梯門，進電梯後點面板即可下樓！', toggleElev5);
-  register(elev5InsidePanel, 'elev_5f_go_1f', '電梯樓層鈕（前往 1F 樓下大廳）', '點擊搭乘電梯下樓到社區一樓門面與大廳！', () => {
+  register(elev10CallUp, 'elev_10f_up', '10F 電梯呼叫鈕（▲ 上樓）', '已按 ▲ 呼叫鈕（目前位於 10F），電梯門已開啟！', () => { elev5Open = true; });
+  register(elev10CallDown, 'elev_10f_down', '10F 電梯呼叫鈕（▼ 下樓）', '已按 ▼ 下樓呼叫鈕（目前位於 10F），電梯門已開啟！', () => { elev5Open = true; });
+  register(elev5DoorL, 'elev_10f_door', '10F 電梯門（目前 10F）', '請按旁邊 ▲ / ▼ 呼叫鈕開門，進入後按 1F 下樓！', () => {});
+  register(elev5DoorR, 'elev_10f_door', '10F 電梯門（目前 10F）', '請按旁邊 ▲ / ▼ 呼叫鈕開門，進入後按 1F 下樓！', () => {});
+  register(elev10Btn10F, 'elev_10f_btn_10f', '電梯按鈕：10F', '目前已位於 10F 住家樓層。', () => {});
+  register(elev10Btn1F, 'elev_10f_btn_1f', '電梯按鈕：1F（前往一樓大廳）', '已按 1F 按鈕，電梯關門並從 10F 往下行至 1F！', () => {
     elev5Open = false;
     triggerRideTo('1F');
   });
-  register(elev1CallPanel, 'elev_1f_call', '1F 電梯呼叫鈕', '點擊開啟／關閉 1F 電梯門！', toggleElev1);
-  register(elev1DoorL, 'elev_1f_door', '1F 電梯門', '點擊開關電梯門，進電梯可搭回 5F 家裡！', toggleElev1);
-  register(elev1DoorR, 'elev_1f_door', '1F 電梯門', '點擊開關電梯門，進電梯可搭回 5F 家裡！', toggleElev1);
-  register(elev1InsidePanel, 'elev_1f_go_5f', '電梯樓層鈕（返回 5F 家裡）', '點擊搭乘電梯回到 5F 我的房間！', () => {
+  register(elev10BtnOpen, 'elev_10f_btn_open', '電梯按鈕：開門', '電梯門已開啟（目前 10F）。', () => { elev5Open = true; });
+  register(elev10BtnClose, 'elev_10f_btn_close', '電梯按鈕：關門', '電梯門已關閉（目前 10F）。', () => { elev5Open = false; });
+
+  register(elev1CallUp, 'elev_1f_up', '1F 電梯呼叫鈕（▲ 上樓）', '已按 ▲ 上樓呼叫鈕（目前位於 1F），電梯門已開啟！', () => { elev1Open = true; });
+  register(elev1CallDown, 'elev_1f_down', '1F 電梯呼叫鈕（▼ 下樓）', '已按 ▼ 呼叫鈕（目前位於 1F），電梯門已開啟！', () => { elev1Open = true; });
+  register(elev1DoorL, 'elev_1f_door', '1F 電梯門（目前 1F）', '請按旁邊 ▲ / ▼ 呼叫鈕開門，進入後按 10F 回家！', () => {});
+  register(elev1DoorR, 'elev_1f_door', '1F 電梯門（目前 1F）', '請按旁邊 ▲ / ▼ 呼叫鈕開門，進入後按 10F 回家！', () => {});
+  register(elev1Btn10F, 'elev_1f_btn_10f', '電梯按鈕：10F（返回十樓住家）', '已按 10F 按鈕，電梯關門並從 1F 往上行至 10F！', () => {
     elev1Open = false;
-    triggerRideTo('5F');
+    triggerRideTo('10F');
   });
+  register(elev1Btn1F, 'elev_1f_btn_1f', '電梯按鈕：1F', '目前已位於 1F 一樓大廳。', () => {});
+  register(elev1BtnOpen, 'elev_1f_btn_open', '電梯按鈕：開門', '電梯門已開啟（目前 1F）。', () => { elev1Open = true; });
+  register(elev1BtnClose, 'elev_1f_btn_close', '電梯按鈕：關門', '電梯門已關閉（目前 1F）。', () => { elev1Open = false; });
 
   // Kitchen protrusion (x: -2.05..+1.65, z: 10.65..12.75)
   addPlanWall(1.65, 10.65, 1.65, 12.75);
@@ -1180,7 +1216,6 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   hallCab.add(makeBox(0.15, 0.035, 0.20, makePropMat(propColors[3]), 0.0, 0.948, 0.04, false)); // Book 2
   hallCab.add(makeBox(0.14, 0.22, 0.18, makePropMat(propColors[4]), 0.04, 1.0, 0.34, false));   // Vertical organizer
   hallCab.add(makeBox(0.18, 0.03, 0.22, makePropMat(propColors[5]), -0.02, 0.905, 0.62, false));// Dark key tray
-  hallCab.add(makeBox(0.04, 0.19, 0.15, makePropMat(propColors[6]), 0.11, 0.985, 0.60, false)); // Small standing frame
   otherRoomsGroup.add(hallCab);
 
   // 4) Kitchen: South counter, sink, stove, upper cabinets & refrigerator
@@ -1285,7 +1320,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
 
   // 9) Bedroom 3 / Piano Study (x: 5.90..9.65, z: 2.45..6.25): Full 88-key upright piano, 4-leg bench, study desk + chair on piano's left, flicker-free window (NO shelves!)
   const pianoMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.18, metalness: 0.25 });
-  addFurn(1.48, 1.24, 0.58, pianoMat, 8.15, 0.62, 2.86);        // Upright piano body
+  const uprightPianoBody = addFurn(1.48, 1.24, 0.58, pianoMat, 8.15, 0.62, 2.86);        // Upright piano body
+  register(uprightPianoBody, 'upright_piano', '88 鍵直立式鋼琴', '點擊打開互動鋼琴鍵盤開始彈奏！');
   addFurn(1.44, 0.12, 0.26, pianoMat, 8.15, 0.74, 3.22);        // Keybed
   // Full 88-key acoustic keyboard: 52 white keys (A0..C8) + 36 black keys!
   const pWhiteCount = 52;
@@ -1331,10 +1367,16 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   pianoDeskGrp.add(makeBox(0.36, 0.71, 0.58, warmWoodFurnMat, -0.42, 0.355, 0, false));  // Left drawer unit
   pianoDeskGrp.add(makeBox(0.045, 0.71, 0.045, warmWoodFurnMat, 0.56, 0.355, -0.27, false));
   pianoDeskGrp.add(makeBox(0.045, 0.71, 0.045, warmWoodFurnMat, 0.56, 0.355, 0.27, false));
-  pianoDeskGrp.add(makeBox(0.32, 0.02, 0.22, chromeMat, 0.05, 0.775, 0.02, false));      // Laptop base
-  const pLapScr = makeBox(0.32, 0.2, 0.014, chromeMat, 0.05, 0.87, -0.09, false);
-  pLapScr.rotation.x = -0.18;
-  pianoDeskGrp.add(pLapScr);
+  // Full monitor + keyboard + trackpad/mouse setup matching bedroom desk (clickable -> built-in Browser!)
+  const pMonStand = makeBox(0.14, 0.16, 0.04, matteBlackMat, 0.04, 0.84, -0.18, false);
+  const pMonFrame = makeBox(0.56, 0.34, 0.025, matteBlackMat, 0.04, 1.04, -0.17, false);
+  const pMonScreen = makeBox(0.52, 0.30, 0.01, new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.45 }), 0.04, 1.04, -0.154, false);
+  const pKeyboard = makeBox(0.34, 0.016, 0.12, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }), 0.02, 0.774, 0.08, false);
+  const pTrackpad = makeBox(0.12, 0.012, 0.09, chromeMat, 0.28, 0.772, 0.08, false);
+  const pPcHit = new THREE.Group();
+  pPcHit.add(pMonStand, pMonFrame, pMonScreen, pKeyboard, pTrackpad);
+  pianoDeskGrp.add(pPcHit);
+  register(pPcHit, 'piano_study_pc', '鋼琴房桌機電腦', '點擊開啟內建網頁瀏覽器！');
   otherRoomsGroup.add(pianoDeskGrp);
   // Piano Study Chair (in front of desk, clickable to sit!)
   const pChairGrp = new THREE.Group();
@@ -1430,7 +1472,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
 
   // (a) Interactive Entrance / Living Room Snowman beside TV console (x: 8.1, z: 9.75)
   const snowman = new THREE.Group();
-  snowman.position.set(8.1, 0, 9.75);
+  snowman.position.set(6.85, 0, 9.85);
   const sb1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), snowMat);
   sb1.position.y = 0.3;
   const sb2 = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 14), snowMat);
@@ -2483,7 +2525,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   });
 
   // Helper to load a local project GLB asset, normalize to targetHeight, align bottom to y=0
-  const loadAssetGLB = (url, targetMaxDim, pos, rotY, id, title, desc, parent = roomGroup) => {
+  const loadAssetGLB = (url, targetMaxDim, pos, rotY, id, title, desc, parent = roomGroup, opts = {}) => {
     const holder = new THREE.Group();
     holder.position.copy(pos);
     holder.rotation.y = rotY;
@@ -2502,7 +2544,14 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         sb.getCenter(c);
         model.position.x -= c.x;
         model.position.z -= c.z;
-        model.position.y -= sb.min.y;
+        if (opts.rotX) model.rotation.x = opts.rotX;
+        if (opts.rotZ) model.rotation.z = opts.rotZ;
+        const sb2 = new THREE.Box3().setFromObject(model);
+        const c2 = new THREE.Vector3();
+        sb2.getCenter(c2);
+        model.position.x -= c2.x;
+        model.position.z -= c2.z;
+        model.position.y -= sb2.min.y;
         model.traverse((ch) => {
           if (ch.isMesh) {
             // Skip shadow-map rasterization on high-poly decorative GLBs (317k+ tris) for 60fps
@@ -2511,6 +2560,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
           }
         });
         holder.add(model);
+        if (typeof opts.onLoaded === 'function') opts.onLoaded(model);
       },
       undefined,
       (err) => console.error(`Failed to load ${url}:`, err)
@@ -2579,11 +2629,11 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     '塞滿嘴模式的卡比車車玩偶，舒舒服服停在床上！',
     bedGroup
   );
-  // 4 Props on top of the wooden cabinet facing the front entrance door (y = 0.99)
+  // 4 Props on top of the wooden cabinet (scaled slightly smaller, phone sitting cleanly on top y=1.005, poop upright with eyes facing outward!)
   loadAssetGLB(
     './red_phone.glb',
-    0.22,
-    new THREE.Vector3(8.58, 0.99, 6.56),
+    0.175,
+    new THREE.Vector3(8.60, 1.005, 6.56),
     0.1,
     'entry_red_phone',
     '紅色復古電話',
@@ -2592,8 +2642,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   );
   loadAssetGLB(
     './bucket_hat.glb',
-    0.24,
-    new THREE.Vector3(8.84, 0.99, 6.56),
+    0.19,
+    new THREE.Vector3(8.85, 0.995, 6.56),
     -0.15,
     'entry_bucket_hat',
     '水桶帽（漁夫帽）',
@@ -2602,43 +2652,118 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   );
   loadAssetGLB(
     './poop_plush.glb',
-    0.22,
-    new THREE.Vector3(9.10, 0.99, 6.56),
-    0.05,
+    0.17,
+    new THREE.Vector3(9.09, 0.995, 6.56),
+    0,
     'entry_poop_plush',
     '大便玩偶',
-    '大門木櫃上的可愛大便玩偶！',
-    otherRoomsGroup
+    '大門木櫃上眼睛朝外端正坐著的大便玩偶！',
+    otherRoomsGroup,
+    { rotX: -Math.PI / 2 }
   );
   loadAssetGLB(
     './vintage_clock.glb',
-    0.24,
-    new THREE.Vector3(9.34, 0.99, 6.56),
+    0.185,
+    new THREE.Vector3(9.32, 0.995, 6.56),
     0,
     'entry_vintage_clock',
     '復古座鐘',
     '大門木櫃右側的復古座鐘！',
     otherRoomsGroup
   );
-  // Crystal Chandelier hanging directly above the round dining table & gingerbread house (toggleable warm orange light!)
-  const chandelierLight = new THREE.PointLight(0xff8c2b, 0, 7.5, 1.5);
-  chandelierLight.position.set(1.85, 2.02, 8.45);
-  const chandelierGlowMat = new THREE.MeshStandardMaterial({
-    color: 0xffd29d,
-    emissive: 0xff7b1a,
-    emissiveIntensity: 0,
-    roughness: 0.25,
-    transparent: true,
-    opacity: 0.85
+
+  // Shark Slides (鯊魚拖鞋) modeled right in front of the entryway poop cabinet!
+  const sharkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+  const sharkBellyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+  const buildSharkSlide = (px, pz, rotY) => {
+    const s = new THREE.Group();
+    s.position.set(px, 0, pz);
+    s.rotation.y = rotY;
+    s.add(makeBox(0.11, 0.032, 0.25, sharkMat, 0, 0.016, 0, false));        // Thick EVA sole
+    s.add(makeBox(0.105, 0.055, 0.13, sharkMat, 0, 0.055, 0.03, false));    // Upper shark head strap
+    s.add(makeBox(0.09, 0.018, 0.025, sharkBellyMat, 0, 0.038, 0.095, false)); // White teeth row
+    s.add(makeBox(0.016, 0.016, 0.016, matteBlackMat, -0.052, 0.064, 0.055, false)); // Left eye
+    s.add(makeBox(0.016, 0.016, 0.016, matteBlackMat, 0.052, 0.064, 0.055, false));  // Right eye
+    const fin = makeBox(0.016, 0.048, 0.055, sharkMat, 0, 0.095, 0.01, false);
+    fin.rotation.x = -0.35;
+    s.add(fin);
+    const tail = makeBox(0.08, 0.055, 0.02, sharkMat, 0, 0.045, -0.125, false);
+    tail.rotation.x = 0.28;
+    s.add(tail);
+    return s;
+  };
+  const sharkPair = new THREE.Group();
+  sharkPair.add(buildSharkSlide(8.78, 7.12, 0.18), buildSharkSlide(8.98, 7.15, -0.12));
+  otherRoomsGroup.add(sharkPair);
+  register(sharkPair, 'shark_slides', '鯊魚拖鞋', '擺在大便木櫃前面超可愛的立體鯊魚拖鞋！');
+
+  // Living Room 阿鵝 Cage (spacious wire cage, vertical sliding front gate, left water bowl, right food trough, clickable floor calls 阿鵝!)
+  const cageGroup = new THREE.Group();
+  cageGroup.position.set(5.35, 0, 9.75);
+  const cageWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45, metalness: 0.25 });
+  const cageTrayMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+  const cageFloorMesh = makeBox(1.18, 0.04, 0.84, cageTrayMat, 0, 0.02, 0, false);
+  cageGroup.add(cageFloorMesh);
+  // Corner posts + top frame + back/side wire bars
+  [[-0.57, -0.40], [0.57, -0.40], [-0.57, 0.40], [0.57, 0.40]].forEach(([cx, cz]) => {
+    cageGroup.add(makeBox(0.03, 0.82, 0.03, cageWhiteMat, cx, 0.43, cz, false));
   });
-  const chandelierGlowCore = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), chandelierGlowMat);
-  chandelierGlowCore.position.set(1.85, 2.08, 8.45);
-  otherRoomsGroup.add(chandelierLight, chandelierGlowCore);
+  cageGroup.add(
+    makeBox(1.18, 0.03, 0.03, cageWhiteMat, 0, 0.83, -0.40, false),
+    makeBox(1.18, 0.03, 0.03, cageWhiteMat, 0, 0.83, 0.40, false),
+    makeBox(0.03, 0.03, 0.84, cageWhiteMat, -0.57, 0.83, 0, false),
+    makeBox(0.03, 0.03, 0.84, cageWhiteMat, 0.57, 0.83, 0, false)
+  );
+  for (let i = -5; i <= 5; i++) {
+    cageGroup.add(makeBox(0.012, 0.78, 0.012, cageWhiteMat, i * 0.10, 0.43, 0.40, false)); // Back bars (+Z)
+  }
+  for (let i = -3; i <= 3; i++) {
+    cageGroup.add(
+      makeBox(0.012, 0.78, 0.012, cageWhiteMat, -0.57, 0.43, i * 0.11, false),
+      makeBox(0.012, 0.78, 0.012, cageWhiteMat, 0.57, 0.43, i * 0.11, false)
+    );
+  }
+  // Vertically sliding front gate (facing -Z into living room!)
+  const cageGate = new THREE.Group();
+  cageGate.position.set(0, 0, -0.40);
+  cageGate.add(
+    makeBox(1.12, 0.025, 0.025, cageWhiteMat, 0, 0.05, 0, false),
+    makeBox(1.12, 0.025, 0.025, cageWhiteMat, 0, 0.76, 0, false)
+  );
+  for (let i = -5; i <= 5; i++) {
+    cageGate.add(makeBox(0.012, 0.72, 0.012, cageWhiteMat, i * 0.10, 0.405, 0, false));
+  }
+  cageGroup.add(cageGate);
+  let cageGateOpen = true;
+  let cageGateProgress = 1;
+  // Left Water Bowl (-X) & Right Food Trough (+X)
+  cageGroup.add(
+    makeBox(0.24, 0.09, 0.20, ceramicWhiteMat, -0.36, 0.085, 0.16, false),
+    makeBox(0.20, 0.02, 0.16, new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.12, metalness: 0.2 }), -0.36, 0.125, 0.16, false),
+    makeBox(0.26, 0.09, 0.20, new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 }), 0.36, 0.085, 0.16, false),
+    makeBox(0.22, 0.025, 0.16, new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.85 }), 0.36, 0.125, 0.16, false)
+  );
+  otherRoomsGroup.add(cageGroup);
+  register(cageGate, 'goose_cage_gate', '阿鵝籠子前柵門', '點擊可上下滑動開關籠子前方的柵門！', () => {
+    cageGateOpen = !cageGateOpen;
+  });
+  register(cageFloorMesh, 'goose_cage_floor', '阿鵝的客廳籠子', '點擊籠子底部空白處呼叫阿鵝走過來吃飼料、喝水！');
+
+  // Crystal Chandelier hanging above dining table — illuminates its OWN bulb meshes in warm orange (NO big round ball!)
+  const chandelierLight = new THREE.PointLight(0xff8c2b, 0, 7.5, 1.5);
+  chandelierLight.position.set(1.85, 2.22, 8.45);
+  otherRoomsGroup.add(chandelierLight);
+  const chandelierBulbMats = [];
   let chandelierLightOn = false;
   function toggleChandelierLight() {
     chandelierLightOn = !chandelierLightOn;
     chandelierLight.intensity = chandelierLightOn ? 2.4 : 0;
-    chandelierGlowMat.emissiveIntensity = chandelierLightOn ? 2.2 : 0;
+    chandelierBulbMats.forEach((m) => {
+      if (m.emissive) {
+        m.emissive.setHex(0xff8c2b);
+        m.emissiveIntensity = chandelierLightOn ? 1.85 : 0;
+      }
+    });
     return chandelierLightOn;
   }
   loadAssetGLB(
@@ -2648,8 +2773,27 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     0,
     'dining_chandelier',
     '餐廳水晶吊燈',
-    '點擊可開關暖橘色吊燈光源！',
-    otherRoomsGroup
+    '點擊可開關吊燈原本燈泡的暖橘色光源！',
+    otherRoomsGroup,
+    {
+      onLoaded: (model) => {
+        model.traverse((ch) => {
+          if (ch.isMesh && ch.material) {
+            const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+            mats.forEach((m) => {
+              if (m.emissive && (m.color?.r > 0.55 || m.transparent || /bulb|lamp|light|glass|crystal/i.test(ch.name + m.name))) {
+                chandelierBulbMats.push(m);
+              }
+            });
+          }
+        });
+        if (chandelierBulbMats.length === 0) {
+          model.traverse((ch) => {
+            if (ch.isMesh && ch.material?.emissive) chandelierBulbMats.push(ch.material);
+          });
+        }
+      }
+    }
   );
   roomGroup.add(makeBox(0.16, 0.22, 0.14, new THREE.MeshStandardMaterial({ color: 0x9c6644 }), 0.44, 2.05, -2.08));
   roomGroup.add(makeBox(0.16, 0.24, 0.12, new THREE.MeshStandardMaterial({ color: 0xd9ed92 }), 0.56, 2.06, -2.08));
@@ -3748,6 +3892,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
 
     // Smooth sliding elevator double doors (5F & 1F)
     elev5Progress += ((elev5Open ? 1 : 0) - elev5Progress) * Math.min(1, dt * 6);
+    cageGateProgress += ((cageGateOpen ? 1 : 0) - cageGateProgress) * Math.min(1, dt * 7);
+    cageGate.position.y = cageGateProgress * 0.62;
     elev5DoorL.position.z = 11.73 - elev5Progress * 0.46;
     elev5DoorR.position.z = 12.27 + elev5Progress * 0.46;
     elev1Progress += ((elev1Open ? 1 : 0) - elev1Progress) * Math.min(1, dt * 6);
@@ -4021,6 +4167,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     fanBlades,
     fanBulbMat,
     toggleChandelierLight,
+    isCageGateOpen: () => cageGateOpen,
     interactables,
     stickerTargets,
     register,

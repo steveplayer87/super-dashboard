@@ -19,7 +19,7 @@ preloadGuitarSamples();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.FogExp2(0x0b0e14, 0.036);
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.011);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.02, 65);
 camera.position.set(0.4, 4.7, 5.4);
@@ -231,6 +231,13 @@ const spNextBtn = document.getElementById('sp-next');
 
 let spDragStartX = 0;
 let spDragging = false;
+spotifyPill?.addEventListener('click', (e) => {
+  if (e.target.closest('#sp-toggle') || e.target.closest('#sp-next')) return;
+  spotifyPill.classList.toggle('expanded');
+  if (getIOSSpotifyBridge()) {
+    getIOSSpotifyBridge().postMessage({ action: 'connect' });
+  }
+});
 spotifyHandle.addEventListener('pointerdown', (e) => {
   spDragStartX = e.clientX;
   spDragging = true;
@@ -373,12 +380,14 @@ if (isLocalDevServer) {
 }
 
 async function openWardrobeApp() {
+  releasePointerLockForModal();
   modalWindow.classList.add('portrait');
   if (!isLocalDevServer) {
-    modalTitle.textContent = '衣櫥穿搭管理系統（僅供展示）';
-    modalExt.href = './launcher-demo.html?view=wardrobe';
+    const WARDROBE_GH_URL = 'https://steveplayer87.github.io/wardrobe-master/';
+    modalTitle.textContent = '衣櫥穿搭管理系統 (Wardrobe Master)';
+    modalExt.href = WARDROBE_GH_URL;
     appModal.classList.add('open');
-    modalFrame.src = './launcher-demo.html?view=wardrobe';
+    modalFrame.src = WARDROBE_GH_URL;
     return;
   }
   modalTitle.textContent = '衣櫥穿搭管理系統 (Wardrobe Master) — 啟動中...';
@@ -430,6 +439,7 @@ phoneSwitchBtn?.addEventListener('click', () => {
 });
 
 async function openPhone() {
+  releasePointerLockForModal();
   if (phoneOpen) return;
   phoneOpen = true;
   SFX.click();
@@ -935,7 +945,15 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     if (tryPickUpAtRay(raycaster)) return;
   }
 
-  const hits = raycaster.intersectObjects(room.interactables, true);
+  const isVisibleInScene = (o) => {
+    let cur = o;
+    while (cur) {
+      if (cur.visible === false) return false;
+      cur = cur.parent;
+    }
+    return true;
+  };
+  const hits = raycaster.intersectObjects(room.interactables, true).filter((h) => isVisibleInScene(h.object));
   if (hits.length > 0) {
     let obj = hits[0].object;
     while (obj && !obj.userData.interactId) obj = obj.parent;
@@ -954,6 +972,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       else if (interactId === 'guitar') {
         playRealGuitarNote('E4', 0, 0.45);
         playRealGuitarNote('B4', 0.06, 0.4);
+        releasePointerLockForModal();
         guitarOverlay?.classList.add('open');
         showInfo('水藍 Stratocaster 電吉他', '點擊琴格或按鍵盤 A–\' 彈奏，也可以刷和弦！');
         return;
@@ -1065,7 +1084,28 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           isOn ? '餐桌與薑餅屋被溫暖的橘色燈光照亮了！' : '已關閉水晶吊燈暖橘光源。'
         );
         return;
+      } else if (interactId === 'piano_study_pc') {
+        SFX.tablet();
+        releasePointerLockForModal();
+        openEmbeddedApp('鋼琴房瀏覽器 (Web Browser)', 'https://www.google.com/webhp?igu=1');
+        return;
+      } else if (interactId === 'upright_piano') {
+        SFX.click();
+        releasePointerLockForModal();
+        document.getElementById('piano-overlay')?.classList.add('open');
+        showInfo('88 鍵直立式鋼琴', '點擊黑白琴鍵彈奏，按 ESC 或關閉鈕返回房間！');
+        return;
+      } else if (interactId === 'goose_cage_floor') {
+        SFX.quack();
+        if (room.isCageGateOpen && !room.isCageGateOpen()) {
+          showInfo('籠子柵門關著喔', '請先點擊籠子前方柵門往上打開，阿鵝才能走進來吃飼料喝水！');
+        } else {
+          chars.sendGooseToCage?.();
+          showInfo('呼叫阿鵝過來了！', '阿鵝正走過來籠子裡吃右邊的飼料、喝左邊的水！');
+        }
+        return;
       } else if (interactId === 'desk_setup') {
+        releasePointerLockForModal();
         SFX.tablet();
         camTween = {
           pos: new THREE.Vector3(0.48, 1.15, -0.78),
@@ -1466,7 +1506,9 @@ const btnDockCollapse = document.getElementById('btn-dock-collapse');
 btnDockCollapse?.addEventListener('click', (e) => {
   e.stopPropagation();
   const collapsed = dockWrapEl?.classList.toggle('collapsed');
-  btnDockCollapse.textContent = collapsed ? '展開控制列' : '收合控制列';
+  btnDockCollapse.innerHTML = collapsed
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="18 15 12 9 6 15"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>';
   if (collapsed) document.getElementById('control-popover')?.classList.remove('open');
 });
 
@@ -1518,8 +1560,8 @@ function respawnPlayer2() {
   }
   p2IsDead = false;
   voidOverlay.style.display = 'none';
-  if (room.getCurrentFloor?.() !== '5F') {
-    room.setBuildingFloor?.('5F');
+  if (room.getCurrentFloor?.() !== '10F') {
+    room.setBuildingFloor?.('10F');
   }
   p2Pos.set(0.55, P2_EYE_HEIGHT, 0.45);
   p2VelY = 0;
@@ -1558,18 +1600,18 @@ room.setElevatorRideHandler?.((targetFloor) => {
   if (elevRiding) return;
   elevRiding = true;
   const isGoingDown = targetFloor === '1F';
-  const seq = isGoingDown ? ['5F', '4F', '3F', '2F', '1F'] : ['1F', '2F', '3F', '4F', '5F'];
+  const seq = isGoingDown ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F'] : ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F'];
   const numEl = elevOverlay.querySelector('#elev-floor-num');
   const descEl = elevOverlay.querySelector('#elev-floor-desc');
   elevOverlay.style.display = 'flex';
-  if (descEl) descEl.textContent = isGoingDown ? '正在前往 1F 大廳與建築門面...' : '正在返回 5F 住家樓層...';
+  if (descEl) descEl.textContent = isGoingDown ? '正在前往 1F 大廳與建築門面...' : '正在返回 10F 住家樓層...';
   let idx = 0;
   const tick = () => {
     if (numEl) numEl.textContent = seq[idx];
     SFX.click();
     idx++;
     if (idx < seq.length) {
-      setTimeout(tick, 280);
+      setTimeout(tick, 165);
     } else {
       room.setBuildingFloor?.(targetFloor);
       // Place player smoothly inside the destination elevator cabin facing out (+X)
@@ -1589,8 +1631,8 @@ room.setElevatorRideHandler?.((targetFloor) => {
         elevOverlay.style.display = 'none';
         elevRiding = false;
         showInfo(
-          isGoingDown ? '已抵達 1F 大廳與社區門面' : '已返回 5F 電梯間',
-          isGoingDown ? '可走到大門外查看建築門面，或回電梯按 5F 上樓！' : '走出電梯間即可從深綠大門進家裡。'
+          isGoingDown ? '已抵達 1F 大廳與社區門面' : '已返回 10F 電梯間',
+          isGoingDown ? '可走到大門外查看建築門面，或回電梯按 10F 上樓！' : '走出電梯間即可從深綠大門進家裡。'
         );
       }, 360);
     }
@@ -1777,7 +1819,8 @@ function togglePlayer2Mode(force = null) {
     camTween = null;
     controls.enabled = false;
     // Independent visitor camera — NEVER takes over or hides the clay character!
-    camera.fov = 76;
+    camera.fov = 84;
+    document.body.classList.add("fp-active");
     camera.updateProjectionMatrix();
     camera.position.copy(p2Pos);
     p2Pitch = -0.05;
@@ -1800,6 +1843,7 @@ function togglePlayer2Mode(force = null) {
     fpJumpBtn.style.display = 'none';
     resetJoystick();
     camera.fov = 45;
+    document.body.classList.remove("fp-active");
     camera.updateProjectionMatrix();
     controls.enabled = true;
     camera.rotation.order = 'XYZ';
@@ -2091,3 +2135,143 @@ function animate() {
 }
 
 animate();
+
+
+// ── Release Pointer Lock cleanly when opening any UI modal in First-Person ──
+function releasePointerLockForModal() {
+  if (document.pointerLockElement === renderer.domElement) {
+    document.exitPointerLock?.();
+  }
+  p2Keys.clear();
+  p2Dragging = false;
+}
+
+// ── Universal ESC Handler (closes ANY open modal/overlay cleanly) ───────────
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const pianoOv = document.getElementById('piano-overlay');
+  const switchOv = document.getElementById('switch-overlay');
+  if (pianoOv?.classList.contains('open')) {
+    pianoOv.classList.remove('open');
+    return;
+  }
+  if (guitarOverlay?.classList.contains('open')) {
+    guitarOverlay.classList.remove('open');
+    return;
+  }
+  if (switchOv?.classList.contains('open')) {
+    switchOv.classList.remove('open');
+    return;
+  }
+  if (appModal?.classList.contains('open')) {
+    appModal.classList.remove('open');
+    modalFrame.src = 'about:blank';
+    return;
+  }
+  if (phoneOpen) {
+    closePhone();
+    return;
+  }
+  if (roomTitleMenu?.classList.contains('open')) {
+    roomTitleMenu.classList.remove('open');
+    return;
+  }
+}, true);
+
+// ── GarageBand-Style 6-String Chord & Fretboard UI (Zero Spotify Coupling) ──
+(function initGarageBandGuitar() {
+  const host = document.getElementById('guitar-notes');
+  if (!host) return;
+  const strings = [
+    { name: 'e1', frets: [['E4', 329.63], ['F4', 349.23], ['G4', 392.00], ['A4', 440.00], ['B4', 493.88]] },
+    { name: 'B2', frets: [['B3', 246.94], ['C4', 261.63], ['D4', 293.66], ['E4', 329.63], ['F#4', 369.99]] },
+    { name: 'G3', frets: [['G3', 196.00], ['A3', 220.00], ['B3', 246.94], ['C4', 261.63], ['D4', 293.66]] },
+    { name: 'D4', frets: [['D3', 146.83], ['E3', 164.81], ['F#3', 185.00], ['G3', 196.00], ['A3', 220.00]] },
+    { name: 'A5', frets: [['A2', 110.00], ['B2', 123.47], ['C3', 130.81], ['D3', 146.83], ['E3', 164.81]] },
+    { name: 'E6', frets: [['E2', 82.41], ['F2', 87.31], ['G2', 98.00], ['A2', 110.00], ['B2', 123.47]] }
+  ];
+  let gCtx = null;
+  function pluckFreq(freq) {
+    try {
+      gCtx = gCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = gCtx.currentTime;
+      const osc = gCtx.createOscillator();
+      const gain = gCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      osc.connect(gain);
+      gain.connect(gCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.92);
+    } catch {}
+  }
+  host.innerHTML = strings.map((s) => `
+    <div class="gb-string-row">
+      <div class="gb-str-label">${s.name}</div>
+      ${s.frets.map(([lbl, hz]) => `<button type="button" class="gb-fret" data-hz="${hz}">${lbl}</button>`).join('')}
+    </div>
+  `).join('');
+  host.querySelectorAll('.gb-fret').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      pluckFreq(Number(btn.dataset.hz));
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 160);
+    });
+  });
+})();
+
+// ── Playable Upright Piano Overlay (WebAudio Synth) ─────────────────────────
+(function initPlayablePiano() {
+  const ov = document.getElementById('piano-overlay');
+  const keysWrap = document.getElementById('piano-keys');
+  document.getElementById('piano-close')?.addEventListener('click', () => ov?.classList.remove('open'));
+  if (!keysWrap) return;
+  const whites = [
+    ['C4', 261.63], ['D4', 293.66], ['E4', 329.63], ['F4', 349.23],
+    ['G4', 392.00], ['A4', 440.00], ['B4', 493.88],
+    ['C5', 523.25], ['D5', 587.33], ['E5', 659.25], ['F5', 698.46], ['G5', 783.99]
+  ];
+  const blacks = [
+    { label: 'C#', hz: 277.18, left: 5.4 }, { label: 'D#', hz: 311.13, left: 13.8 },
+    { label: 'F#', hz: 369.99, left: 30.4 }, { label: 'G#', hz: 415.30, left: 38.8 }, { label: 'A#', hz: 466.16, left: 47.1 },
+    { label: 'C#5', hz: 554.37, left: 63.8 }, { label: 'D#5', hz: 622.25, left: 72.1 },
+    { label: 'F#5', hz: 739.99, left: 88.8 }
+  ];
+  let pCtx = null;
+  function playPianoHz(hz) {
+    try {
+      pCtx = pCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = pCtx.currentTime;
+      const osc = pCtx.createOscillator();
+      const osc2 = pCtx.createOscillator();
+      const gain = pCtx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(hz, now);
+      osc2.frequency.setValueAtTime(hz * 2, now);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+      osc.connect(gain);
+      osc2.connect(gain);
+      gain.connect(pCtx.destination);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 1.3);
+      osc2.stop(now + 1.3);
+    } catch {}
+  }
+  keysWrap.innerHTML =
+    whites.map(([l, hz]) => `<button type="button" class="p-white" data-hz="${hz}">${l}</button>`).join('') +
+    `<div class="p-black-row">${blacks.map((b) => `<button type="button" class="p-black" style="left:${b.left}%" data-hz="${b.hz}">${b.label}</button>`).join('')}</div>`;
+  keysWrap.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      playPianoHz(Number(btn.dataset.hz));
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 180);
+    });
+  });
+})();

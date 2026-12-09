@@ -401,6 +401,138 @@
       image-rendering: pixelated;
       shape-rendering: crispEdges;
     }
+
+    /* Same-row Spotify + 4 Camera Buttons without overflow or squeezing */
+    .hud-top {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+      max-width: 100vw;
+      box-sizing: border-box;
+    }
+    .hud-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: calc(100vw - 24px);
+      max-width: calc(100vw - 24px);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      pointer-events: auto;
+    }
+    .hud-controls-row::-webkit-scrollbar { display: none; }
+    .hud-controls-row .spotify-pill {
+      flex: 0 0 auto;
+      max-width: min(230px, 56vw);
+      cursor: pointer;
+    }
+    .hud-controls-row .spotify-pill.expanded {
+      max-width: min(260px, 62vw);
+    }
+    .hud-controls-row .camera-bar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .hud-controls-row .camera-bar .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    /* Bottom dock collapse icon pinned cleanly to bottom edge when collapsed */
+    .dock-collapse-btn {
+      width: 44px;
+      height: 26px;
+      padding: 0;
+      justify-content: center;
+    }
+    .dock-wrap.collapsed {
+      position: fixed;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      z-index: 50;
+    }
+    .dock-wrap.collapsed .dock-collapse-btn {
+      margin-bottom: 0;
+    }
+    /* Keep bottom dock away from WASD / joystick in First-Person mode */
+    body.fp-active .hud-bottom {
+      bottom: 10px;
+      padding-left: 140px;
+      padding-right: 96px;
+    }
+    /* GarageBand-style 6-string Chord & Fretboard UI (fits cleanly in viewport) */
+    .guitar-panel { max-height: 88vh; overflow-y: auto; }
+    .gb-strings {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #1f1712, #2b1d14);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+    .gb-string-row {
+      display: grid;
+      grid-template-columns: 36px repeat(5, 1fr);
+      gap: 5px;
+      align-items: center;
+    }
+    .gb-str-label { font-size: 11px; font-weight: 700; color: #fcd34d; text-align: center; }
+    .gb-fret {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+    .gb-fret:active, .gb-fret.active {
+      background: rgba(56, 189, 248, 0.55);
+      border-color: #7dd3fc;
+    }
+    /* Playable Piano Overlay */
+    .piano-overlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(6, 10, 18, 0.78); backdrop-filter: blur(10px); z-index: 64; padding: 14px;
+    }
+    .piano-overlay.open { display: flex; }
+    .piano-panel {
+      width: min(680px, 96vw); border-radius: 20px; padding: 16px;
+      background: linear-gradient(160deg, #111827, #0b1120);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .piano-keys {
+      position: relative; display: flex; height: 150px; gap: 2px;
+      user-select: none; touch-action: manipulation;
+    }
+    .p-white {
+      flex: 1; background: linear-gradient(180deg, #ffffff, #e2e8f0); color: #0f172a;
+      border: 1px solid #94a3b8; border-radius: 0 0 8px 8px;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .p-white:active, .p-white.active { background: #bae6fd; }
+    .p-black-row {
+      position: absolute; top: 0; left: 0; right: 0; height: 92px;
+      display: flex; pointer-events: none;
+    }
+    .p-black {
+      position: absolute; width: 6.2%; height: 92px; background: linear-gradient(180deg, #1e293b, #020617);
+      color: #cbd5e1; border: 1px solid #475569; border-radius: 0 0 6px 6px;
+      pointer-events: auto; cursor: pointer; font-size: 9px;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px;
+    }
+    .p-black:active, .p-black.active { background: #0284c7; }
+
   </style>
   <script type="importmap">
     {
@@ -516,7 +648,7 @@
 
   <div class="hud-bottom">
     <div id="dock-wrap" class="dock-wrap">
-      <button id="btn-dock-collapse" class="dock-collapse-btn" type="button">收合控制列</button>
+      <button id="btn-dock-collapse" class="dock-collapse-btn" type="button" title="收合／展開控制列"><svg id="dock-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg></button>
       <div id="control-popover" class="control-popover">
         <button id="btn-snow" class="btn active">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><path d="m17 5-5 5-5-5"/><path d="m17 19-5-5-5 5"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
@@ -696,5 +828,16 @@
   </div>
 
   <script type="module" src="./main.js"></script>
+
+  <div id="piano-overlay" class="piano-overlay">
+    <div class="piano-panel">
+      <div class="guitar-head">
+        <div class="guitar-title" style="color:#f8fafc;">88 鍵直立式鋼琴（點擊琴鍵彈奏，按 ESC 關閉）</div>
+        <button id="piano-close" class="btn" type="button">關閉</button>
+      </div>
+      <div id="piano-keys" class="piano-keys"></div>
+    </div>
+  </div>
+
 </body>
 </html>

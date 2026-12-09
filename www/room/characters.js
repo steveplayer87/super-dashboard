@@ -391,6 +391,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
   }
 
   gooseModelHolder.add(buildProceduralGoose());
+  gooseModelHolder.scale.setScalar(0.82);
   gooseRoot.position.set(-0.1, 0.032, 0.15);
   scene.add(gooseRoot);
 
@@ -408,6 +409,16 @@ export function createCharacters(scene, register, onMood = () => {}) {
   let gooseWait = 2.0;
   let gooseExcited = 0;
   let gooseMoodCooldown = 9.5;
+  let gooseCageMode = null; // null | 'walking' | 'eating' | 'drinking'
+  let gooseCageTimer = 0;
+
+  function sendGooseToCage() {
+    gooseCageMode = 'walking';
+    gooseCageTimer = 0;
+    gooseTarget.set(5.35, 0.04, 9.72);
+    gooseExcited = 0.8;
+    onMood({ icon: 'duck', speaker: '阿鵝', text: '呱呱呱...' });
+  }
 
   register(gooseRoot, 'goose', '阿鵝（聖誕特別版）', '呱呱呱！阿鵝正在房間裡散步，點擊可以摸摸牠！', () => {
     gooseExcited = 1.2;
@@ -718,6 +729,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
       const waddlePhase = elapsed * 10.5;
       const stride = Math.sin(waddlePhase);
       // Weight leans toward the planted foot; feet alternate front-back & up-down; wings counter-swing
+      gooseModelHolder.rotation.x = 0;
       gooseModelHolder.rotation.z = -stride * 0.065;
       gooseModelHolder.position.y = Math.abs(stride) * 0.02;
       if (gFootL && gFootR) {
@@ -744,14 +756,41 @@ export function createCharacters(scene, register, onMood = () => {}) {
         gWingL.rotation.set(0, 0, 0);
         gWingR.rotation.set(0, 0, 0);
       }
-      gooseWait -= dt;
-      if (gooseWait <= 0) {
-        gooseWait = 2.0 + Math.random() * 3.0;
-        gooseTarget.set(
-          THREE.MathUtils.lerp(-0.4, 1.0, Math.random()),
-          0,
-          THREE.MathUtils.lerp(-0.9, 1.5, Math.random())
-        );
+      if (gooseCageMode === 'walking') {
+        gooseCageMode = 'eating';
+        gooseCageTimer = 4.2;
+        gooseTarget.set(5.58, 0.04, 9.86); // Move right toward food trough
+      } else if (gooseCageMode === 'eating') {
+        // Face right (+X) food trough and peck cleanly without clipping
+        gooseRoot.rotation.y = Math.PI * 0.5;
+        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 7.5)) * 0.32;
+        gooseCageTimer -= dt;
+        if (gooseCageTimer <= 0) {
+          gooseCageMode = 'drinking';
+          gooseCageTimer = 4.0;
+          gooseTarget.set(5.12, 0.04, 9.86); // Move left toward water bowl
+        }
+      } else if (gooseCageMode === 'drinking') {
+        // Face left (-X) water bowl and sip gently
+        gooseRoot.rotation.y = -Math.PI * 0.5;
+        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 4.5)) * 0.28;
+        gooseCageTimer -= dt;
+        if (gooseCageTimer <= 0) {
+          gooseCageMode = 'eating';
+          gooseCageTimer = 4.2;
+          gooseTarget.set(5.58, 0.04, 9.86);
+        }
+      } else {
+        gooseModelHolder.rotation.x = 0;
+        gooseWait -= dt;
+        if (gooseWait <= 0) {
+          gooseWait = 2.0 + Math.random() * 3.0;
+          gooseTarget.set(
+            THREE.MathUtils.lerp(-0.4, 1.0, Math.random()),
+            0,
+            THREE.MathUtils.lerp(-0.9, 1.5, Math.random())
+          );
+        }
       }
     }
 
@@ -790,6 +829,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
     carryAnchor,
     setHoldingItem,
     gooseRoot,
+    sendGooseToCage,
     setPlayerTarget,
     setPlayerPath,
     cycleOutfit,

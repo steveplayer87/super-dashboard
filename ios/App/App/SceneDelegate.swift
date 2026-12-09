@@ -3528,10 +3528,17 @@ final class SpotifyRemoteManager: NSObject {
     private let redirectURI = URL(string: "superdashboard://spotify-callback")!
     private weak var activeWebView: WKWebView?
     private var isCurrentlyPaused = true
+    private var storedAccessToken: String?
 
     #if canImport(SpotifyiOS)
     private lazy var configuration: SPTConfiguration = {
-        SPTConfiguration(clientID: clientID, redirectURL: redirectURI)
+        let cfg = SPTConfiguration(clientID: clientID, redirectURL: redirectURI)
+        cfg.playURI = ""
+        return cfg
+    }()
+
+    private lazy var sessionManager: SPTSessionManager = {
+        SPTSessionManager(configuration: configuration, delegate: self)
     }()
 
     private lazy var appRemote: SPTAppRemote = {
@@ -3547,9 +3554,16 @@ final class SpotifyRemoteManager: NSObject {
         DispatchQueue.main.async {
             if !self.appRemote.isConnected {
                 if action == "toggle" || action == "next" || action == "connect" {
-                    self.appRemote.authorizeAndPlayURI("")
+                    if let token = self.storedAccessToken, !token.isEmpty {
+                        self.appRemote.connectionParameters.accessToken = token
+                        self.appRemote.connect()
+                        self.pushState(state: "paused", track: "正在重新連線 Spotify...", artist: "Spotify App Remote")
+                        return
+                    }
+                    self.pushState(state: "paused", track: "正在開啟 Spotify 授權...", artist: "請在 Spotify 確認授權")
+                    self.sessionManager.initiateSession(with: .appRemoteControl, options: .default, campaign: nil)
                 } else {
-                    self.pushState(state: "paused", track: "點擊播放以連線 Spotify", artist: "Spotify App Remote")
+                    self.pushState(state: "paused", track: "點擊以授權並連線 Spotify", artist: "Spotify App Remote")
                 }
                 return
             }
@@ -3574,7 +3588,7 @@ final class SpotifyRemoteManager: NSObject {
         DispatchQueue.main.async {
             let spotifyURL = URL(string: "spotify://")!
             let installed = UIApplication.shared.canOpenURL(spotifyURL)
-            if (action == "toggle" || action == "next") && installed {
+            if (action == "toggle" || action == "next" || action == "connect") && installed {
                 UIApplication.shared.open(spotifyURL, options: [:], completionHandler: nil)
             }
             self.pushState(
@@ -3588,10 +3602,19 @@ final class SpotifyRemoteManager: NSObject {
 
     func handleCallbackURL(_ url: URL) {
         #if canImport(SpotifyiOS)
-        let parameters = appRemote.authorizationParameters(from: url)
-        if let token = parameters?[SPTAppRemoteAccessTokenKey] {
-            appRemote.connectionParameters.accessToken = token
-            appRemote.connect()
+        DispatchQueue.main.async {
+            let handledBySession = self.sessionManager.application(UIApplication.shared, open: url, options: [:])
+            let parameters = self.appRemote.authorizationParameters(from: url)
+            if let token = parameters?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
+                self.storedAccessToken = token
+                self.appRemote.connectionParameters.accessToken = token
+                self.appRemote.connect()
+                self.pushState(state: "paused", track: "Spotify 授權成功，連線中...", artist: "Spotify App Remote")
+            } else if let errDesc = parameters?[SPTAppRemoteErrorDescriptionKey], !errDesc.isEmpty {
+                self.pushState(state: "paused", track: "Spotify 授權失敗", artist: errDesc)
+            } else if !handledBySession {
+                self.pushState(state: "paused", track: "Spotify 回呼未含 Token", artist: "請確認 Spotify 開發者設定")
+            }
         }
         #endif
     }
@@ -3621,13 +3644,33 @@ final class SpotifyRemoteManager: NSObject {
 }
 
 #if canImport(SpotifyiOS)
-extension SpotifyRemoteManager: SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
+extension SpotifyRemoteManager: SPTSessionManagerDelegate, SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
+    func sessionManager(manager: SPTSessionManager, didInitiate session: SPTSession) {
+        DispatchQueue.main.async {
+            self.storedAccessToken = session.accessToken
+            self.appRemote.connectionParameters.accessToken = session.accessToken
+            self.appRemote.connect()
+            self.pushState(state: "paused", track: "Spotify 已授權，連線中...", artist: "Spotify App Remote")
+        }
+    }
+
+    func sessionManager(manager: SPTSessionManager, didFailWith error: Error) {
+        DispatchQueue.main.async {
+            self.appRemote.authorizeAndPlayURI("") { [weak self] launched in
+                if !launched {
+                    self?.pushState(state: "paused", track: "Spotify 授權失敗", artist: error.localizedDescription)
+                }
+            }
+        }
+    }
+
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         appRemote.playerAPI?.delegate = self
         appRemote.playerAPI?.subscribe(toPlayerState: nil)
     }
 
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
+        storedAccessToken = nil
         pushState(state: "paused", track: "Spotify 連線失敗", artist: error?.localizedDescription ?? "請重試")
     }
 
