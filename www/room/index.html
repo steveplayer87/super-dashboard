@@ -178,24 +178,32 @@
     .info-desc { font-size: 12px; color: var(--muted); }
 
     .hud-bottom {
-      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; right: 14px;
-      display: flex; justify-content: center; pointer-events: none; z-index: 10;
+      position: fixed; bottom: max(4px, env(safe-area-inset-bottom)); left: 8px; right: 8px;
+      display: flex; justify-content: center; pointer-events: none; z-index: 900;
     }
-    .dock-wrap { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .dock-wrap { pointer-events: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(520px, calc(100vw - 16px)); }
     .control-popover {
-      display: none; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px;
-      border-radius: 16px; background: rgba(16, 20, 29, 0.92); border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(20px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      max-width: min(500px, calc(100vw - 28px));
+      display: none; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px;
+      border-radius: 16px; background: rgba(16, 20, 29, 0.95); border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      width: 100%; max-width: min(520px, calc(100vw - 16px));
+      max-height: min(52vh, 360px); overflow-y: auto;
     }
     .control-popover.open { display: flex; }
     .dock {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px;
-      border-radius: 18px; background: var(--panel); border: 1px solid var(--panel-border);
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px;
+      width: 100%;
+      border-radius: 16px; background: var(--panel); border: 1px solid var(--panel-border);
       backdrop-filter: blur(16px);
     }
-    .dock .btn { background: rgba(255, 255, 255, 0.04); }
+    .dock .btn {
+      background: rgba(255, 255, 255, 0.04);
+      height: 36px; padding: 0 6px; font-size: 11.5px; justify-content: center; gap: 5px;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .dock .btn.active { background: var(--accent-soft); }
+    .fp-touch-ctrl { transition: opacity 0.18s ease, transform 0.18s ease; }
+    body.control-open .fp-touch-ctrl { opacity: 0 !important; pointer-events: none !important; transform: scale(0.92); }
     input[type="file"] { display: none; }
 
     /* Embedded Modal */
@@ -347,6 +355,218 @@
       .camera-bar { justify-content: flex-start; }
       .btn { height: 36px; padding: 0 10px; font-size: 12px; }
     }
+    /* Keep ViewCube cleanly anchored on the top-right corner on desktop (never shifted left!) */
+    #viewcube-wrap {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 14px;
+      z-index: 22;
+    }
+    @media (pointer: coarse), (max-width: 900px) {
+      #viewcube-wrap { display: none !important; }
+    }
+    /* Keep mobile bottom dock strictly HORIZONTAL; never stack vertically */
+    .dock {
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      max-width: calc(100vw - 20px);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dock::-webkit-scrollbar { display: none; }
+    /* Hide bottom dock & info card during sticker or GLB placement preview so nothing blocks preview */
+    body.sticker-placing .hud-bottom,
+    body.glb-placing .hud-bottom,
+    body.sticker-placing .info-card,
+    body.glb-placing .info-card {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    .title-pill { cursor: pointer; user-select: none; position: relative; }
+    .title-menu {
+      display: none;
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .title-menu.open { display: flex; }
+    .dock-collapse-btn {
+      align-self: center;
+      margin-bottom: 6px;
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .dock-wrap.collapsed .dock,
+    .dock-wrap.collapsed .control-popover {
+      display: none !important;
+    }
+    .mood-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .pixel-emoji {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      image-rendering: pixelated;
+      shape-rendering: crispEdges;
+    }
+
+    /* Same-row Spotify + 4 Camera Buttons without overflow or squeezing */
+    .hud-top {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+      max-width: 100vw;
+      box-sizing: border-box;
+    }
+    .hud-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: calc(100vw - 24px);
+      max-width: calc(100vw - 24px);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      pointer-events: auto;
+    }
+    .hud-controls-row::-webkit-scrollbar { display: none; }
+    .hud-controls-row .spotify-pill {
+      flex: 0 0 auto;
+      max-width: min(230px, 56vw);
+      cursor: pointer;
+    }
+    .hud-controls-row .spotify-pill.expanded {
+      max-width: min(260px, 62vw);
+    }
+    .hud-controls-row .camera-bar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .hud-controls-row .camera-bar .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    /* Bottom dock collapse icon pinned cleanly to bottom edge when collapsed */
+    .dock-collapse-btn {
+      width: 44px;
+      height: 26px;
+      padding: 0;
+      justify-content: center;
+    }
+    .dock-wrap.collapsed {
+      position: fixed;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      z-index: 50;
+    }
+    .dock-wrap.collapsed .dock-collapse-btn {
+      margin-bottom: 0;
+    }
+    /* Keep bottom dock horizontal & clean in First-Person mode (joystick/jump moved above dock!) */
+    body.fp-active .hud-bottom {
+      bottom: 8px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    /* GarageBand-style 6-string Chord & Fretboard UI (fits cleanly in viewport) */
+    .guitar-panel { max-height: 88vh; overflow-y: auto; }
+    .gb-strings {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #1f1712, #2b1d14);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+    .gb-string-row {
+      display: grid;
+      grid-template-columns: 36px repeat(5, 1fr);
+      gap: 5px;
+      align-items: center;
+    }
+    .gb-str-label { font-size: 11px; font-weight: 700; color: #fcd34d; text-align: center; }
+    .gb-fret {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+    .gb-fret:active, .gb-fret.active {
+      background: rgba(56, 189, 248, 0.55);
+      border-color: #7dd3fc;
+    }
+    /* Playable Piano Overlay */
+    .piano-overlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(6, 10, 18, 0.78); backdrop-filter: blur(10px); z-index: 64; padding: 14px;
+    }
+    .piano-overlay.open { display: flex; }
+    .piano-panel {
+      width: min(680px, 96vw); border-radius: 20px; padding: 16px;
+      background: linear-gradient(160deg, #111827, #0b1120);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .piano-keys {
+      position: relative; display: flex; height: 150px; gap: 2px;
+      user-select: none; touch-action: manipulation;
+    }
+    .p-white {
+      flex: 1; background: linear-gradient(180deg, #ffffff, #e2e8f0); color: #0f172a;
+      border: 1px solid #94a3b8; border-radius: 0 0 8px 8px;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .p-white:active, .p-white.active { background: #bae6fd; }
+    .p-black-row {
+      position: absolute; top: 0; left: 0; right: 0; height: 92px;
+      display: flex; pointer-events: none;
+    }
+    .p-black {
+      position: absolute; width: 6.2%; height: 92px; background: linear-gradient(180deg, #1e293b, #020617);
+      color: #cbd5e1; border: 1px solid #475569; border-radius: 0 0 6px 6px;
+      pointer-events: auto; cursor: pointer; font-size: 9px;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px;
+    }
+    .p-black:active, .p-black.active { background: #0284c7; }
+
   </style>
   <script type="importmap">
     {
@@ -367,7 +587,7 @@
 
   <div class="hud-top">
     <div class="hud-left">
-      <div class="title-pill">
+      <div id="room-title-pill" class="title-pill" title="點擊展開房間快捷選單">
         <div class="title-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -375,12 +595,17 @@
           </svg>
         </div>
         <div class="title-main">我的房間箱庭 · 聖誕版</div>
-        <div id="weather-badge" class="weather-badge" title="桃園中壢即時天氣載入中..." style="display:flex;align-items:center;gap:5px;margin-left:10px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.16);font-size:12px;color:#e2e8f0;white-space:nowrap;">
+        <div id="weather-badge" class="weather-badge" title="中壢即時天氣載入中..." style="display:flex;align-items:center;gap:5px;margin-left:10px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.16);font-size:12px;color:#e2e8f0;white-space:nowrap;">
           <span id="weather-icon" style="display:inline-flex;align-items:center;">
             <svg viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" width="15" height="15"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
           </span>
           <span id="weather-temp">--°C</span>
         </div>
+      </div>
+      <div id="room-title-menu" class="title-menu">
+        <button id="btn-open-super-quick" class="btn" type="button" style="display:none;width:100%;justify-content:center;">
+          <span>快捷項目 / 捷徑啟動</span>
+        </button>
       </div>
 
       <div id="spotify-pill" class="spotify-pill">
@@ -456,7 +681,8 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="dock-wrap">
+    <div id="dock-wrap" class="dock-wrap">
+      <button id="btn-dock-collapse" class="dock-collapse-btn" type="button" title="收合／展開控制列"><svg id="dock-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg></button>
       <div id="control-popover" class="control-popover">
         <button id="btn-snow" class="btn active">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><path d="m17 5-5 5-5-5"/><path d="m17 19-5-5-5 5"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
@@ -485,6 +711,10 @@
         <button id="btn-sit" class="btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v11h12"/><path d="M6 15v5"/><path d="M18 15v5"/></svg>
           <span>坐椅子</span>
+        </button>
+        <button id="btn-goose-follow" class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a4 4 0 0 1 4 4c0 1.5-.8 2.8-2 3.5V13h3a4 4 0 0 1 0 8H8a4 4 0 0 1-3.5-6l1.5-2.5V7a4 4 0 0 1 6-4Z"/></svg>
+          <span>呼叫阿鵝跟隨</span>
         </button>
         <button id="btn-sticker" class="btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></svg>
@@ -558,6 +788,14 @@
           <a id="modal-ext" class="btn" href="http://localhost:7788" target="_blank" rel="noopener">新分頁開啟</a>
           <button id="modal-close" class="btn">關閉</button>
         </div>
+      </div>
+      <div id="modal-browser-bar" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#0f172a;border-bottom:1px solid rgba(255,255,255,0.1);">
+        <button id="modal-back" class="btn" type="button" title="上一頁" style="height:30px;padding:0 9px;font-size:12px;">◀</button>
+        <button id="modal-forward" class="btn" type="button" title="下一頁" style="height:30px;padding:0 9px;font-size:12px;">▶</button>
+        <button id="modal-reload" class="btn" type="button" title="重新載入" style="height:30px;padding:0 9px;font-size:12px;">↻</button>
+        <button id="modal-home" class="btn" type="button" title="回到首頁" style="height:30px;padding:0 9px;font-size:12px;">⌂</button>
+        <input id="modal-url-input" type="text" value="" placeholder="輸入網址或關鍵字..." style="flex:1;height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#f8fafc;font-size:12px;outline:none;" />
+        <button id="modal-go" class="btn active" type="button" style="height:30px;padding:0 12px;font-size:12px;">前往</button>
       </div>
       <div class="modal-body"><iframe id="modal-frame" class="modal-frame" src="about:blank"></iframe></div>
     </div>
@@ -635,6 +873,17 @@
     </div>
   </div>
 
-  <script type="module" src="./main.js"></script>
+  <script type="module" src="./main.js?v=53"></script>
+
+  <div id="piano-overlay" class="piano-overlay">
+    <div class="piano-panel">
+      <div class="guitar-head">
+        <div class="guitar-title" style="color:#f8fafc;">88 鍵直立式鋼琴（點擊琴鍵彈奏，按 ESC 關閉）</div>
+        <button id="piano-close" class="btn" type="button">關閉</button>
+      </div>
+      <div id="piano-keys" class="piano-keys"></div>
+    </div>
+  </div>
+
 </body>
 </html>

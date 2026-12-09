@@ -218,8 +218,9 @@ export function createChristmasAndSnow(scene, register) {
   }
 
   const outdoorSnow = makeSnowSystem(220, { xMin: -4.2, xMax: -2.05, yMin: 0.2, yMax: 3.4, zMin: -2.5, zMax: 2.5 });
-  // Apartment-wide snow covers every indoor room, not just the original bedroom.
+  // Apartment-wide snow covers every indoor room + 1F lobby & exterior!
   const indoorSnow = makeSnowSystem(760, { xMin: -2.0, xMax: 11.0, yMin: 0.05, yMax: 2.65, zMin: -2.25, zMax: 12.7 });
+  const lobbySnow = makeSnowSystem(420, { xMin: 1.5, xMax: 13.5, yMin: 0.05, yMax: 4.2, zMin: 9.8, zMax: 27.5 });
 
   function makeRainSystem(count, bounds) {
     const positions = new Float32Array(count * 6);
@@ -240,6 +241,7 @@ export function createChristmasAndSnow(scene, register) {
     return { lines, geo, speeds, bounds, count };
   }
   const indoorRain = makeRainSystem(520, { xMin: -2.0, xMax: 11.0, yMin: 0.05, yMax: 2.65, zMin: -2.25, zMax: 12.7 });
+  const lobbyRain = makeRainSystem(340, { xMin: 1.5, xMax: 13.5, yMin: 0.05, yMax: 4.2, zMin: 9.8, zMax: 27.5 });
 
   function updateRainSystem(sys, dt) {
     if (!sys.lines.visible) return;
@@ -282,11 +284,15 @@ export function createChristmasAndSnow(scene, register) {
     },
     setIndoorSnow(enabled) {
       indoorSnow.points.visible = enabled;
+      lobbySnow.points.visible = enabled;
       indoorRain.lines.visible = false;
+      lobbyRain.lines.visible = false;
     },
     setIndoorRain(enabled) {
       indoorRain.lines.visible = enabled;
+      lobbyRain.lines.visible = enabled;
       indoorSnow.points.visible = false;
+      lobbySnow.points.visible = false;
     },
     update(dt, elapsed) {
       star.rotation.y = elapsed * 0.8;
@@ -339,7 +345,9 @@ export function createChristmasAndSnow(scene, register) {
       });
       updateSnowSystem(outdoorSnow, dt, elapsed);
       updateSnowSystem(indoorSnow, dt, elapsed);
+      updateSnowSystem(lobbySnow, dt, elapsed);
       updateRainSystem(indoorRain, dt);
+      updateRainSystem(lobbyRain, dt);
     }
   };
 }
