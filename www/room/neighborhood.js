@@ -1111,27 +1111,28 @@ function createLobbyTileTexture() {
       const st = polyStats(rawPts);
       if (st.cx < bounds.xMin - 30 || st.cx > bounds.xMax + 30 || st.cz < bounds.zMin - 30 || st.cz > bounds.zMax + 30) continue;
 
-      // Identify Our Tower spatially (cx: 4.5, cz: 12.8, x: [-2.12, 11.12], z: [-2.35, 27.98])
+      // Identify Our Tower spatially (cx: 4.5, cz: 12.8)
+      // Align tower FLUSH with our 10F main exterior walls: x: [-1.91, 9.73] (so our front balcony x: 9.73..11.12 genuinely cantilevers OUTSIDE the building cube!)
       const isOurTower = (st.cx > 0 && st.cx < 9 && st.cz > 5 && st.cz < 20);
       if (isOurTower) {
         const baseGround = FLOOR_1F_Y - 0.16;
-        // Exact real south half (embedded directly beneath our 10F home, stops cleanly below 10F floor at y = -0.35 -> 9 full floors = 27.6m!)
+        // Exact south half (1F-9F beneath our 10F apartment + elevator lobby, flush with main walls x: -1.91..9.73, stops cleanly below 10F floor!)
         const southShape = new THREE.Shape();
-        southShape.moveTo(-2.12, 2.35);
-        southShape.lineTo(11.12, 2.28);
-        southShape.lineTo(11.12, -14.42);
-        southShape.lineTo(-2.12, -14.42);
+        southShape.moveTo(-1.91, 2.35);
+        southShape.lineTo(9.73, 2.35);
+        southShape.lineTo(9.73, -14.42);
+        southShape.lineTo(-1.91, -14.42);
         southShape.closePath();
-        addMinquanTower(southShape, { cx: 4.5, cz: 6.0 }, baseGround, 27.60);
+        addMinquanTower(southShape, { cx: 3.9, cz: 6.0 }, baseGround, 27.60);
 
-        // Exact real north half (neighbor's unit, z: 14.45..27.98): rises full 15F + 15F-16F windowless crown + water tower!
+        // Exact north half (neighbor's unit, z: 14.45..27.98, same flush width x: -1.91..9.73): rises full 15F + 15F-16F windowless crown + water tower!
         const northShape = new THREE.Shape();
-        northShape.moveTo(-2.12, -14.45);
-        northShape.lineTo(11.12, -14.45);
-        northShape.lineTo(11.12, -27.98);
-        northShape.lineTo(-2.12, -27.91);
+        northShape.moveTo(-1.91, -14.45);
+        northShape.lineTo(9.73, -14.45);
+        northShape.lineTo(9.73, -27.98);
+        northShape.lineTo(-1.91, -27.91);
         northShape.closePath();
-        addMinquanTower(northShape, { cx: 4.5, cz: 21.2 }, baseGround, null);
+        addMinquanTower(northShape, { cx: 3.9, cz: 21.2 }, baseGround, null);
         continue;
       }
 

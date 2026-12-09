@@ -10,7 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=68';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=68';
+import { createZhongliNeighborhood } from './neighborhood.js?v=69';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -1504,6 +1504,28 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         document.getElementById('living-art-input')?.click();
         showInfo(title, '請選擇一張照片來替換這幅客廳掛畫！');
         return;
+      } else if (interactId && interactId.startsWith('santa_gift_')) {
+        // Click a placed Santa gift box to open it (revealing its unique 3D mini toy + Christmas blessing!)
+        const root = obj;
+        if (!root || (heldItem && heldItem.obj === root)) return;
+        const gData = root.userData.giftData;
+        if (!gData) return;
+        if (!gData.opened) {
+          gData.opened = true;
+          if (gData.lidGroup) gData.lidGroup.rotation.x = -Math.PI * 0.68;
+          if (gData.toyGroup) {
+            gData.toyGroup.visible = true;
+            gData.toyGroup.position.y = 0.165;
+          }
+          root.userData.title = `聖誕禮物：${gData.toyName}`;
+          root.userData.desc = `祝福：「${gData.blessing}」`;
+          SFX.pickup();
+          showInfo(`打開聖誕禮物：${gData.toyName}`, `聖誕老公公的祝福：「${gData.blessing}」`);
+        } else {
+          SFX.click();
+          showInfo(`聖誕禮物：${gData.toyName}`, `聖誕老公公的祝福：「${gData.blessing}」`);
+        }
+        return;
       } else if (interactId === 'santa_sleigh') {
         const nowMs = performance.now();
         if (!window._santaClicks || nowMs - (window._santaLastClickMs || 0) > 4500) {
@@ -1522,29 +1544,179 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           showInfo('手上已經拿著物品囉', '請先找地方放下手上的物品，或按「背包 (B)」收進背包再領取聖誕禮物！');
           return;
         }
-        // Build a cute 3D wrapped Christmas Gift Box right into the character's hand!
-        const giftColors = [0xdc2626, 0x059669, 0x2563eb, 0xd97706];
+
+        // Shuffled bags so every Santa gift has a DIFFERENT 3D mini toy & DIFFERENT blessing!
+        const TOY_TYPES = [
+          { key: 'teddy', name: '迷你小泰迪熊' },
+          { key: 'snowman', name: '迷你聖誕雪人' },
+          { key: 'duck', name: '黃金柯爾鴨公仔' },
+          { key: 'train', name: '發條紅皮小火車' },
+          { key: 'snowglobe', name: '水晶雪花球' },
+          { key: 'star', name: '發光許願金星' },
+          { key: 'robot', name: '發條小機器人' },
+          { key: 'tree', name: '迷你桌上聖誕樹' }
+        ];
+        const BLESSINGS = [
+          '願你在新的一年裡，每天都有暖暖的陽光和滿滿的好心情！',
+          '祝你和阿鵝平安健康，天天開心、煩惱通通飛走！',
+          '願你的每一個小夢想，都在今年冬天悄悄發芽實現！',
+          '聖誕快樂！希望今晚的星星替你照亮所有前方的路！',
+          '祝你每天都能吃到最愛的美食，睡個最香甜的好覺！',
+          '願這份小小驚喜，為你的家帶來一整年的幸運與笑聲！',
+          '不管外頭多冷，願你的房間永遠充滿溫暖與好運！',
+          '祝你靈感源源不絕，所有想做的計畫都順利完成！',
+          '願你被溫柔以待，身邊永遠有懂你、挺你的好朋友！',
+          '聖誕快樂！明天起好事會一件接一件悄悄敲門喔！',
+          '祝你平安順心，連出門散步都能遇到最棒的天氣！',
+          '願這個冬天留下的，都是最閃亮、最值得回味的記憶！'
+        ];
+        if (!window._toyBag || window._toyBag.length === 0) {
+          window._toyBag = TOY_TYPES.slice().sort(() => Math.random() - 0.5);
+        }
+        if (!window._blessingBag || window._blessingBag.length === 0) {
+          window._blessingBag = BLESSINGS.slice().sort(() => Math.random() - 0.5);
+        }
+        const chosenToy = window._toyBag.pop();
+        const chosenBlessing = window._blessingBag.pop();
+
+        // Build the unique 3D mini toy mesh hidden inside the box
+        const toyGroup = new THREE.Group();
+        const mkM = (c, opts = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.48, ...opts });
+        if (chosenToy.key === 'teddy') {
+          const fur = mkM(0xa16207, { roughness: 0.85 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), fur);
+          body.position.y = 0.055;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), fur);
+          head.position.y = 0.125;
+          const earL = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), fur);
+          earL.position.set(-0.032, 0.158, 0);
+          const earR = earL.clone(); earR.position.x = 0.032;
+          const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.01, 6, 12), mkM(0xdc2626));
+          scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.092;
+          toyGroup.add(body, head, earL, earR, scarf);
+        } else if (chosenToy.key === 'snowman') {
+          const snow = mkM(0xf8fafc, { roughness: 0.8 });
+          const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 10), snow);
+          b1.position.y = 0.05;
+          const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), snow);
+          b2.position.y = 0.125;
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.032, 8), mkM(0xf97316));
+          nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.125, 0.042);
+          const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.036, 10), mkM(0xdc2626));
+          hat.position.y = 0.172;
+          toyGroup.add(b1, b2, nose, hat);
+        } else if (chosenToy.key === 'duck') {
+          const gold = mkM(0xfacc15, { roughness: 0.35, metalness: 0.25 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), gold);
+          body.scale.set(1, 0.82, 1.25); body.position.y = 0.048;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), gold);
+          head.position.set(0, 0.105, 0.036);
+          const bill = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.012, 0.028), mkM(0xf97316));
+          bill.position.set(0, 0.098, 0.072);
+          const hat = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.048, 8), mkM(0xdc2626));
+          hat.position.set(0, 0.155, 0.032);
+          toyGroup.add(body, head, bill, hat);
+        } else if (chosenToy.key === 'train') {
+          const loco = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.065, 0.14), mkM(0xdc2626));
+          loco.position.y = 0.055;
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.055, 0.06), mkM(0x1d4ed8));
+          cab.position.set(0, 0.10, -0.035);
+          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.045, 8), mkM(0x1e293b));
+          stack.position.set(0, 0.105, 0.042);
+          const wheelMat = mkM(0xfacc15, { metalness: 0.5 });
+          for (const wx of [-0.042, 0.042]) for (const wz of [-0.042, 0.042]) {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 8), wheelMat);
+            w.rotation.z = Math.PI / 2; w.position.set(wx, 0.022, wz);
+            toyGroup.add(w);
+          }
+          toyGroup.add(loco, cab, stack);
+        } else if (chosenToy.key === 'snowglobe') {
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.038, 12), mkM(0x78350f));
+          base.position.y = 0.02;
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.062, 14, 14),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.45 })
+          );
+          dome.position.y = 0.092;
+          const miniTree = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.065, 8), mkM(0x16a34a));
+          miniTree.position.y = 0.075;
+          toyGroup.add(base, miniTree, dome);
+        } else if (chosenToy.key === 'star') {
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.03, 10), mkM(0x334155));
+          ped.position.y = 0.015;
+          const star = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.062, 0),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.5 })
+          );
+          star.position.y = 0.10;
+          toyGroup.add(ped, star);
+        } else if (chosenToy.key === 'robot') {
+          const metal = mkM(0x38bdf8, { metalness: 0.55, roughness: 0.35 });
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.078, 0.058), metal);
+          torso.position.y = 0.065;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.052, 0.052), metal);
+          head.position.y = 0.135;
+          const eyeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.0 });
+          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), eyeMat);
+          eL.position.set(-0.016, 0.138, 0.028);
+          const eR = eL.clone(); eR.position.x = 0.016;
+          const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), mkM(0xef4444));
+          ant.position.y = 0.175;
+          toyGroup.add(torso, head, eL, eR, ant);
+        } else {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.035, 8), mkM(0x78350f));
+          trunk.position.y = 0.018;
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.075, 10), mkM(0x15803d));
+          c1.position.y = 0.065;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.068, 10), mkM(0x16a34a));
+          c2.position.y = 0.112;
+          const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.8 }));
+          topper.position.y = 0.16;
+          toyGroup.add(trunk, c1, c2, topper);
+        }
+        toyGroup.visible = false;
+        toyGroup.position.set(0, 0.08, 0);
+
+        // Build a cute 3D wrapped Christmas Gift Box with hinged lid!
+        const giftColors = [0xdc2626, 0x059669, 0x2563eb, 0xd97706, 0x9333ea];
         const boxCol = giftColors[Math.floor(Math.random() * giftColors.length)];
         const giftObj = new THREE.Group();
-        const gBox = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, 0.20, 0.24),
-          new THREE.MeshStandardMaterial({ color: boxCol, roughness: 0.45 })
-        );
-        gBox.position.y = 0.10;
+        const boxMat = new THREE.MeshStandardMaterial({ color: boxCol, roughness: 0.45 });
         const ribMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.4 });
-        const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.208, 0.045), ribMat);
-        r1.position.y = 0.10;
-        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.208, 0.25), ribMat);
-        r2.position.y = 0.10;
+        const gBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.165, 0.24), boxMat);
+        gBox.position.y = 0.0825;
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.248, 0.168, 0.044), ribMat);
+        r1.position.y = 0.0825;
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.168, 0.248), ribMat);
+        r2.position.y = 0.0825;
+
+        // Hinged lid group pivoted at back edge (y = 0.165, z = -0.125)
+        const lidGroup = new THREE.Group();
+        lidGroup.position.set(0, 0.165, -0.125);
+        const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.258, 0.045, 0.258), boxMat);
+        lidMesh.position.set(0, 0.022, 0.125);
+        const lr1 = new THREE.Mesh(new THREE.BoxGeometry(0.264, 0.049, 0.045), ribMat);
+        lr1.position.set(0, 0.022, 0.125);
+        const lr2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.049, 0.264), ribMat);
+        lr2.position.set(0, 0.022, 0.125);
         const bow = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 14), ribMat);
-        bow.position.set(0, 0.215, 0);
+        bow.position.set(0, 0.058, 0.125);
         bow.rotation.x = Math.PI / 2;
-        giftObj.add(gBox, r1, r2, bow);
+        lidGroup.add(lidMesh, lr1, lr2, bow);
+
+        giftObj.add(gBox, r1, r2, lidGroup, toyGroup);
         const giftId = `santa_gift_${Date.now()}`;
         giftObj.userData.interactId = giftId;
-        giftObj.userData.title = '聖誕老公公的禮物盒';
-        giftObj.userData.desc = '從天空聖誕老公公雪橇領到的驚喜禮物盒！';
+        giftObj.userData.title = '聖誕老公公的禮物盒（點擊開啟）';
+        giftObj.userData.desc = '擺好後點擊禮物盒即可打開，看看裡面的小玩具和聖誕祝福！';
         giftObj.userData.airLift = 0.008;
+        giftObj.userData.giftData = {
+          opened: false,
+          lidGroup,
+          toyGroup,
+          toyName: chosenToy.name,
+          blessing: chosenBlessing
+        };
         room.interactables.push(giftObj);
         scene.add(giftObj);
         const useFp = isPlayer2Mode;
@@ -1564,7 +1736,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           if (dropItemLabel) dropItemLabel.textContent = '放下：聖誕老公公的禮物盒';
         }
         SFX.pickup();
-        showInfo('領到聖誕老公公的禮物了！', '禮物盒已拿在手上，點擊房間或中庭任何地方即可找位置擺放，也能收進「背包 (B)」！');
+        showInfo('領到聖誕老公公的禮物了！', '找地方點擊放下後，再點禮物盒就能打開看裡面的隨機小玩具和祝福的話！');
         return;
       } else if (interactId === 'desk_tissue_box') {
         SFX.click();
