@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=55';
+import { buildRoom, COMPASS } from './room.js?v=56';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=52';
 import { createChristmasAndSnow } from './christmas.js?v=52';
@@ -313,20 +313,28 @@ const spNextBtn = document.getElementById('sp-next');
 
 let spDragStartX = 0;
 let spDragging = false;
+let spSkipNextClick = false;
 spotifyPill?.addEventListener('click', (e) => {
   if (e.target.closest('#sp-toggle') || e.target.closest('#sp-next')) return;
+  if (spSkipNextClick) {
+    spSkipNextClick = false;
+    return;
+  }
   spotifyPill.classList.toggle('expanded');
   if (getIOSSpotifyBridge()) {
     getIOSSpotifyBridge().postMessage({ action: 'connect' });
   }
 });
 spotifyHandle.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
   spDragStartX = e.clientX;
   spDragging = true;
 });
 window.addEventListener('pointerup', (e) => {
   if (!spDragging) return;
   spDragging = false;
+  spSkipNextClick = true;
+  setTimeout(() => { spSkipNextClick = false; }, 120);
   const dx = e.clientX - spDragStartX;
   if (dx > 16) spotifyPill.classList.add('expanded');
   else if (dx < -16) spotifyPill.classList.remove('expanded');
@@ -431,8 +439,8 @@ async function nextSpotifyTrack() {
   } catch {}
 }
 
-spToggleBtn.addEventListener('click', toggleSpotifyPlayback);
-spNextBtn.addEventListener('click', nextSpotifyTrack);
+spToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSpotifyPlayback(); });
+spNextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextSpotifyTrack(); });
 
 async function syncProjectMonitor() {
   if (!isLocalDevServer) {
@@ -525,21 +533,30 @@ async function openPhone() {
   if (phoneOpen) return;
   phoneOpen = true;
   SFX.click();
-  prePhoneCam = { pos: camera.position.clone(), target: controls.target.clone() };
-  chars.setPhoneOut(true);
-  const pPos = chars.getPhoneWorldPos();
-  camTween = {
-    pos: pPos.clone().add(new THREE.Vector3(0.45, 0.35, 0.78)),
-    target: pPos.clone()
-  };
   document.getElementById('btn-phone').classList.add('active');
-  // Wait ~950ms so the slow pocket pull-out animation finishes smoothly before phone screen opens!
-  setTimeout(() => {
-    if (phoneOpen) {
-      loadPhoneAppUrl();
-      phoneOverlay.classList.add('open');
-    }
-  }, 950);
+  if (isPlayer2Mode) {
+    // In First-Person mode: keep FP view intact and rise phone smoothly from pocket into frame!
+    setTimeout(() => {
+      if (phoneOpen) {
+        loadPhoneAppUrl();
+        phoneOverlay.classList.add('open');
+      }
+    }, 140);
+  } else {
+    prePhoneCam = { pos: camera.position.clone(), target: controls.target.clone() };
+    chars.setPhoneOut(true);
+    const pPos = chars.getPhoneWorldPos();
+    camTween = {
+      pos: pPos.clone().add(new THREE.Vector3(0.45, 0.35, 0.78)),
+      target: pPos.clone()
+    };
+    setTimeout(() => {
+      if (phoneOpen) {
+        loadPhoneAppUrl();
+        phoneOverlay.classList.add('open');
+      }
+    }, 680);
+  }
 }
 
 function closePhone() {
@@ -651,9 +668,11 @@ function positionObjAtWorld(obj, targetPos, yaw) {
   const box = new THREE.Box3().setFromObject(obj);
   const center = new THREE.Vector3();
   box.getCenter(center);
+  // Small air-cushion clearance (1.6cm for red phone, 0.4cm default) guarantees zero bottom clipping on any surface!
+  const airLift = obj.userData?.airLift || (obj.userData?.interactId === 'entry_red_phone' ? 0.016 : 0.004);
   const deltaWorld = new THREE.Vector3(
     targetPos.x - center.x,
-    targetPos.y - box.min.y,
+    targetPos.y + airLift - box.min.y,
     targetPos.z - center.z
   );
   if (obj.parent) {
@@ -755,6 +774,9 @@ function confirmPlacementPreview() {
   origParent.attach(obj);
   obj.scale.copy(origScale);
   positionObjAtWorld(obj, targetPos, yaw);
+  if (obj.userData?.interactId) {
+    saveMovedObjectState(obj.userData.interactId, targetPos, yaw);
+  }
   heldItem = null;
   chars.setHoldingItem?.(false);
   btnDropItem?.classList.remove('visible');
@@ -809,37 +831,43 @@ function resolvePickableTarget(hitObj) {
   return hitObj;
 }
 
+let activePickupAnim = null; // { obj, startPos, endPos, startQuat, endQuat, startScale, endScale, t, dur }
+
 function attachPickedItem(target, useFirstPersonHand) {
   const origParent = target.parent;
   const origScale = target.scale.clone();
   const title = target.userData?.title || '房間物件';
 
-  if (useFirstPersonHand) {
-    // First-Person mode: held in the player's own camera-space right hand (never affects Nendoroid!)
-    fpHandAnchor.attach(target);
-    target.rotation.set(0, 0, 0);
-    target.position.set(0, 0, 0);
-    target.updateMatrixWorld(true);
-    const localBox = new THREE.Box3().setFromObject(target);
-    const size = localBox.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
-    const handFit = maxDim > 0.28 ? 0.28 / maxDim : 1.0;
-    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
-    target.position.set(0, -0.04, 0);
-  } else {
-    // God view: held in Nendoroid's right hand palm
-    chars.setHoldingItem?.(true);
-    chars.carryAnchor.attach(target);
-    target.rotation.set(0, 0, 0);
-    target.position.set(0, 0, 0);
-    target.updateMatrixWorld(true);
-    const localBox = new THREE.Box3().setFromObject(target);
-    const size = localBox.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
-    const handFit = maxDim > 0.34 ? 0.34 / maxDim : 1.0;
-    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
-    target.position.set(0.03, -0.02, Math.min(0.11, (size.z * handFit) * 0.42 + 0.03));
-  }
+  const anchor = useFirstPersonHand ? fpHandAnchor : chars.carryAnchor;
+  if (!useFirstPersonHand) chars.setHoldingItem?.(true);
+
+  // Attach while preserving current world transform so we can smoothly animate from its original spot into hand!
+  anchor.attach(target);
+  const startPos = target.position.clone();
+  const startQuat = target.quaternion.clone();
+  const startScale = target.scale.clone();
+
+  // Compute exact final resting local transform in hand
+  target.rotation.set(0, 0, 0);
+  target.position.set(0, 0, 0);
+  target.scale.copy(origScale);
+  target.updateMatrixWorld(true);
+  const localBox = new THREE.Box3().setFromObject(target);
+  const size = localBox.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z, 0.08);
+  const limit = useFirstPersonHand ? 0.28 : 0.34;
+  const handFit = maxDim > limit ? limit / maxDim : 1.0;
+  const endScale = origScale.clone().multiplyScalar(handFit);
+  const endPos = useFirstPersonHand
+    ? new THREE.Vector3(0, -0.04, 0)
+    : new THREE.Vector3(0.03, -0.02, Math.min(0.11, (size.z * handFit) * 0.42 + 0.03));
+  const endQuat = new THREE.Quaternion();
+
+  // Restore start transform & launch smooth 0.34s pickup-to-hand arc animation!
+  target.position.copy(startPos);
+  target.quaternion.copy(startQuat);
+  target.scale.copy(startScale);
+  activePickupAnim = { obj: target, startPos, endPos, startQuat, endQuat, startScale, endScale, t: 0, dur: 0.34 };
 
   heldItem = { obj: target, origParent, origScale, title, fpHeld: useFirstPersonHand };
   if (dropItemLabel) dropItemLabel.textContent = `預覽放下：${title}`;
@@ -922,14 +950,39 @@ window.addEventListener('keydown', (e) => {
       return;
     }
   }
+  if (e.key === 'ArrowUp' && !pendingPlacement && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    const pop = document.getElementById('control-popover');
+    if (pop && !pop.classList.contains('open')) {
+      pop.classList.add('open');
+      document.getElementById('btn-more-controls')?.classList.add('active');
+      document.body.classList.add('control-open');
+    }
+    return;
+  }
+  if (e.key === 'ArrowDown' && !pendingPlacement && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    const pop = document.getElementById('control-popover');
+    if (pop && pop.classList.contains('open')) {
+      pop.classList.remove('open');
+      document.getElementById('btn-more-controls')?.classList.remove('active');
+      document.body.classList.remove('control-open');
+    }
+    return;
+  }
   if (e.key === 'c' || e.key === 'C') {
     if (!phoneOpen) openPhone();
   } else if (e.key === 'g' || e.key === 'G') {
     setPickupMode(!pickupMode);
   } else if (e.key === 'Escape') {
-    if (phoneOpen) closePhone();
-    if (switchOverlay.classList.contains('open')) closeSwitch();
-    if (pickupMode) setPickupMode(false);
+    let handled = false;
+    if (phoneOpen) { closePhone(); handled = true; }
+    if (switchOverlay.classList.contains('open')) { closeSwitch(); handled = true; }
+    if (pickupMode) { setPickupMode(false); handled = true; }
+    if (handled) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
   }
 });
 
@@ -1172,7 +1225,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         SFX.click();
         showInfo(sitting ? '坐上書桌餐椅' : '離開椅子', sitting ? '走過去坐到萊姆抱枕椅子上！' : '起身活動中～');
         return;
-      } else if (interactId === 'door' || interactId.startsWith('door_')) SFX.door();
+      } else if (interactId === 'door' || interactId.startsWith('door_')) {
+        SFX.door();
+        setTimeout(() => saveDoorStates?.(), 60);
+      }
       else if (interactId === 'desk_lamp' || interactId === 'xmas_tree') SFX.switchToggle();
       else if (interactId === 'goose_frame' || interactId === 'front_shelf' || interactId === 'dragon_plush') SFX.art();
       else if (room.seatMap.has(interactId)) {
@@ -1237,17 +1293,56 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         return;
       } else if (interactId === 'desk_tissue_box') {
         SFX.click();
-        const cleaned = chars.cleanAllDuckPoops?.() || 0;
-        if (cleaned > 0) {
-          showInfo('抽衛生紙清理完成！', `已用衛生紙將地板上 ${cleaned} 坨阿鵝的便便擦拭乾淨！`);
-        } else {
-          showInfo('桌上抽取式衛生紙', '抽了一張衛生紙，不過目前地板乾乾淨淨，阿鵝還沒亂大便喔！');
+        if (window._holdingTissue) {
+          showInfo('手上已經拿著衛生紙', '請直接點擊地板上阿鵝的便便來擦拭清理！');
+          return;
         }
+        const tissueGrp = new THREE.Group();
+        const tMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.92, side: THREE.DoubleSide });
+        const t1 = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.095), tMat);
+        t1.rotation.set(-Math.PI / 2 + 0.14, 0.1, 0.08);
+        const t2 = new THREE.Mesh(new THREE.PlaneGeometry(0.095, 0.085), tMat);
+        t2.position.set(0.008, 0.009, -0.005);
+        t2.rotation.set(-Math.PI / 2 - 0.12, -0.18, -0.06);
+        tissueGrp.add(t1, t2);
+        const boxPos = room.getTissueBoxWorldPos?.() || new THREE.Vector3(0.18, 0.86, -1.62);
+        tissueGrp.position.copy(boxPos).add(new THREE.Vector3(0, 0.07, 0));
+        scene.add(tissueGrp);
+        const handAnchor = isPlayer2Mode ? fpHandAnchor : chars.carryAnchor;
+        if (!isPlayer2Mode) chars.setHoldingItem?.(true);
+        handAnchor.attach(tissueGrp);
+        const startPos = tissueGrp.position.clone();
+        const startQuat = tissueGrp.quaternion.clone();
+        const startScale = tissueGrp.scale.clone();
+        const endPos = isPlayer2Mode ? new THREE.Vector3(0.02, -0.04, -0.02) : new THREE.Vector3(0, 0.04, 0.06);
+        const endQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0.2, 0.1));
+        const endScale = new THREE.Vector3(1.15, 1.15, 1.15);
+        activePickupAnim = {
+          obj: tissueGrp,
+          startPos,
+          endPos,
+          startQuat,
+          endQuat,
+          startScale,
+          endScale,
+          t: 0,
+          dur: 0.36
+        };
+        window._holdingTissue = tissueGrp;
+        showInfo('已抽出一張衛生紙拿在手上', '現在可以拿著衛生紙去點擊地板上阿鵝的便便擦拭乾淨！');
         return;
       } else if (interactId && interactId.startsWith('duck_poop_')) {
         SFX.click();
+        if (!window._holdingTissue) {
+          showInfo('請先拿衛生紙才能擦大便！', '先去點擊桌上的抽取式衛生紙盒抽一張衛生紙拿在手上，再回來點擊便便擦拭！');
+          return;
+        }
         chars.cleanDuckPoopById?.(interactId);
-        showInfo('已清理阿鵝的便便', '用衛生紙把阿鵝的便便擦拭乾淨了，地板恢復整潔！');
+        if (window._holdingTissue.parent) window._holdingTissue.parent.remove(window._holdingTissue);
+        if (activePickupAnim?.obj === window._holdingTissue) activePickupAnim = null;
+        window._holdingTissue = null;
+        if (!isPlayer2Mode && !heldItem) chars.setHoldingItem?.(false);
+        showInfo('已用衛生紙清理阿鵝的便便', '地板擦拭乾淨了！若還有其他便便，可以再去抽一張衛生紙。');
         return;
       } else if (interactId === 'piano_study_pc') {
         SFX.tablet();
@@ -1485,6 +1580,61 @@ try {
     }
   }
 } catch {}
+
+// Persist & restore moved objects and door open/close states
+const ROOM_PERSIST_KEY = 'vr_room_objects_doors_v1';
+function readRoomPersist() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROOM_PERSIST_KEY) || 'null');
+    return raw && typeof raw === 'object' ? raw : { items: {}, doors: {} };
+  } catch {
+    return { items: {}, doors: {} };
+  }
+}
+function saveMovedObjectState(interactId, worldPos, yaw) {
+  if (!interactId || !worldPos) return;
+  try {
+    const data = readRoomPersist();
+    if (!data.items || typeof data.items !== 'object') data.items = {};
+    data.items[interactId] = { x: worldPos.x, y: worldPos.y, z: worldPos.z, yaw: Number(yaw) || 0 };
+    localStorage.setItem(ROOM_PERSIST_KEY, JSON.stringify(data));
+  } catch {}
+}
+function saveDoorStates() {
+  try {
+    const data = readRoomPersist();
+    data.doors = room.getDoorStates?.() || {};
+    localStorage.setItem(ROOM_PERSIST_KEY, JSON.stringify(data));
+  } catch {}
+}
+function restoreMovedObjects() {
+  const data = readRoomPersist();
+  if (!data.items) return;
+  Object.entries(data.items).forEach(([id, pos]) => {
+    const obj = room.findObjectByInteractId?.(id);
+    if (obj && pos && typeof pos.x === 'number') {
+      positionObjAtWorld(obj, new THREE.Vector3(pos.x, pos.y, pos.z), pos.yaw || 0);
+    }
+  });
+}
+try {
+  const initPersist = readRoomPersist();
+  if (initPersist.doors) room.applyDoorStates?.(initPersist.doors);
+  setTimeout(restoreMovedObjects, 450);
+  setTimeout(restoreMovedObjects, 1800);
+} catch {}
+
+document.getElementById('btn-reset-room-state')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  SFX.click();
+  try {
+    localStorage.removeItem(LIGHT_STORAGE_KEY);
+    localStorage.removeItem(ROOM_PERSIST_KEY);
+  } catch {}
+  room.resetAllDoors?.();
+  showInfo('已重置所有狀態', '所有物品位置、門與燈光已恢復預設，正在重新載入房間...');
+  setTimeout(() => window.location.reload(), 320);
+});
 
 let showOtherXmas = true;
 document.getElementById('btn-other-rooms').addEventListener('click', (e) => {
@@ -1827,6 +1977,7 @@ let elevRiding = false;
 room.setElevatorRideHandler?.((targetFloor) => {
   if (elevRiding) return;
   elevRiding = true;
+  room.setElevButtonActive?.(targetFloor, true);
   const isGoingDown = targetFloor === '1F';
   const seq = isGoingDown
     ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F']
@@ -1842,11 +1993,12 @@ room.setElevatorRideHandler?.((targetFloor) => {
     );
     idx++;
     if (idx < seq.length) {
-      setTimeout(tick, 220);
+      setTimeout(tick, 520);
     } else {
       // Seamless dimension switch: keep exact camera position & angle so player stays naturally inside the cabin!
       room.setBuildingFloor?.(targetFloor);
       room.setElevDisplayFloor?.(targetFloor);
+      room.setElevButtonActive?.(targetFloor, false);
       if (isPlayer2Mode) {
         p2VelY = 0;
         p2OnGround = true;
@@ -1863,7 +2015,7 @@ room.setElevatorRideHandler?.((targetFloor) => {
           isGoingDown ? '已抵達 1F 大廳（門已自動開啟）' : '已返回 10F 電梯間（門已自動開啟）',
           isGoingDown ? '可走出電梯與大廳管家互動，或到戶外看社區門面！' : '走出電梯間即可從深綠大門進家裡。'
         );
-      }, 280);
+      }, 420);
     }
   };
   tick();
@@ -2114,6 +2266,18 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && isPlayer2Mode) {
+    // Never exit First-Person if any modal/overlay/phone is currently open
+    if (
+      phoneOpen ||
+      appModal?.classList.contains('open') ||
+      guitarOverlay?.classList.contains('open') ||
+      document.getElementById('piano-overlay')?.classList.contains('open') ||
+      switchOverlay?.classList.contains('open') ||
+      roomTitleMenu?.classList.contains('open') ||
+      pendingPlacement
+    ) {
+      return;
+    }
     if (document.pointerLockElement === renderer.domElement) {
       document.exitPointerLock?.();
     } else if (p2Activity !== 'standing') {
@@ -2391,6 +2555,16 @@ function animate() {
   room.update(dt);
   chars.update(dt, elapsed);
   xmas.update(dt, elapsed);
+  if (activePickupAnim) {
+    activePickupAnim.t += dt;
+    const u = Math.min(1, activePickupAnim.t / activePickupAnim.dur);
+    const ease = 1 - Math.pow(1 - u, 3);
+    activePickupAnim.obj.position.lerpVectors(activePickupAnim.startPos, activePickupAnim.endPos, ease);
+    activePickupAnim.obj.position.y += Math.sin(u * Math.PI) * 0.12;
+    activePickupAnim.obj.quaternion.slerpQuaternions(activePickupAnim.startQuat, activePickupAnim.endQuat, ease);
+    activePickupAnim.obj.scale.lerpVectors(activePickupAnim.startScale, activePickupAnim.endScale, ease);
+    if (u >= 1) activePickupAnim = null;
+  }
   syncViewCube();
   renderer.render(scene, camera);
 }
@@ -2407,34 +2581,45 @@ function releasePointerLockForModal() {
   p2Dragging = false;
 }
 
-// ── Universal ESC Handler (closes ANY open modal/overlay cleanly) ───────────
+// ── Universal ESC Handler (closes ANY open modal/overlay cleanly without exiting First-Person) ──
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const pianoOv = document.getElementById('piano-overlay');
   const switchOv = document.getElementById('switch-overlay');
+  const consume = () => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  };
   if (pianoOv?.classList.contains('open')) {
     pianoOv.classList.remove('open');
+    consume();
     return;
   }
   if (guitarOverlay?.classList.contains('open')) {
     guitarOverlay.classList.remove('open');
+    consume();
     return;
   }
   if (switchOv?.classList.contains('open')) {
     switchOv.classList.remove('open');
+    consume();
     return;
   }
   if (appModal?.classList.contains('open')) {
     appModal.classList.remove('open');
     modalFrame.src = 'about:blank';
+    consume();
     return;
   }
   if (phoneOpen) {
     closePhone();
+    consume();
     return;
   }
   if (roomTitleMenu?.classList.contains('open')) {
     roomTitleMenu.classList.remove('open');
+    consume();
     return;
   }
 }, true);
