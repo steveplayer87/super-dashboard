@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=56';
+import { buildRoom, COMPASS } from './room.js?v=57';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=52';
 import { createChristmasAndSnow } from './christmas.js?v=52';
@@ -138,6 +138,38 @@ scene.add(ceilingLight);
 const windowLight = new THREE.PointLight(0x6da6ff, 1.05, 5.2, 1.45);
 windowLight.position.set(-2.2, 1.6, -0.3);
 scene.add(windowLight);
+
+// ── Outdoor Sunlight & Visible Glowing Sun Disc ────────────────────────
+const sunLight = new THREE.DirectionalLight(0xfff0c2, 1.85);
+sunLight.position.set(24, 19, 9);
+sunLight.target.position.set(8, 0, 8);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 55;
+sunLight.shadow.camera.left = -20;
+sunLight.shadow.camera.right = 20;
+sunLight.shadow.camera.top = 20;
+sunLight.shadow.camera.bottom = -20;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight, sunLight.target);
+
+const sunGroup = new THREE.Group();
+sunGroup.position.set(30, 22, 10);
+const sunCore = new THREE.Mesh(
+  new THREE.SphereGeometry(1.9, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
+);
+const sunHaloInner = new THREE.Mesh(
+  new THREE.SphereGeometry(3.2, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.36, fog: false, depthWrite: false })
+);
+const sunHaloOuter = new THREE.Mesh(
+  new THREE.SphereGeometry(5.2, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.14, fog: false, depthWrite: false })
+);
+sunGroup.add(sunCore, sunHaloInner, sunHaloOuter);
+scene.add(sunGroup);
 
 // ── UI Helpers ─────────────────────────────────────────────────────────
 const infoCard = document.getElementById('info-card');
@@ -1474,8 +1506,10 @@ function applyLightMode(mode, silent = false) {
     btnLightMode.classList.add('active');
     scene.background.setHex(0x0b0e14);
     scene.fog.color.setHex(0x0b0e14);
-    hemiLight.intensity = 0.6;
+    hemiLight.intensity = 0.65;
     mainDirLight.intensity = 1.45;
+    sunLight.intensity = 1.75;
+    sunGroup.visible = true;
     windowLight.intensity = 1.05;
     ceilingLight.intensity = isFanOn ? 1.65 : 0;
     scene.environmentIntensity = 0.38;
@@ -1488,6 +1522,8 @@ function applyLightMode(mode, silent = false) {
     scene.fog.color.setHex(0xcfe0f5);
     hemiLight.intensity = 1.25;
     mainDirLight.intensity = 2.05;
+    sunLight.intensity = 2.65;
+    sunGroup.visible = true;
     windowLight.intensity = 0.15;
     ceilingLight.intensity = isFanOn ? 1.4 : 0;
     scene.environmentIntensity = 0.55;
@@ -1961,13 +1997,17 @@ function respawnPlayer2() {
 }
 voidOverlay.querySelector('#btn-void-respawn')?.addEventListener('click', respawnPlayer2);
 
-function triggerVoidDeath() {
+function triggerVoidDeath(title = '你掉進虛空了', subtitle = '即將自動於房間復活...') {
   if (p2IsDead) return;
   p2IsDead = true;
   p2Keys.clear();
   if (document.pointerLockElement === renderer.domElement) {
     document.exitPointerLock?.();
   }
+  const titleEl = voidOverlay.querySelector('div:nth-child(1)');
+  const subEl = voidOverlay.querySelector('div:nth-child(2)');
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = subtitle;
   voidOverlay.style.display = 'flex';
   voidRespawnTimer = setTimeout(respawnPlayer2, 2000);
 }
@@ -1993,7 +2033,7 @@ room.setElevatorRideHandler?.((targetFloor) => {
     );
     idx++;
     if (idx < seq.length) {
-      setTimeout(tick, 520);
+      setTimeout(tick, 1150);
     } else {
       // Seamless dimension switch: keep exact camera position & angle so player stays naturally inside the cabin!
       room.setBuildingFloor?.(targetFloor);
@@ -2015,7 +2055,7 @@ room.setElevatorRideHandler?.((targetFloor) => {
           isGoingDown ? '已抵達 1F 大廳（門已自動開啟）' : '已返回 10F 電梯間（門已自動開啟）',
           isGoingDown ? '可走出電梯與大廳管家互動，或到戶外看社區門面！' : '走出電梯間即可從深綠大門進家裡。'
         );
-      }, 420);
+      }, 650);
     }
   };
   tick();
@@ -2234,7 +2274,9 @@ function togglePlayer2Mode(force = null) {
       fpJumpBtn.style.display = 'block';
     }
     if (!isTouchDevice) renderer.domElement.requestPointerLock?.();
-    showInfo('已進入獨立第一人稱視角', 'WASD 移動、空白鍵跳躍（跳進虛空會死亡復活）、滑鼠環顧四周，也可坐椅子與搭電梯！');
+    fpAvatar.visible = true;
+    p2FallTime = 0;
+    showInfo('已進入 FPV 第一人稱視角', 'WASD 移動、空白鍵跳躍、滑鼠環顧四周，走進電梯還可在鏡子裡看到自己！');
   } else {
     if (p2Activity !== 'standing') exitP2Activity(true);
     if (document.pointerLockElement === renderer.domElement) {
@@ -2243,6 +2285,7 @@ function togglePlayer2Mode(force = null) {
     fpCrosshair.style.display = 'none';
     fpJoyWrap.style.display = 'none';
     fpJumpBtn.style.display = 'none';
+    fpAvatar.visible = false;
     resetJoystick();
     camera.fov = 45;
     document.body.classList.remove("fp-active");
@@ -2250,13 +2293,98 @@ function togglePlayer2Mode(force = null) {
     controls.enabled = true;
     camera.rotation.order = 'XYZ';
     p2Keys.clear();
-    if (preP2Cam) {
-      camTween = preP2Cam;
-      preP2Cam = null;
-    }
-    showInfo('已切回第三人稱自由視角', '可繼續拖曳旋轉或點擊視角方塊。');
+    // Stay right at the current FPV location & current floor (NEVER jump back to 10F!)
+    const forward = new THREE.Vector3(-Math.sin(p2Yaw), 0, -Math.cos(p2Yaw));
+    const stayTarget = new THREE.Vector3(p2Pos.x, Math.max(0.85, p2Pos.y - 0.52), p2Pos.z);
+    const stayPos = stayTarget.clone().addScaledVector(forward, -3.2).add(new THREE.Vector3(0, 1.85, 0));
+    camera.position.copy(stayPos);
+    controls.target.copy(stayTarget);
+    controls.update();
+    camTween = null;
+    preP2Cam = null;
+    showInfo('已切回第三人稱視角（停留原地）', '可繼續拖曳旋轉觀察目前所在的樓層與空間。');
   }
 }
+
+// ── FPV Character Avatar (Layer 1: reflected in elevator mirror, never blocks FPV camera!) ──
+const fpAvatar = new THREE.Group();
+const fpAvParts = {};
+(function buildFpAvatar() {
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7d1b0, roughness: 0.65 });
+  const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x1f6f78, roughness: 0.8 }); // Subtle teal hoodie variation
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x262932, roughness: 0.85 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.68 });
+  const scarfMat = new THREE.MeshStandardMaterial({ color: 0xf1e7d0, roughness: 0.85 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.5 });
+
+  const hipL = new THREE.Group();
+  hipL.position.set(-0.06, 0.28, 0);
+  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 10), pantsMat);
+  legL.position.set(0, -0.13, 0);
+  hipL.add(legL);
+
+  const hipR = new THREE.Group();
+  hipR.position.set(0.06, 0.28, 0);
+  const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 10), pantsMat);
+  legR.position.set(0, -0.13, 0);
+  hipR.add(legR);
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.23, 8, 14), hoodieMat);
+  torso.position.set(0, 0.43, 0);
+
+  const shL = new THREE.Group();
+  shL.position.set(-0.15, 0.5, 0);
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.17, 6, 10), hoodieMat);
+  armL.position.set(0, -0.1, 0);
+  shL.add(armL);
+
+  const shR = new THREE.Group();
+  shR.position.set(0.15, 0.5, 0);
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.17, 6, 10), hoodieMat);
+  armR.position.set(0, -0.1, 0);
+  shR.add(armR);
+
+  // Cream scarf collar + tail
+  const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.024, 8, 18), scarfMat);
+  scarfCollar.rotation.x = Math.PI / 2;
+  scarfCollar.position.set(0, 0.56, 0);
+  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.14, 0.02), scarfMat);
+  scarfTail.position.set(-0.05, 0.47, 0.1);
+
+  const headGrp = new THREE.Group();
+  headGrp.position.set(0, 0.7, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 16), skinMat);
+  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.138, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+  hairTop.position.set(0, 0.015, -0.01);
+  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.11), hairMat);
+  hairBack.position.set(0, -0.02, -0.08);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeMat);
+  eyeL.position.set(-0.044, 0.01, 0.12);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.044;
+  // Subtle round glasses frames to differentiate FPV avatar slightly from main clay protagonist
+  const rimL = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 6, 16), glassMat);
+  rimL.position.set(-0.044, 0.01, 0.128);
+  const rimR = rimL.clone();
+  rimR.position.x = 0.044;
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.005, 0.005), glassMat);
+  bridge.position.set(0, 0.012, 0.129);
+  headGrp.add(head, hairTop, hairBack, eyeL, eyeR, rimL, rimR, bridge);
+
+  const body = new THREE.Group();
+  body.scale.setScalar(1.82); // Matches ~1.52m eye-height scale in FPV!
+  body.add(hipL, hipR, torso, shL, shR, scarfCollar, scarfTail, headGrp);
+  fpAvatar.add(body);
+  fpAvatar.traverse((o) => o.layers.set(1));
+  fpAvatar.visible = false;
+  scene.add(fpAvatar);
+  fpAvParts.hipL = hipL;
+  fpAvParts.hipR = hipR;
+  fpAvParts.shL = shL;
+  fpAvParts.shR = shR;
+})();
+let p2FallTime = 0;
 
 btnPlayer2?.addEventListener('click', () => togglePlayer2Mode());
 
@@ -2388,8 +2516,8 @@ function updatePlayer2(dt, elapsed) {
   if (move.lengthSq() > 0.0001) {
     move.normalize().multiplyScalar(speed);
     const nextPos = p2Pos.clone().add(move);
-    nextPos.x = THREE.MathUtils.clamp(nextPos.x, -8.0, 20.0);
-    nextPos.z = THREE.MathUtils.clamp(nextPos.z, -8.0, 32.0);
+    nextPos.x = THREE.MathUtils.clamp(nextPos.x, -8.0, 24.5);
+    nextPos.z = THREE.MathUtils.clamp(nextPos.z, -9.5, 32.0);
     if (room.canMoveFirstPerson(p2Pos, nextPos, 0.17, footY)) {
       p2Pos.x = nextPos.x;
       p2Pos.z = nextPos.z;
@@ -2402,7 +2530,7 @@ function updatePlayer2(dt, elapsed) {
     if (p2OnGround) p2WalkPhase += dt * 11.5;
   }
 
-  // Vertical jump, gravity, floor landing & void fall death!
+  // Vertical jump, gravity, courtyard impact death (ONLY upon hitting courtyard floor!), & longer void fall!
   const overFloor = room.isOverSolidFloor ? room.isOverSolidFloor(p2Pos.x, p2Pos.z) : true;
   if (!p2OnGround || !overFloor) {
     p2OnGround = false;
@@ -2412,16 +2540,41 @@ function updatePlayer2(dt, elapsed) {
       p2Pos.y = P2_EYE_HEIGHT;
       p2VelY = 0;
       p2OnGround = true;
-    }
-    if (p2Pos.y < -6.5) {
-      triggerVoidDeath();
-      return;
+      p2FallTime = 0;
+    } else {
+      if (p2VelY < 0) p2FallTime += dt;
+      // If falling over the 10F courtyard below, fall all the way down and ONLY die when feet touch the courtyard ground!
+      const cyGroundY = room.getCourtyardGroundY?.(p2Pos.x, p2Pos.z);
+      if (cyGroundY !== null && cyGroundY !== undefined) {
+        if (p2Pos.y - P2_EYE_HEIGHT <= cyGroundY) {
+          p2Pos.y = cyGroundY + P2_EYE_HEIGHT;
+          camera.position.copy(p2Pos);
+          p2FallTime = 0;
+          triggerVoidDeath('墜落中庭地板！', '從 10 樓高處撞擊中庭地面，2 秒後自動復活...');
+          return;
+        }
+      } else if (p2FallTime > 4.2 || p2Pos.y < -95) {
+        p2FallTime = 0;
+        triggerVoidDeath('你掉進無盡虛空了', '墜落邊界太久，2 秒後自動於房間復活...');
+        return;
+      }
     }
   } else {
+    p2FallTime = 0;
     const targetEyeY = move.lengthSq() > 0.0001 ? P2_EYE_HEIGHT + Math.sin(p2WalkPhase) * 0.032 : P2_EYE_HEIGHT;
     p2Pos.y += (targetEyeY - p2Pos.y) * Math.min(1, dt * 12);
   }
   camera.position.copy(p2Pos);
+  // Sync FPV Avatar (visible in elevator mirror!)
+  fpAvatar.position.set(p2Pos.x, p2Pos.y - P2_EYE_HEIGHT, p2Pos.z);
+  fpAvatar.rotation.y = p2Yaw + Math.PI;
+  const swing = move.lengthSq() > 0.0001 && p2OnGround ? Math.sin(p2WalkPhase) * 0.45 : 0;
+  if (fpAvParts.hipL) {
+    fpAvParts.hipL.rotation.x = swing;
+    fpAvParts.hipR.rotation.x = -swing;
+    fpAvParts.shL.rotation.x = -swing * 0.7;
+    fpAvParts.shR.rotation.x = swing * 0.7;
+  }
 }
 
 // ── 3D ViewCube (Draggable Orbit + Zero-Skew Orthogonal Face Snap!) ───

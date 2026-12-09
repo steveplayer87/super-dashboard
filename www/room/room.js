@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 /**
  * World Coordinate Compass Convention (user-defined):
@@ -1024,9 +1025,24 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     return new THREE.MeshStandardMaterial({ map: t, emissive: 0x334155, emissiveIntensity: 0.25, roughness: 0.28, metalness: 0.35 });
   };
 
+  // Elevator cabin: REAL reflective mirror (Three.js Reflector) ONLY on back wall facing the door!
+  // Enables Layer 1 on its virtual camera so the FPV character avatar is reflected in real time without blocking the FPV camera!
+  const createElevMirror = () => {
+    const mirror = new Reflector(new THREE.PlaneGeometry(1.12, 1.92), {
+      clipBias: 0.003,
+      textureWidth: 512,
+      textureHeight: 512,
+      color: 0xd8e2ec
+    });
+    mirror.position.set(5.60, 1.18, 12.0);
+    mirror.rotation.y = Math.PI / 2;
+    mirror.camera?.layers?.enable(1);
+    return mirror;
+  };
+  const elevMirror10F = createElevMirror();
   otherRoomsGroup.add(
-    // ONLY Back wall mirror (x = 5.595, cleanly in front of back wall x = 5.58)
-    makeBox(0.012, 1.92, 1.12, elevMirrorMat, 5.595, 1.18, 12.0, false),
+    elevMirror10F,
+    makeBox(0.012, 1.96, 1.16, chromeMat, 5.588, 1.18, 12.0, false),
     makeBox(0.036, 0.03, 0.96, chromeMat, 5.64, 0.92, 12.0, false),
     makeBox(1.10, 0.03, 1.10, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.55 }), 6.17, 2.315, 12.0, false)
   );
@@ -1158,7 +1174,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     makeBox(1.18, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 11.36, false),
     makeBox(1.18, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 12.64, false),
     makeBox(1.24, 0.04, 1.32, elevDarkMetalMat, 6.18, 2.36, 12.0, false),
-    makeBox(0.012, 1.92, 1.12, elevMirrorMat, 5.595, 1.18, 12.0, false),
+    createElevMirror(),
+    makeBox(0.012, 1.96, 1.16, chromeMat, 5.588, 1.18, 12.0, false),
     makeBox(0.036, 0.03, 0.96, chromeMat, 5.64, 0.92, 12.0, false),
     makeBox(0.13, 2.34, 0.14, elevGraniteMat, 6.91, 1.17, 11.38, false),
     makeBox(0.13, 2.34, 0.14, elevGraniteMat, 6.91, 1.17, 12.62, false),
@@ -1191,10 +1208,10 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     // Lobby ceiling & warm ceiling recessed light
     makeBox(6.0, 0.12, 7.15, planWallMat, 9.92, 3.22, 13.525, false),
     makeBox(1.8, 0.04, 1.8, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.65 }), 9.9, 3.14, 12.0, false),
-    // 1F Reception Table — placed on west side south of elevator, facing EAST (+X) along the elevator-to-courtyard route!
-    makeBox(0.75, 1.05, 2.2, darkWoodFurnMat, 7.75, 0.525, 15.0, false),
-    makeBox(0.82, 0.06, 2.28, lobbyTableTopMat, 7.75, 1.08, 15.0, false),
-    // Community mailboxes on north wall
+    // 1F Reception Table — facing EAST (-Z per COMPASS) directly toward the elevator-to-courtyard walkway (z = 12.0)!
+    makeBox(2.4, 1.05, 0.75, darkWoodFurnMat, 9.9, 0.525, 15.35, false),
+    makeBox(2.48, 0.06, 0.82, lobbyTableTopMat, 9.9, 1.08, 15.35, false),
+    // Community mailboxes on east-side wall (z = 9.95)
     makeBox(2.2, 1.35, 0.16, new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.4, metalness: 0.65 }), 9.9, 1.35, 10.12, false),
     // Planters flanking courtyard doorway
     makeBox(0.55, 0.48, 0.55, potMat, 13.35, 0.24, 10.35, false),
@@ -1206,10 +1223,10 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     lobbyGroup.add(bush);
   });
 
-  // ── 1F Lobby Gender-Neutral Interactive Butler / Concierge (facing EAST +X toward elevator-to-courtyard route, speaks with human voice!) ──
+  // ── 1F Lobby Gender-Neutral Interactive Butler / Concierge (facing EAST -Z per COMPASS toward elevator-to-courtyard walkway!) ──
   const butlerGroup = new THREE.Group();
-  butlerGroup.position.set(8.48, 0, 15.0);
-  butlerGroup.rotation.y = Math.PI / 2; // Faces +X (East) toward the lobby & courtyard walkway!
+  butlerGroup.position.set(9.9, 0, 16.08);
+  butlerGroup.rotation.y = Math.PI; // Faces -Z (EAST per COMPASS) straight across the counter toward the walkway!
   const butlerSuitMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62 });
   const butlerShirtMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
   const butlerSkinMat = new THREE.MeshStandardMaterial({ color: 0xf5d0b5, roughness: 0.68 });
@@ -1265,27 +1282,24 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     '阿鵝今天精神好嗎？有需要什麼協助都可以隨時跟我說！',
     '大廳與中庭都剛整理過，祝您今天有個愉快的一天。'
   ];
-  const speakButler = (text) => {
+  const BUTLER_VOICES = [
+    new Audio('./assets/butler_hmm.mp3'),
+    new Audio('./assets/butler_mhm.mp3'),
+    new Audio('./assets/butler_uhhuh.mp3')
+  ];
+  BUTLER_VOICES.forEach((a) => { a.preload = 'auto'; a.volume = 0.85; });
+  let butlerVoiceIdx = 0;
+  const playButlerHumanVoice = () => {
     try {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-TW';
-      u.rate = 1.0;
-      u.pitch = 1.02;
-      const voices = window.speechSynthesis.getVoices?.() || [];
-      const zhVoice =
-        voices.find((v) => /zh[-_]TW/i.test(v.lang) && /meijia|siri|google|hsiao/i.test(v.name)) ||
-        voices.find((v) => /zh[-_]TW/i.test(v.lang)) ||
-        voices.find((v) => /^zh/i.test(v.lang));
-      if (zhVoice) u.voice = zhVoice;
-      window.speechSynthesis.speak(u);
+      const clip = BUTLER_VOICES[butlerVoiceIdx % BUTLER_VOICES.length];
+      butlerVoiceIdx = (butlerVoiceIdx + 1) % BUTLER_VOICES.length;
+      clip.currentTime = 0;
+      clip.play().catch(() => {});
     } catch {}
   };
   register(butlerGroup, 'lobby_butler', '一樓大廳管家', BUTLER_LINES[0], () => {
     butlerWaveTimer = 2.0;
-    const spoken = BUTLER_LINES[butlerLineIdx];
-    speakButler(spoken);
+    playButlerHumanVoice();
     butlerLineIdx = (butlerLineIdx + 1) % BUTLER_LINES.length;
   });
 
@@ -5353,8 +5367,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         if (x < 12.95) {
           if (z < 10.03 + radius) return false; // Lobby north wall
           if (z > 17.02 - radius) return false; // Lobby south wall
-          // 1F Reception desk on west side facing EAST (x: 7.34..8.16, z: 13.86..16.14)
-          if (x > 7.34 - radius && x < 8.16 + radius && z > 13.86 - radius && z < 16.14 + radius && footY < 1.08) return false;
+          // 1F Reception desk facing EAST (-Z) at x: 8.66..11.14, z: 14.94..16.45
+          if (x > 8.66 - radius && x < 11.14 + radius && z > 14.94 - radius && z < 16.45 + radius && footY < 1.12) return false;
         }
         // 1F Lobby East wall (x = 12.90) with wide open courtyard doorway (z: 10.66..13.14)
         if (Math.abs(x - 12.90) < 0.12 + radius && (z < 10.66 + radius || z > 13.14 - radius)) return false;
@@ -5513,6 +5527,13 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     findWalkPath,
     canMoveFirstPerson,
     isOverSolidFloor,
+    getCourtyardGroundY: (x, z) => {
+      // On 10F, courtyard10F sits below at y = -11.5 across x: 11.2..25.4, z: -9.8..24.8
+      if (currentFloor === '10F' && x >= 11.2 && x <= 25.4 && z >= -9.8 && z <= 24.8) {
+        return -11.5;
+      }
+      return null;
+    },
     setBuildingFloor,
     setElevatorRideHandler,
     setElevDisplayFloor,
