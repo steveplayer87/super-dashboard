@@ -790,6 +790,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.88 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
   const courtyardFountains = [];
+  const seatMap = new Map();
 
   function buildCommunityCourtyard(baseY, includeWestOwnBuilding = false) {
     const grp = new THREE.Group();
@@ -923,7 +924,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         makeBox(0.08, 0.44, 0.40, elevDarkMetalMat, 0.58, 0.22, 0, false)
       );
       grp.add(bench);
-      if (isInteractive) {
+      if (includeWestOwnBuilding) {
         const sid = `courtyard_bench_${bi}`;
         seatMap.set(sid, {
           seatPos: new THREE.Vector3(bx, -11.5, bz),
@@ -2002,7 +2003,6 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     tvChannel = (tvChannel + 1) % TV_CHANNELS.length;
     drawTvFrame(performance.now() * 0.001);
   });
-  const seatMap = new Map();
   // L-shaped Cream Sofa facing TV (clickable to sit!) with sculpted plump throw pillows!
   const sofaGroup = new THREE.Group();
   sofaGroup.add(makeBox(2.7, 0.42, 0.92, creamSofaMat, 6.4, 0.21, 7.15, false));
