@@ -15309,6 +15309,179 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 </script>
 <script>(function(){var K='super_dashboard_home_widget_v1';document.addEventListener('DOMContentLoaded',function(){var slogan=document.getElementById('homeWidgetSlogan'),file=document.getElementById('homeWidgetImage'),preview=document.getElementById('homeWidgetPreview'),save=document.getElementById('homeWidgetSave'),status=document.getElementById('homeWidgetStatus');if(!slogan)return;var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}slogan.value=saved.slogan||'';var imageData=saved.image||'';function show(){if(preview){preview.src=imageData;preview.style.display=imageData?'block':'none'}}show();if(file)file.addEventListener('change',function(){var f=file.files&&file.files[0];if(!f)return;if(f.size>12*1024*1024){file.value='';status.textContent='圖片超過 12 MB';return}var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var c=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);imageData=c.toDataURL('image/jpeg',.78);URL.revokeObjectURL(url);show()};img.onerror=function(){URL.revokeObjectURL(url);status.textContent='無法讀取圖片'};img.src=url});if(save)save.onclick=function(){var data={slogan:slogan.value.trim(),image:imageData};try{localStorage.setItem(K,JSON.stringify(data));if(window.callNative)window.callNative('save-home-widget',data);status.textContent='已儲存，可加入桌面小工具';}catch(e){status.textContent='儲存失敗，請縮小圖片'}}})})();</script>
 <script>(function(){var K='super_dashboard_cwa_weather_v1',ENDPOINT='https://super-dashboard-weather.jispig28.workers.dev/api/weather';window.refreshDashboardWeather=async function(){if(ENDPOINT.indexOf('__CWA_')===0)return;try{var r=await fetch(ENDPOINT+'?city=%E8%87%BA%E5%8C%97%E5%B8%82&district=%E4%B8%AD%E6%AD%A3%E5%8D%80',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);var w=await r.json();if(w.temperature===null||w.temperature===undefined)return;var data={temperature:String(w.temperature),weather:String(w.weather||'多雲'),rainProbability:Number(w.rainProbability)||0,updatedAt:Date.now()/1000,iconUrl:w.iconUrl||''};localStorage.setItem(K,JSON.stringify(data));if(window.callNative)window.callNative('save-cwa-weather',data);var icon=document.getElementById('dashboardWeatherIcon');if(icon&&data.iconUrl)icon.src=data.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp)temp.textContent=data.temperature+'°C'}catch(e){console.warn('CWA weather refresh failed',e)}};document.addEventListener('DOMContentLoaded',function(){var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}var icon=document.getElementById('dashboardWeatherIcon');if(icon&&saved.iconUrl)icon.src=saved.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp&&saved.temperature)temp.textContent=saved.temperature+'°C';window.refreshDashboardWeather();setInterval(function(){if(!document.hidden)window.refreshDashboardWeather()},30*60*1000)})})();</script>
+<!-- VR_HOME_INTEGRATION_V1 -->
+<style id="vr-home-style">
+  body.vr-home-active .topbar,
+  body.vr-home-active .content-header { display: none !important; }
+  body.vr-home-active .content {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  #vrHomeStage {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    background: #0b1120;
+  }
+  body.vr-home-active #vrHomeStage { display: block; }
+  #vrHomeFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b1120;
+  }
+  #vrQuickToggleBtn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 10px) + 10px);
+    right: 12px;
+    z-index: 95;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    cursor: pointer;
+  }
+  body.vr-home-active #vrQuickToggleBtn { display: inline-flex; }
+  #vrQuickDrawerBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    background: rgba(2, 6, 23, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  #vrQuickDrawerBackdrop.open { display: block; }
+  body.vr-home-active #page-dashboard {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    max-height: 76vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 150;
+    background: var(--bg, #0f172a);
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    padding: 16px 16px 24px;
+    box-shadow: 0 -12px 36px rgba(0,0,0,0.45);
+    transform: translateY(115%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  body.vr-home-active.vr-drawer-open #page-dashboard {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #vrDrawerBar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+  }
+  body.vr-home-active #vrDrawerBar { display: flex; }
+  #vrDrawerCloseBtn {
+    border: 1px solid rgba(148,163,184,0.35);
+    background: rgba(148,163,184,0.16);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+<div id="vrHomeStage">
+  <iframe id="vrHomeFrame" title="3D 虛擬房間" allow="autoplay; fullscreen"></iframe>
+</div>
+<button type="button" id="vrQuickToggleBtn">快捷項目 / 捷徑啟動</button>
+<div id="vrQuickDrawerBackdrop"></div>
+<script id="vr-home-script">
+(function() {
+  var params = new URLSearchParams(window.location.search);
+  var isEmbeddedOrClassic =
+    params.get('embed') === 'phone' ||
+    Number(params.get('depth') || 0) >= 1 ||
+    params.get('mode') === 'classic';
+  if (isEmbeddedOrClassic) return;
+
+  var frame = document.getElementById('vrHomeFrame');
+  var toggleBtn = document.getElementById('vrQuickToggleBtn');
+  var backdrop = document.getElementById('vrQuickDrawerBackdrop');
+  var dashPage = document.getElementById('page-dashboard');
+
+  if (dashPage && !document.getElementById('vrDrawerBar')) {
+    var bar = document.createElement('div');
+    bar.id = 'vrDrawerBar';
+    bar.innerHTML = '<div style="font-size:15px;font-weight:800;">快捷項目與捷徑啟動</div><button type="button" id="vrDrawerCloseBtn">返回 3D 房間</button>';
+    dashPage.insertBefore(bar, dashPage.firstChild);
+  }
+
+  function setDrawerOpen(open) {
+    document.body.classList.toggle('vr-drawer-open', !!open);
+    if (backdrop) backdrop.classList.toggle('open', !!open);
+  }
+
+  function syncVrHomeVisibility(page) {
+    var active = (page || 'dashboard') === 'dashboard';
+    document.body.classList.toggle('vr-home-active', active);
+    if (!active) setDrawerOpen(false);
+    if (active && frame && !frame.getAttribute('src')) {
+      frame.setAttribute('src', './room/index.html?host=superdashboard');
+    }
+  }
+
+  toggleBtn && toggleBtn.addEventListener('click', function() {
+    setDrawerOpen(!document.body.classList.contains('vr-drawer-open'));
+  });
+  backdrop && backdrop.addEventListener('click', function() { setDrawerOpen(false); });
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'vrDrawerCloseBtn') setDrawerOpen(false);
+  });
+
+  // Wrap window.switchPage so switching tabs hides 3D room cleanly and returning to dashboard restores it
+  var _origSwitch = window.switchPage;
+  if (typeof _origSwitch === 'function') {
+    window.switchPage = function(page) {
+      var res = _origSwitch.apply(this, arguments);
+      syncVrHomeVisibility(page);
+      return res;
+    };
+    window.switchTab = window.switchPage;
+  }
+
+  // Forward native iOS Spotify App Remote updates into the 3D room iframe
+  window.onSpotifyRemoteState = function(payload) {
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: 'spotify-state', payload: payload }, '*');
+      }
+    } catch (e) {}
+  };
+
+  syncVrHomeVisibility(window.currentPage || 'dashboard');
+})();
+</script>
+
 </body>
 </html>
 
