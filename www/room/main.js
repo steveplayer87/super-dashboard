@@ -10,6 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=60';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=60';
+import { createZhongliNeighborhood } from './neighborhood.js?v=61';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -19,9 +20,9 @@ preloadGuitarSamples();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.FogExp2(0x0b0e14, 0.011);
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.0014);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.02, 65);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 1600);
 camera.position.set(0.4, 4.7, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -55,7 +56,7 @@ controls.touches = {
 };
 controls.maxPolarAngle = Math.PI * 0.96;
 controls.minDistance = 0.08;
-controls.maxDistance = 30;
+controls.maxDistance = 620;
 controls.zoomToCursor = true;
 controls.zoomSpeed = 1.25;
 controls.target.set(0, 0.7, -0.1);
@@ -240,6 +241,7 @@ btnGooseFollow?.addEventListener('click', () => {
 });
 
 const xmas = createChristmasAndSnow(scene, room.register);
+const neighborhood = createZhongliNeighborhood(scene, room.register);
 const stickers = createStickerSystem(scene, room.stickerTargets, showInfo);
 
 setTimeout(() => {
@@ -1901,6 +1903,35 @@ document.getElementById('btn-bgm-menu')?.addEventListener('click', (e) => {
   const lbl = e.currentTarget.querySelector('span');
   if (lbl) lbl.textContent = playing ? '聖誕配樂：播放中' : '聖誕配樂：關閉中';
   showInfo(playing ? '聖誕配樂播放中' : '已暫停配樂', playing ? '溫馨八音盒聖誕旋律陪伴你與阿鵝。' : '背景配樂已關閉。');
+});
+
+document.getElementById('btn-toggle-neighborhood')?.addEventListener('click', (e) => {
+  const next = !neighborhood.isVisible();
+  neighborhood.setVisible(next);
+  e.currentTarget.classList.toggle('active', next);
+  const lbl = e.currentTarget.querySelector('span');
+  if (lbl) lbl.textContent = next ? '中壢戶外街區：開啟中' : '中壢戶外街區：已隱藏';
+  showInfo(next ? '已開啟中壢戶外街區' : '已隱藏中壢戶外街區', next ? '民權經典周邊光明公園、老街溪、古華飯店與遠東 SOGO（含真實地形起伏）已顯示。' : '已隱藏戶外建築與地形。');
+});
+
+document.getElementById('btn-aerial-zhongli')?.addEventListener('click', () => {
+  if (isPlayer2Mode) exitPlayer2Mode?.();
+  if (!neighborhood.isVisible()) {
+    neighborhood.setVisible(true);
+    const tb = document.getElementById('btn-toggle-neighborhood');
+    tb?.classList.add('active');
+    const lbl = tb?.querySelector('span');
+    if (lbl) lbl.textContent = '中壢戶外街區：開啟中';
+  }
+  if (roomTitleMenu) roomTitleMenu.classList.remove('open');
+  camTween = {
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(240, 235, 290),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(35, -10, -160),
+    t: 0
+  };
+  showInfo('鳥瞰中壢街區', '從民權經典與光明公園往東俯瞰老街溪、A22 站一路到遠東 SOGO 中壢店！點右上角「全景」可隨時飛回房間。');
 });
 
 // ── FPV & Character Backpack System (Up to 8 slots) ────────────────────
