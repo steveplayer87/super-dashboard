@@ -347,8 +347,34 @@
       .camera-bar { justify-content: flex-start; }
       .btn { height: 36px; padding: 0 10px; font-size: 12px; }
     }
+    /* Keep ViewCube cleanly anchored on the top-right corner on desktop (never shifted left!) */
+    #viewcube-wrap {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 14px;
+      z-index: 22;
+    }
     @media (pointer: coarse), (max-width: 900px) {
       #viewcube-wrap { display: none !important; }
+    }
+    /* Keep mobile bottom dock strictly HORIZONTAL; never stack vertically */
+    .dock {
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      max-width: calc(100vw - 20px);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .dock::-webkit-scrollbar { display: none; }
+    /* Hide bottom dock & info card during sticker or GLB placement preview so nothing blocks preview */
+    body.sticker-placing .hud-bottom,
+    body.glb-placing .hud-bottom,
+    body.sticker-placing .info-card,
+    body.glb-placing .info-card {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
     }
     .title-pill { cursor: pointer; user-select: none; position: relative; }
     .title-menu {
@@ -458,11 +484,11 @@
     .dock-wrap.collapsed .dock-collapse-btn {
       margin-bottom: 0;
     }
-    /* Keep bottom dock away from WASD / joystick in First-Person mode */
+    /* Keep bottom dock horizontal & clean in First-Person mode (joystick/jump moved above dock!) */
     body.fp-active .hud-bottom {
-      bottom: 10px;
-      padding-left: 140px;
-      padding-right: 96px;
+      bottom: 8px;
+      padding-left: 10px;
+      padding-right: 10px;
     }
     /* GarageBand-style 6-string Chord & Fretboard UI (fits cleanly in viewport) */
     .guitar-panel { max-height: 88vh; overflow-y: auto; }

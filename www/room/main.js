@@ -529,25 +529,31 @@ const btnPickup = document.getElementById('btn-pickup');
 const btnDropItem = document.getElementById('btn-drop-item');
 const dropItemLabel = document.getElementById('drop-item-label');
 
-// Floating confirmation bar for translucent placement preview
+// Dedicated First-Person right-hand anchor (never mixed with God-view Nendoroid!)
+scene.add(camera);
+const fpHandAnchor = new THREE.Group();
+fpHandAnchor.position.set(0.26, -0.22, -0.48);
+camera.add(fpHandAnchor);
+
+// Floating confirmation bar for translucent placement preview (clean single-row layout)
 const placementBar = document.createElement('div');
 placementBar.id = 'placement-confirm-bar';
 placementBar.style.cssText =
-  'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:900;display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.55);color:#f8fafc;font:500 13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.45);backdrop-filter:blur(10px);';
+  'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:920;display:none;align-items:center;gap:8px;padding:9px 14px;border-radius:14px;background:rgba(15,23,42,0.94);border:1px solid rgba(56,189,248,0.55);color:#f8fafc;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.45);backdrop-filter:blur(10px);white-space:nowrap;flex-wrap:nowrap;max-width:94vw;overflow-x:auto;';
 placementBar.innerHTML =
-  '<span id="place-bar-title" style="font-weight:600;color:#7dd3fc;">擺放預覽</span>' +
-  '<span style="opacity:0.8;font-size:12px;">← / → 旋轉角度</span>' +
-  '<button id="place-rot-l" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;">↺</button>' +
-  '<button id="place-rot-r" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;">↻</button>' +
-  '<button id="place-confirm-btn" style="padding:6px 12px;border-radius:8px;border:none;background:#0ea5e9;color:#fff;font-weight:600;cursor:pointer;">確認擺放 (Enter)</button>' +
-  '<button id="place-cancel-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#cbd5e1;cursor:pointer;">取消</button>';
+  '<span id="place-bar-title" style="font-weight:600;color:#7dd3fc;white-space:nowrap;">擺放預覽</span>' +
+  '<span style="opacity:0.78;font-size:12px;white-space:nowrap;">←/→ 旋轉</span>' +
+  '<button id="place-rot-l" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0;">↺</button>' +
+  '<button id="place-rot-r" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0;">↻</button>' +
+  '<button id="place-confirm-btn" style="padding:6px 12px;border-radius:8px;border:none;background:#0ea5e9;color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;">確認擺放</button>' +
+  '<button id="place-cancel-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#cbd5e1;cursor:pointer;white-space:nowrap;flex-shrink:0;">取消</button>';
 document.body.appendChild(placementBar);
 
 function setPickupMode(on) {
   pickupMode = Boolean(on);
   btnPickup?.classList.toggle('active', pickupMode);
   if (pickupMode) {
-    showInfo('拿取模式已開啟', '點擊房間或全戶內任何物品即可原尺寸拿起，點地板會先出現半透明預覽確認擺放！');
+    showInfo('拿取模式已開啟', '點擊任何物品即可走過去拿起，點地板會先出現半透明預覽確認擺放！');
   }
 }
 
@@ -557,7 +563,8 @@ btnPickup?.addEventListener('click', () => {
 });
 
 function positionObjAtWorld(obj, targetPos, yaw) {
-  obj.rotation.y = yaw;
+  // Strictly horizontal Y-axis rotation ONLY — never tilt on X or Z!
+  obj.rotation.set(0, yaw, 0);
   obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj);
   const center = new THREE.Vector3();
@@ -606,11 +613,12 @@ function cancelPlacementPreview() {
   scene.remove(pendingPlacement.previewObj);
   pendingPlacement = null;
   placementBar.style.display = 'none';
+  document.body.classList.remove('glb-placing');
   if (heldItem) {
     if (heldItem.isNewGlb) {
       heldItem.obj.parent?.remove(heldItem.obj);
       heldItem = null;
-    chars.setHoldingItem?.(false);
+      chars.setHoldingItem?.(false);
     } else {
       heldItem.obj.visible = true;
     }
@@ -619,11 +627,11 @@ function cancelPlacementPreview() {
 
 function startPlacementPreview(worldPos = null) {
   if (!heldItem) return;
+  const basePos = isPlayer2Mode ? p2Pos : chars.playerGroup.position;
+  const baseYaw = isPlayer2Mode ? p2Yaw + Math.PI : chars.playerGroup.rotation.y;
   const dropTarget = worldPos
     ? worldPos.clone()
-    : chars.playerGroup.position.clone().add(
-        new THREE.Vector3(Math.sin(chars.playerGroup.rotation.y) * 0.65, 0, Math.cos(chars.playerGroup.rotation.y) * 0.65)
-      );
+    : new THREE.Vector3(basePos.x + Math.sin(baseYaw) * 0.65, 0, basePos.z + Math.cos(baseYaw) * 0.65);
 
   if (pendingPlacement) {
     pendingPlacement.targetPos.copy(dropTarget);
@@ -633,7 +641,7 @@ function startPlacementPreview(worldPos = null) {
   }
 
   const previewObj = makeTranslucentPreview(heldItem.obj, heldItem.origScale);
-  const startYaw = chars.playerGroup.rotation.y;
+  const startYaw = baseYaw;
   scene.add(previewObj);
   positionObjAtWorld(previewObj, dropTarget, startYaw);
   heldItem.obj.visible = false;
@@ -641,8 +649,8 @@ function startPlacementPreview(worldPos = null) {
   const titleEl = document.getElementById('place-bar-title');
   if (titleEl) titleEl.textContent = `擺放預覽：${heldItem.title}`;
   placementBar.style.display = 'flex';
+  document.body.classList.add('glb-placing');
   SFX.click();
-  showInfo(`預覽擺放：${heldItem.title}`, '按方向鍵 ← / → 旋轉角度，點擊其他位置可微調，按 Enter 或點「確認擺放」完成！');
 }
 
 function rotatePlacementPreview(deltaRad) {
@@ -659,15 +667,19 @@ function confirmPlacementPreview() {
   scene.remove(previewObj);
   pendingPlacement = null;
   placementBar.style.display = 'none';
+  document.body.classList.remove('glb-placing');
 
   obj.visible = true;
   origParent.attach(obj);
   obj.scale.copy(origScale);
   positionObjAtWorld(obj, targetPos, yaw);
   heldItem = null;
+  chars.setHoldingItem?.(false);
   btnDropItem?.classList.remove('visible');
+  // Auto-exit pickup mode after placing an item to avoid accidental next pickup!
+  if (pickupMode) setPickupMode(false);
   SFX.drop();
-  showInfo(`已放下：${title}`, '已照指定角度擺放完成！可隨時再拿起移動。');
+  showInfo(`已放下：${title}`, '已照指定角度平穩擺放完成並自動退出拿取模式！');
 }
 
 document.getElementById('place-rot-l')?.addEventListener('click', (e) => {
@@ -715,6 +727,45 @@ function resolvePickableTarget(hitObj) {
   return hitObj;
 }
 
+function attachPickedItem(target, useFirstPersonHand) {
+  const origParent = target.parent;
+  const origScale = target.scale.clone();
+  const title = target.userData?.title || '房間物件';
+
+  if (useFirstPersonHand) {
+    // First-Person mode: held in the player's own camera-space right hand (never affects Nendoroid!)
+    fpHandAnchor.attach(target);
+    target.rotation.set(0, 0, 0);
+    target.position.set(0, 0, 0);
+    target.updateMatrixWorld(true);
+    const localBox = new THREE.Box3().setFromObject(target);
+    const size = localBox.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
+    const handFit = maxDim > 0.28 ? 0.28 / maxDim : 1.0;
+    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
+    target.position.set(0, -0.04, 0);
+  } else {
+    // God view: held in Nendoroid's right hand palm
+    chars.setHoldingItem?.(true);
+    chars.carryAnchor.attach(target);
+    target.rotation.set(0, 0, 0);
+    target.position.set(0, 0, 0);
+    target.updateMatrixWorld(true);
+    const localBox = new THREE.Box3().setFromObject(target);
+    const size = localBox.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
+    const handFit = maxDim > 0.34 ? 0.34 / maxDim : 1.0;
+    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
+    target.position.set(0.03, -0.02, Math.min(0.11, (size.z * handFit) * 0.42 + 0.03));
+  }
+
+  heldItem = { obj: target, origParent, origScale, title, fpHeld: useFirstPersonHand };
+  if (dropItemLabel) dropItemLabel.textContent = `預覽放下：${title}`;
+  btnDropItem?.classList.add('visible');
+  SFX.pickup();
+  showInfo(`已拿起：${title}`, '點地板或按「預覽放下」即可調整水平角度並平穩放下！');
+}
+
 function tryPickUpAtRay(rc) {
   const hits = rc.intersectObjects(room.roomGroup.children, true);
   for (const h of hits) {
@@ -727,28 +778,29 @@ function tryPickUpAtRay(rc) {
       confirmPlacementPreview();
     }
 
-    const origParent = target.parent;
-    const origScale = target.scale.clone();
-
-    // Attach cleanly to the character's right hand palm (zero floating, zero body clipping!)
-    chars.setHoldingItem?.(true);
-    chars.carryAnchor.attach(target);
-    target.rotation.set(0, 0, 0);
-    target.position.set(0, 0, 0);
-    target.updateMatrixWorld(true);
-    const localBox = new THREE.Box3().setFromObject(target);
-    const size = localBox.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
-    // Keep handheld size natural if object is large, and offset cleanly outward from right palm
-    const handFit = maxDim > 0.34 ? 0.34 / maxDim : 1.0;
-    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
-    target.position.set(0.03, -0.02, Math.min(0.11, (size.z * handFit) * 0.42 + 0.03));
-    const title = target.userData?.title || '房間物件';
-    heldItem = { obj: target, origParent, origScale, title };
-    if (dropItemLabel) dropItemLabel.textContent = `預覽放下：${title}`;
-    btnDropItem?.classList.add('visible');
-    SFX.pickup();
-    showInfo(`已拿起：${title}`, '保持原尺寸拿在手上！點地板或按「預覽放下」可進入半透明擺放確認。');
+    if (isPlayer2Mode) {
+      // First-Person mode: player picks it up with their own hand immediately
+      attachPickedItem(target, true);
+    } else {
+      // God view: Nendoroid walks over to the item first, then picks it up!
+      const itemWorldPos = new THREE.Vector3();
+      target.getWorldPosition(itemWorldPos);
+      const dist = Math.hypot(
+        chars.playerGroup.position.x - itemWorldPos.x,
+        chars.playerGroup.position.z - itemWorldPos.z
+      );
+      if (dist <= 0.85) {
+        attachPickedItem(target, false);
+      } else {
+        const title = target.userData?.title || '房間物件';
+        const pathRes = room.findWalkPath(chars.playerGroup.position, itemWorldPos);
+        SFX.step();
+        showInfo(`正走去拿取：${title}`, '黏土人正走過去把物品拿在右手上...');
+        chars.walkToAndDo?.(pathRes, () => {
+          if (target.parent) attachPickedItem(target, false);
+        });
+      }
+    }
     return true;
   }
   return false;
@@ -1131,11 +1183,22 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     }
   }
 
-  // Click any floor across the apartment -> follow room-graph path without walking through walls/closed doors!
+  // Click any floor across the apartment -> if 阿鵝 is inside the cage & user taps outside floor, call 阿鵝 out too!
   const floorHits = raycaster.intersectObjects(room.walkableFloors, true);
   if (floorHits.length > 0) {
+    const pt = floorHits[0].point;
+    if (chars.isGooseInCage?.() && Math.hypot(pt.x - 5.35, pt.z - 9.52) > 0.72) {
+      if (room.isCageGateOpen && !room.isCageGateOpen()) {
+        SFX.quack();
+        showInfo('籠子吊橋門關著喔', '請先點擊籠子前方吊橋門放下，阿鵝才能走出來！');
+      } else {
+        SFX.quack();
+        chars.sendGooseOutOfCage?.(pt.x, pt.z);
+        showInfo('阿鵝走出籠子了！', '阿鵝正沿著吊橋走出來到客廳地板散步！');
+      }
+    }
     SFX.step();
-    const pathRes = room.findWalkPath(chars.playerGroup.position, floorHits[0].point);
+    const pathRes = room.findWalkPath(chars.playerGroup.position, pt);
     chars.setPlayerPath(pathRes);
     if (pathRes.blockedBy) {
       showInfo(`路徑被「${pathRes.blockedBy}」擋住`, '角色會先走到門前，請點擊該扇門打開後再繼續前進！');
@@ -1171,17 +1234,33 @@ document.querySelectorAll('[data-cam]').forEach((btn) => {
 
 // ── Bottom Dock & 3-Stage Lighting Modes ───────────────────────────────
 // 0: Christmas Night, 1: Daylight, 2: Dim Lights Off (~45% dark ambient)
+const LIGHT_STORAGE_KEY = 'vr_light_states_v1';
 let lightMode = 0;
 let isSnowIndoor = true;
 let isFanOn = true;
 let isTreeOn = true;
 let showOtherRooms = true;
 
+function saveLightStates() {
+  try {
+    localStorage.setItem(
+      LIGHT_STORAGE_KEY,
+      JSON.stringify({
+        lightMode,
+        isFanOn,
+        isTreeOn,
+        chandelierOn: room.getChandelierLight?.() ?? false,
+        deskLampLevel: room.getDeskLampLevel?.() ?? 2,
+        exposure: renderer.toneMappingExposure
+      })
+    );
+  } catch {}
+}
+
 const btnLightMode = document.getElementById('btn-light-mode');
 const lightModeLabel = document.getElementById('light-mode-label');
-btnLightMode.addEventListener('click', () => {
-  SFX.switchToggle();
-  lightMode = (lightMode + 1) % 3;
+function applyLightMode(mode, silent = false) {
+  lightMode = ((Number(mode) || 0) % 3 + 3) % 3;
   if (lightMode === 0) {
     lightModeLabel.textContent = '聖誕夜';
     btnLightMode.classList.add('active');
@@ -1193,7 +1272,7 @@ btnLightMode.addEventListener('click', () => {
     ceilingLight.intensity = isFanOn ? 1.65 : 0;
     scene.environmentIntensity = 0.38;
     bloomPass.strength = 0.24;
-    showInfo('聖誕夜模式', '暖色室內燈光對比窗外冷藍雪夜！');
+    if (!silent) showInfo('聖誕夜模式', '暖色室內燈光對比窗外冷藍雪夜！');
   } else if (lightMode === 1) {
     lightModeLabel.textContent = '日間光';
     btnLightMode.classList.add('active');
@@ -1205,7 +1284,7 @@ btnLightMode.addEventListener('click', () => {
     ceilingLight.intensity = isFanOn ? 1.4 : 0;
     scene.environmentIntensity = 0.55;
     bloomPass.strength = 0.08;
-    showInfo('日間自然光模式', '陽光透進圓點羅馬簾，房間明亮清爽！');
+    if (!silent) showInfo('日間自然光模式', '陽光透進圓點羅馬簾，房間明亮清爽！');
   } else {
     lightModeLabel.textContent = '微暗關燈';
     btnLightMode.classList.remove('active');
@@ -1217,8 +1296,14 @@ btnLightMode.addEventListener('click', () => {
     ceilingLight.intensity = 0.12;
     scene.environmentIntensity = 0.18;
     bloomPass.strength = 0.34;
-    showInfo('微暗關燈模式', '保留約一半微弱夜光，讓聖誕燈與螢幕更浪漫！');
+    if (!silent) showInfo('微暗關燈模式', '保留約一半微弱夜光，讓聖誕燈與螢幕更浪漫！');
   }
+  if (!silent) saveLightStates();
+}
+
+btnLightMode.addEventListener('click', () => {
+  SFX.switchToggle();
+  applyLightMode((lightMode + 1) % 3, false);
 });
 
 document.getElementById('btn-snow').addEventListener('click', (e) => {
@@ -1245,6 +1330,7 @@ document.getElementById('btn-fan').addEventListener('click', (e) => {
   e.currentTarget.classList.toggle('active', isFanOn);
   ceilingLight.intensity = isFanOn && lightMode !== 2 ? 1.65 : 0.0;
   room.fanBulbMat.emissiveIntensity = isFanOn ? 1.5 : 0.05;
+  saveLightStates();
 });
 
 document.getElementById('btn-tree').addEventListener('click', (e) => {
@@ -1252,7 +1338,40 @@ document.getElementById('btn-tree').addEventListener('click', (e) => {
   isTreeOn = !isTreeOn;
   e.currentTarget.classList.toggle('active', isTreeOn);
   xmas.setTreeLights(isTreeOn);
+  saveLightStates();
 });
+
+// Restore persisted light states on startup & sync room lamp/chandelier toggles
+room.setLightChangeHandler?.(saveLightStates);
+try {
+  const savedLights = JSON.parse(localStorage.getItem(LIGHT_STORAGE_KEY) || 'null');
+  if (savedLights && typeof savedLights === 'object') {
+    if (typeof savedLights.isFanOn === 'boolean') {
+      isFanOn = savedLights.isFanOn;
+      document.getElementById('btn-fan')?.classList.toggle('active', isFanOn);
+      room.fanBulbMat.emissiveIntensity = isFanOn ? 1.5 : 0.05;
+    }
+    if (typeof savedLights.isTreeOn === 'boolean') {
+      isTreeOn = savedLights.isTreeOn;
+      document.getElementById('btn-tree')?.classList.toggle('active', isTreeOn);
+      xmas.setTreeLights(isTreeOn);
+    }
+    if (typeof savedLights.lightMode === 'number') {
+      applyLightMode(savedLights.lightMode, true);
+    }
+    if (typeof savedLights.chandelierOn === 'boolean') {
+      room.setChandelierLight?.(savedLights.chandelierOn, true);
+    }
+    if (typeof savedLights.deskLampLevel === 'number') {
+      room.setDeskLampLevel?.(savedLights.deskLampLevel, true);
+    }
+    if (typeof savedLights.exposure === 'number' && !Number.isNaN(savedLights.exposure)) {
+      renderer.toneMappingExposure = savedLights.exposure;
+      const expEl = document.getElementById('light-slider');
+      if (expEl) expEl.value = String(savedLights.exposure);
+    }
+  }
+} catch {}
 
 let showOtherXmas = true;
 document.getElementById('btn-other-rooms').addEventListener('click', (e) => {
@@ -1297,6 +1416,7 @@ document.getElementById('btn-sleep').addEventListener('click', (e) => {
 
 document.getElementById('light-slider').addEventListener('input', (e) => {
   renderer.toneMappingExposure = parseFloat(e.target.value);
+  saveLightStates();
 });
 
 document.getElementById('btn-sit').addEventListener('click', (e) => {
@@ -1645,7 +1765,7 @@ const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 const p2JoyVec = { x: 0, y: 0 };
 const fpJoyWrap = document.createElement('div');
 fpJoyWrap.style.cssText =
-  'position:fixed;bottom:92px;left:22px;width:110px;height:110px;border-radius:50%;background:rgba(15,23,42,0.48);' +
+  'position:fixed;bottom:136px;left:22px;width:110px;height:110px;border-radius:50%;background:rgba(15,23,42,0.48);' +
   'border:2px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
 const fpJoyKnob = document.createElement('div');
 fpJoyKnob.style.cssText =
@@ -1657,7 +1777,7 @@ document.body.appendChild(fpJoyWrap);
 const fpJumpBtn = document.createElement('button');
 fpJumpBtn.textContent = '跳躍';
 fpJumpBtn.style.cssText =
-  'position:fixed;bottom:108px;right:24px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.35);' +
+  'position:fixed;bottom:152px;right:24px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.35);' +
   'background:rgba(15,23,42,0.58);color:#fff;font-size:14px;font-weight:700;backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
 document.body.appendChild(fpJumpBtn);
 fpJumpBtn.addEventListener('pointerdown', (e) => {
@@ -1816,6 +1936,25 @@ function togglePlayer2Mode(force = null) {
   SFX.click();
   if (isPlayer2Mode) {
     preP2Cam = { pos: camera.position.clone(), target: controls.target.clone() };
+    // Spawn First-Person right where the user is currently looking instead of resetting to bedroom!
+    const lookDir = new THREE.Vector3();
+    camera.getWorldDirection(lookDir);
+    const spawnCandidates = [
+      { x: controls.target.x, z: controls.target.z },
+      { x: camera.position.x, z: camera.position.z },
+      { x: p2Pos.x, z: p2Pos.z }
+    ];
+    for (const sc of spawnCandidates) {
+      if (room.isOverSolidFloor(sc.x, sc.z)) {
+        p2Pos.set(sc.x, 1.48, sc.z);
+        break;
+      }
+    }
+    if (Math.hypot(lookDir.x, lookDir.z) > 0.05) {
+      p2Yaw = Math.atan2(-lookDir.x, -lookDir.z);
+    }
+    p2VelY = 0;
+    p2OnGround = true;
     camTween = null;
     controls.enabled = false;
     // Independent visitor camera — NEVER takes over or hides the clay character!

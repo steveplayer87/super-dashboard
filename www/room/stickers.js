@@ -4,6 +4,8 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
   const placedStickers = [];
   let pendingTexture = null;
   let liftedSticker = null;
+  let previewSticker = null; // Live preview mesh on surface before user confirms scale!
+  let previewScale = 1.0;
 
   const modal = document.getElementById('crop-modal');
   const cropCanvas = document.getElementById('crop-canvas');
@@ -12,10 +14,88 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
   const shapeBtn = document.getElementById('crop-shape');
   const discardBtn = document.getElementById('btn-discard-sticker');
 
-  function syncDiscardBtn() {
-    if (!discardBtn) return;
-    discardBtn.classList.toggle('visible', Boolean(liftedSticker || pendingTexture));
+  // Floating Sticker Scale & Confirm Bar (hides bottom dock while active!)
+  const stickerBar = document.createElement('div');
+  stickerBar.id = 'sticker-confirm-bar';
+  stickerBar.style.cssText =
+    'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:920;display:none;align-items:center;gap:10px;' +
+    'padding:10px 14px;border-radius:14px;background:rgba(15,23,42,0.94);border:1px solid rgba(245,197,66,0.6);' +
+    'color:#f8fafc;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.5);' +
+    'backdrop-filter:blur(12px);white-space:nowrap;max-width:94vw;';
+  stickerBar.innerHTML =
+    '<span style="color:#fde047;">貼紙大小</span>' +
+    '<input id="sticker-scale-slider" type="range" min="0.4" max="3.0" step="0.05" value="1.0" style="width:110px;accent-color:#f5c542;cursor:pointer;" />' +
+    '<span id="sticker-scale-val" style="min-width:36px;text-align:right;font-size:12px;color:#cbd5e1;">1.0x</span>' +
+    '<button id="sticker-confirm-btn" style="padding:6px 12px;border-radius:8px;border:none;background:#f5c542;color:#0f172a;font-weight:700;cursor:pointer;white-space:nowrap;">確認貼上</button>' +
+    '<button id="sticker-cancel-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#cbd5e1;cursor:pointer;white-space:nowrap;">取消</button>';
+  document.body.appendChild(stickerBar);
+
+  const scaleSliderEl = stickerBar.querySelector('#sticker-scale-slider');
+  const scaleValEl = stickerBar.querySelector('#sticker-scale-val');
+
+  function syncPlacementUiState() {
+    const active = Boolean(liftedSticker || pendingTexture || previewSticker);
+    if (discardBtn) discardBtn.classList.toggle('visible', Boolean(liftedSticker || pendingTexture) && !previewSticker);
+    stickerBar.style.display = previewSticker ? 'flex' : 'none';
+    document.body.classList.toggle('sticker-placing', active);
   }
+
+  function clearPreviewSticker(disposeMesh = true) {
+    if (!previewSticker) return;
+    if (disposeMesh && previewSticker !== liftedSticker) {
+      scene.remove(previewSticker);
+      previewSticker.geometry?.dispose();
+      previewSticker.material?.dispose();
+    }
+    previewSticker = null;
+    syncPlacementUiState();
+  }
+
+  scaleSliderEl?.addEventListener('input', (e) => {
+    e.stopPropagation();
+    previewScale = parseFloat(e.target.value) || 1.0;
+    if (scaleValEl) scaleValEl.textContent = `${previewScale.toFixed(1)}x`;
+    if (previewSticker) {
+      previewSticker.scale.setScalar(previewScale);
+    }
+  });
+
+  stickerBar.querySelector('#sticker-confirm-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!previewSticker) return;
+    previewSticker.material.opacity = 1;
+    if (liftedSticker) {
+      liftedSticker = null;
+      previewSticker = null;
+      syncPlacementUiState();
+      showInfo('貼紙已重新貼上！', '長按任何貼紙 0.5 秒可再次撕起移位或丟棄。');
+    } else {
+      placedStickers.push(previewSticker);
+      previewSticker = null;
+      pendingTexture = null;
+      syncPlacementUiState();
+      showInfo('貼紙已貼上！', '長按貼紙 0.5 秒即可撕起來換位置或丟棄。');
+    }
+  });
+
+  stickerBar.querySelector('#sticker-cancel-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (liftedSticker && previewSticker === liftedSticker) {
+      liftedSticker.material.opacity = 1;
+      liftedSticker = null;
+      previewSticker = null;
+      syncPlacementUiState();
+      showInfo('已取消移動貼紙', '貼紙保留在原本的位置。');
+      return;
+    }
+    clearPreviewSticker(true);
+    if (pendingTexture) {
+      pendingTexture.dispose();
+      pendingTexture = null;
+    }
+    syncPlacementUiState();
+    showInfo('已取消貼上貼紙', '你可以隨時再重新選擇貼紙。');
+  });
 
   if (discardBtn) {
     discardBtn.addEventListener('click', (e) => {
@@ -28,11 +108,12 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
         liftedSticker.material?.dispose();
         liftedSticker = null;
       }
+      clearPreviewSticker(true);
       if (pendingTexture) {
         pendingTexture.dispose();
         pendingTexture = null;
       }
-      syncDiscardBtn();
+      syncPlacementUiState();
       showInfo('已丟棄貼紙', '貼紙已從房間移除。');
     });
   }
@@ -117,9 +198,12 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
     const tex = new THREE.CanvasTexture(outCanvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     pendingTexture = tex;
+    previewScale = 1.0;
+    if (scaleSliderEl) scaleSliderEl.value = '1.0';
+    if (scaleValEl) scaleValEl.textContent = '1.0x';
     modal.classList.remove('open');
-    syncDiscardBtn();
-    showInfo('請點擊房間任意位置貼上貼紙', '支援牆壁、書桌與櫃子邊緣浮貼！貼好後長按可撕起移位或丟棄。');
+    syncPlacementUiState();
+    showInfo('請點擊牆面或家具預覽貼紙位置', '點擊表面後可用下方滑桿調整縮放大小，滿意再按「確認貼上」！');
   });
 
   function openCropper(file) {
@@ -145,28 +229,32 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
     if (liftedSticker) {
       liftedSticker.position.copy(pos);
       liftedSticker.lookAt(pos.clone().add(normal));
-      liftedSticker.material.opacity = 1;
-      liftedSticker = null;
-      syncDiscardBtn();
-      showInfo('貼紙已重新貼上！', '長按任何貼紙 0.5 秒可再次撕起移位或丟棄。');
+      previewSticker = liftedSticker;
+      previewScale = liftedSticker.scale.x || 1.0;
+      if (scaleSliderEl) scaleSliderEl.value = String(previewScale);
+      if (scaleValEl) scaleValEl.textContent = `${previewScale.toFixed(1)}x`;
+      syncPlacementUiState();
+      showInfo('調整貼紙大小並確認', '拖動下方縮放滑桿調整大小，點其他位置可移動，按「確認貼上」完成！');
       return true;
     }
 
     if (pendingTexture) {
-      const mat = new THREE.MeshBasicMaterial({
-        map: pendingTexture,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), mat);
-      mesh.position.copy(pos);
-      mesh.lookAt(pos.clone().add(normal));
-      scene.add(mesh);
-      placedStickers.push(mesh);
-      pendingTexture = null;
-      syncDiscardBtn();
-      showInfo('貼紙已貼上！', '長按貼紙 0.5 秒即可撕起來換位置或丟棄。');
+      if (!previewSticker) {
+        const mat = new THREE.MeshBasicMaterial({
+          map: pendingTexture,
+          transparent: true,
+          opacity: 0.88,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        previewSticker = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), mat);
+        previewSticker.scale.setScalar(previewScale);
+        scene.add(previewSticker);
+      }
+      previewSticker.position.copy(pos);
+      previewSticker.lookAt(pos.clone().add(normal));
+      syncPlacementUiState();
+      showInfo('調整貼紙大小並確認', '拖動下方縮放滑桿調整大小，點其他表面可換位置，按「確認貼上」完成！');
       return true;
     }
     return false;
@@ -177,15 +265,16 @@ export function createStickerSystem(scene, stickerTargets, showInfo) {
     if (hits.length > 0) {
       liftedSticker = hits[0].object;
       liftedSticker.material.opacity = 0.55;
-      syncDiscardBtn();
-      showInfo('已撕起貼紙！', '點擊新牆面重新貼上，或按下方「丟棄貼紙」按鈕刪除。');
+      previewSticker = null;
+      syncPlacementUiState();
+      showInfo('已撕起貼紙！', '點擊新牆面重新貼上並調整大小，或按「丟棄貼紙」刪除。');
       return true;
     }
     return false;
   }
 
   function hasActivePlacement() {
-    return Boolean(pendingTexture || liftedSticker);
+    return Boolean(pendingTexture || liftedSticker || previewSticker);
   }
 
   return {

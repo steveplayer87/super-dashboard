@@ -409,15 +409,39 @@ export function createCharacters(scene, register, onMood = () => {}) {
   let gooseWait = 2.0;
   let gooseExcited = 0;
   let gooseMoodCooldown = 9.5;
-  let gooseCageMode = null; // null | 'walking' | 'eating' | 'drinking'
+  let gooseCageMode = null; // null | 'walking' | 'eating' | 'drinking' | 'exiting'
   let gooseCageTimer = 0;
+  let gooseExitTarget = new THREE.Vector3(5.35, 0, 8.85);
+  let pendingArrivalCallback = null;
 
   function sendGooseToCage() {
     gooseCageMode = 'walking';
     gooseCageTimer = 0;
-    gooseTarget.set(5.35, 0.04, 9.72);
+    gooseTarget.set(5.35, 0.068, 9.52);
     gooseExcited = 0.8;
     onMood({ icon: 'duck', speaker: '阿鵝', text: '呱呱呱...' });
+  }
+
+  function isGooseInCage() {
+    return gooseCageMode === 'eating' || gooseCageMode === 'drinking' || gooseCageMode === 'walking';
+  }
+
+  function sendGooseOutOfCage(tx, tz) {
+    gooseCageMode = 'exiting';
+    gooseExitTarget.set(tx, 0, tz);
+    gooseTarget.set(5.35, 0.02, 8.92);
+    gooseExcited = 0.6;
+  }
+
+  function walkToAndDo(pathResult, onArrive) {
+    pendingArrivalCallback = typeof onArrive === 'function' ? onArrive : null;
+    if (pathResult && Array.isArray(pathResult.waypoints) && pathResult.waypoints.length > 0) {
+      setPlayerPath(pathResult);
+    } else if (pendingArrivalCallback) {
+      const cb = pendingArrivalCallback;
+      pendingArrivalCallback = null;
+      cb();
+    }
   }
 
   register(gooseRoot, 'goose', '阿鵝（聖誕特別版）', '呱呱呱！阿鵝正在房間裡散步，點擊可以摸摸牠！', () => {
@@ -626,6 +650,11 @@ export function createCharacters(scene, register, onMood = () => {}) {
           // Reached furniture/wall obstacle cleanly; stop instead of clipping through
           playerTarget.set(playerGroup.position.x, 0, playerGroup.position.z);
           playerWaypoints = [];
+          if (pendingArrivalCallback) {
+            const cb = pendingArrivalCallback;
+            pendingArrivalCallback = null;
+            cb();
+          }
         }
         playerGroup.position.y = getFloorOffset(playerGroup.position.x, playerGroup.position.z) + (moved ? Math.abs(Math.sin(elapsed * 10)) * 0.045 : 0);
         playerGroup.rotation.y = Math.atan2(dir.x, dir.z);
@@ -647,6 +676,11 @@ export function createCharacters(scene, register, onMood = () => {}) {
           blockedDoorTitle = null;
           pendingArrivalState = null;
           playerState = 'idle';
+        }
+        if (pendingArrivalCallback) {
+          const cb = pendingArrivalCallback;
+          pendingArrivalCallback = null;
+          cb();
         }
         if (pendingArrivalState) {
           playerState = pendingArrivalState;
@@ -718,12 +752,15 @@ export function createCharacters(scene, register, onMood = () => {}) {
       onMood({ icon: 'duck', speaker: '阿鵝', text: quack });
     }
 
-    // Goose autonomous waddle (lifts feet cleanly without floor clipping!)
+    // Goose autonomous waddle (lifts feet cleanly without floor or cage tray clipping!)
     const gDist = Math.hypot(gooseRoot.position.x - gooseTarget.x, gooseRoot.position.z - gooseTarget.z);
-    const gFloor = getFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
+    const inCageBounds =
+      gooseRoot.position.x >= 4.82 && gooseRoot.position.x <= 5.88 &&
+      gooseRoot.position.z >= 9.15 && gooseRoot.position.z <= 9.89;
+    const gFloor = inCageBounds ? 0.068 : getFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
     if (gDist > 0.04) {
       const gDir = new THREE.Vector3(gooseTarget.x - gooseRoot.position.x, 0, gooseTarget.z - gooseRoot.position.z).normalize();
-      gooseRoot.position.addScaledVector(gDir, Math.min(dt * 0.55, gDist));
+      gooseRoot.position.addScaledVector(gDir, Math.min(dt * 0.58, gDist));
       gooseRoot.position.y = gFloor;
       gooseRoot.rotation.y = Math.atan2(gDir.x, gDir.z);
       const waddlePhase = elapsed * 10.5;
@@ -747,38 +784,43 @@ export function createCharacters(scene, register, onMood = () => {}) {
     } else {
       gooseRoot.position.y = gFloor;
       gooseModelHolder.rotation.z = 0;
-      gooseModelHolder.position.y = Math.sin(elapsed * 3) * 0.005;
+      gooseModelHolder.position.y = Math.sin(elapsed * 3) * 0.004;
       if (gFootL && gFootR) {
-        gFootL.position.set(-0.06, 0.015, 0.02);
-        gFootR.position.set(0.06, 0.015, 0.02);
+        gFootL.position.set(-0.06, 0.018, 0.02);
+        gFootR.position.set(0.06, 0.018, 0.02);
       }
       if (gWingL && gWingR) {
         gWingL.rotation.set(0, 0, 0);
         gWingR.rotation.set(0, 0, 0);
       }
-      if (gooseCageMode === 'walking') {
+      if (gooseCageMode === 'exiting') {
+        gooseCageMode = null;
+        gooseWait = 3.5;
+        gooseTarget.copy(gooseExitTarget);
+      } else if (gooseCageMode === 'walking') {
         gooseCageMode = 'eating';
         gooseCageTimer = 4.2;
-        gooseTarget.set(5.58, 0.04, 9.86); // Move right toward food trough
+        gooseTarget.set(5.48, 0.068, 9.52); // Stand clear of right food trough (at x=5.69)
       } else if (gooseCageMode === 'eating') {
-        // Face right (+X) food trough and peck cleanly without clipping
+        // Face right (+X) food trough and peck FAST with lively beak movement (zero foot clipping!)
         gooseRoot.rotation.y = Math.PI * 0.5;
-        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 7.5)) * 0.32;
+        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 17.5)) * 0.34;
+        gooseModelHolder.position.y = 0.008 + Math.abs(Math.sin(elapsed * 17.5)) * 0.012;
         gooseCageTimer -= dt;
         if (gooseCageTimer <= 0) {
           gooseCageMode = 'drinking';
           gooseCageTimer = 4.0;
-          gooseTarget.set(5.12, 0.04, 9.86); // Move left toward water bowl
+          gooseTarget.set(5.22, 0.068, 9.52); // Stand clear of left water dispenser (at x=5.01)
         }
       } else if (gooseCageMode === 'drinking') {
-        // Face left (-X) water bowl and sip gently
+        // Face left (-X) water dispenser and sip gently
         gooseRoot.rotation.y = -Math.PI * 0.5;
-        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 4.5)) * 0.28;
+        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 7.5)) * 0.26;
         gooseCageTimer -= dt;
         if (gooseCageTimer <= 0) {
           gooseCageMode = 'eating';
           gooseCageTimer = 4.2;
-          gooseTarget.set(5.58, 0.04, 9.86);
+          gooseTarget.set(5.48, 0.068, 9.52);
         }
       } else {
         gooseModelHolder.rotation.x = 0;
@@ -830,6 +872,9 @@ export function createCharacters(scene, register, onMood = () => {}) {
     setHoldingItem,
     gooseRoot,
     sendGooseToCage,
+    isGooseInCage,
+    sendGooseOutOfCage,
+    walkToAndDo,
     setPlayerTarget,
     setPlayerPath,
     cycleOutfit,

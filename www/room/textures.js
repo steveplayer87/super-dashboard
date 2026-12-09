@@ -345,6 +345,76 @@ export function createRoomTextures() {
     ctx.fillText('10277  COLLECTOR', 14, h - 16);
   });
 
+  // Elevator Lobby Wall Texture (matches IMG_5197.MOV: cream plaster upper wall + warm beige stone wainscoting + dark brown trim rail)
+  const elevLobbyWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+    // Upper cream plaster wall
+    ctx.fillStyle = '#f2ece0';
+    ctx.fillRect(0, 0, w, h * 0.64);
+    ctx.fillStyle = 'rgba(180,165,140,0.06)';
+    for (let i = 0; i < 220; i++) ctx.fillRect(Math.random() * w, Math.random() * h * 0.64, 3, 2);
+    // Horizontal dark brown stone/wood chair rail trim
+    ctx.fillStyle = '#6f4c36';
+    ctx.fillRect(0, h * 0.64, w, h * 0.045);
+    ctx.fillStyle = '#4e3322';
+    ctx.fillRect(0, h * 0.68, w, 4);
+    // Lower beige/tan marble wainscoting tiles
+    ctx.fillStyle = '#d8c7af';
+    ctx.fillRect(0, h * 0.685, w, h * 0.275);
+    ctx.strokeStyle = 'rgba(120,100,80,0.22)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= w; x += 128) {
+      ctx.beginPath(); ctx.moveTo(x, h * 0.685); ctx.lineTo(x, h * 0.96); ctx.stroke();
+    }
+    // Subtle marble veining on lower wainscoting
+    ctx.strokeStyle = 'rgba(255,250,240,0.25)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 12; i++) {
+      const y0 = h * 0.7 + Math.random() * h * 0.22;
+      ctx.beginPath(); ctx.moveTo(0, y0); ctx.bezierCurveTo(w * 0.35, y0 - 12, w * 0.7, y0 + 12, w, y0 - 4); ctx.stroke();
+    }
+    // Dark baseboard
+    ctx.fillStyle = '#3b332d';
+    ctx.fillRect(0, h * 0.96, w, h * 0.04);
+  });
+
+  // Beige & Black Marble Floor Texture (matches IMG_5197.MOV lobby & elevator cabin floor)
+  const elevMarbleFloorTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+    // Cream-beige marble base
+    ctx.fillStyle = '#ede6d8';
+    ctx.fillRect(0, 0, w, h);
+    // Subtle beige marble veins
+    for (let i = 0; i < 24; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(185,170,148,0.28)' : 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1 + Math.random() * 2.5;
+      const y = Math.random() * h;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 40, w * 0.7, y + (Math.random() - 0.5) * 40, w, y + (Math.random() - 0.5) * 20);
+      ctx.stroke();
+    }
+    // Tile grout lines (2x2 large marble slabs)
+    ctx.strokeStyle = '#c9bfb0';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+    ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+    ctx.stroke();
+    // Bold charcoal-black marble border/inlay strip matching reference lobby
+    ctx.fillStyle = '#25282e';
+    ctx.fillRect(0, h * 0.42, w, h * 0.16);
+    ctx.fillRect(w * 0.42, 0, w * 0.16, h);
+    // Subtle light quartz veins inside black marble strips
+    ctx.strokeStyle = 'rgba(220,225,235,0.18)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.44 + i * 9);
+      ctx.lineTo(w, h * 0.46 + ((i * 13) % 60));
+      ctx.stroke();
+    }
+  }, 2, 2);
+
   return {
     floorTileTex,
     foamPuzzleTex,
@@ -366,6 +436,8 @@ export function createRoomTextures() {
     clothesTextures,
     legoStarWarsTex,
     legoBlueBoxTex,
-    legoClassicTex
+    legoClassicTex,
+    elevLobbyWallTex,
+    elevMarbleFloorTex
   };
 }
