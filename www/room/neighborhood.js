@@ -236,27 +236,26 @@ function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY, lateralOffse
       continue;
     }
 
-    let d = 0;
+    const period = dashLen + gapLen;
+    let phase = accum % period;
+    let d = phase < dashLen ? 0 : (period - phase);
     while (d < segLen) {
-      const cyclePos = (accum + d) % (dashLen + gapLen);
-      if (cyclePos < dashLen) {
-        const take = Math.min(dashLen - cyclePos, segLen - d);
-        if (take > 0.6) {
-          const cx0 = ax + ux * d, cz0 = az + uz * d;
-          const cx1 = ax + ux * (d + take), cz1 = az + uz * (d + take);
-          const y0 = sampleRoadTopY(cx0, cz0, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
-          const y1 = sampleRoadTopY(cx1, cz1, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
-          const x0 = cx0 + ox, z0 = cz0 + oz;
-          const x1 = cx1 + ox, z1 = cz1 + oz;
-          positions.push(
-            x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz,
-            x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz
-          );
-        }
-        d += take;
-      } else {
-        d += (dashLen + gapLen) - cyclePos;
+      const remDash = phase < dashLen ? (dashLen - phase) : dashLen;
+      const take = Math.min(remDash, segLen - d);
+      if (take > 0.5) {
+        const cx0 = ax + ux * d, cz0 = az + uz * d;
+        const cx1 = ax + ux * (d + take), cz1 = az + uz * (d + take);
+        const y0 = sampleRoadTopY(cx0, cz0, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+        const y1 = sampleRoadTopY(cx1, cz1, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+        const x0 = cx0 + ox, z0 = cz0 + oz;
+        const x1 = cx1 + ox, z1 = cz1 + oz;
+        positions.push(
+          x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz,
+          x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz
+        );
       }
+      d += take + gapLen;
+      phase = 0;
     }
     accum += segLen;
   }

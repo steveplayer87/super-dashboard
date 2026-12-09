@@ -10,7 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=65';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=66';
+import { createZhongliNeighborhood } from './neighborhood.js?v=67';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
