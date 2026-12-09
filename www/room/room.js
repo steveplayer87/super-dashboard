@@ -2844,11 +2844,11 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     '塞滿嘴模式的卡比車車玩偶，舒舒服服停在床上！',
     bedGroup
   );
-  // 4 Props on top of the wooden cabinet (flush on cabinet top y=0.992, poop_plush upright with eyes facing outward!)
+  // 4 Props on top of the wooden cabinet (flush on cabinet top y=0.994, poop_plush upright with eyes facing outward!)
   loadAssetGLB(
     './red_phone.glb',
-    0.175,
-    new THREE.Vector3(8.60, 0.992, 6.56),
+    0.21,
+    new THREE.Vector3(8.58, 0.994, 6.56),
     0.1,
     'entry_red_phone',
     '紅色復古電話',
@@ -2858,7 +2858,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   loadAssetGLB(
     './bucket_hat.glb',
     0.19,
-    new THREE.Vector3(8.85, 0.992, 6.56),
+    new THREE.Vector3(8.84, 0.994, 6.56),
     -0.15,
     'entry_bucket_hat',
     '水桶帽（漁夫帽）',
@@ -2867,8 +2867,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   );
   loadAssetGLB(
     './poop_plush.glb',
-    0.17,
-    new THREE.Vector3(9.09, 0.992, 6.56),
+    0.18,
+    new THREE.Vector3(9.09, 0.994, 6.56),
     0,
     'entry_poop_plush',
     '大便玩偶',
@@ -2878,7 +2878,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   loadAssetGLB(
     './vintage_clock.glb',
     0.185,
-    new THREE.Vector3(9.32, 0.992, 6.56),
+    new THREE.Vector3(9.33, 0.994, 6.56),
     0,
     'entry_vintage_clock',
     '復古座鐘',

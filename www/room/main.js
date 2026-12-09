@@ -916,7 +916,11 @@ let camTween = null;
 let longPressTimer = null;
 let didLongPress = false;
 
+const CENTER_NDC = new THREE.Vector2(0, 0);
 function getNDC(e) {
+  if (isPlayer2Mode && document.pointerLockElement === renderer.domElement) {
+    return CENTER_NDC.clone();
+  }
   const rect = renderer.domElement.getBoundingClientRect();
   return new THREE.Vector2(
     ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -946,9 +950,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 renderer.domElement.addEventListener('pointerup', (e) => {
   clearTimeout(longPressTimer);
   if (didLongPress) return;
-  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+  const isLockedFP = isPlayer2Mode && document.pointerLockElement === renderer.domElement;
+  const maxMove = isPlayer2Mode ? 14 : 6;
+  if (!isLockedFP && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > maxMove) return;
 
-  raycaster.setFromCamera(getNDC(e), camera);
+  // In First-Person mode, ALWAYS cast from the exact center crosshair (0, 0) first!
+  const tapNDC = getNDC(e);
+  raycaster.setFromCamera(isPlayer2Mode ? CENTER_NDC : tapNDC, camera);
 
   // If placing or moving a sticker
   if (stickers.hasActivePlacement()) {
@@ -1005,7 +1013,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     }
     return true;
   };
-  const hits = raycaster.intersectObjects(room.interactables, true).filter((h) => isVisibleInScene(h.object));
+  let hits = raycaster.intersectObjects(room.interactables, true).filter((h) => isVisibleInScene(h.object));
+  // In unlocked/touch First-Person mode, if center crosshair didn't hit an interactable, fallback to direct tap position
+  if (hits.length === 0 && isPlayer2Mode && !isLockedFP) {
+    raycaster.setFromCamera(tapNDC, camera);
+    hits = raycaster.intersectObjects(room.interactables, true).filter((h) => isVisibleInScene(h.object));
+  }
   if (hits.length > 0) {
     let obj = hits[0].object;
     while (obj && !obj.userData.interactId) obj = obj.parent;
@@ -2250,6 +2263,17 @@ function animate() {
 
   if (isPlayer2Mode) {
     updatePlayer2(dt, elapsed);
+    // Subtle crosshair highlight when exact center (0, 0) aims at an interactive door/object
+    if (!window._fpHoverT || elapsed - window._fpHoverT > 0.1) {
+      window._fpHoverT = elapsed;
+      raycaster.setFromCamera(CENTER_NDC, camera);
+      const aimHits = raycaster.intersectObjects(room.interactables, true);
+      const lockedOn = aimHits.length > 0 && aimHits[0].distance < 6.0;
+      fpCrosshair.style.background = lockedOn
+        ? 'linear-gradient(#38bdf8,#38bdf8) center/2px 16px no-repeat,linear-gradient(#38bdf8,#38bdf8) center/16px 2px no-repeat'
+        : 'linear-gradient(#fff,#fff) center/2px 14px no-repeat,linear-gradient(#fff,#fff) center/14px 2px no-repeat';
+      fpCrosshair.style.opacity = lockedOn ? '1' : '0.78';
+    }
   } else {
     if (camTween) {
       camera.position.lerp(camTween.pos, 0.14);

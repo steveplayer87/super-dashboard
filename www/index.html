@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v50 · 護城河吊橋鵝籠、電梯大理石與5秒關門、燈光記憶與走過去拿取</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v51 · 修正第一人稱十字準星對準互動與玄關電話／大便擺放高度</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v50</h2>
+    <h2 id="updateNotesTitle">已更新至 v51</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>修正（v51）</strong><ul><li>修正第一人稱模式點擊時未從畫面正中央十字準星發射射線的問題（鎖定游標與移動點擊皆準確對應十字中心，瞄準可互動物件時十字會亮藍提示）</li><li>微調玄關木櫃上紅色復古電話與大便玩偶的高度與尺寸，確保服貼櫃面且大便眼睛朝外端正站立</li></ul></div>
       <div class="update-notes-group"><strong>更新（v50）</strong><ul><li>阿鵝客廳籠子重製：低矮黑鐵欄杆、黃底盤、護城河吊橋式前門與綠白重力飲水器，點外面地板可叫阿鵝走出籠子，修正腳穿模並加快吃飼料速度</li><li>電梯梯廳與車廂貼圖升級：參考圖腰板牆面、黑花崗岩門框、滅火器、米白與黑色大理石地板、僅正面鏡面、修正閃爍並加入開門 5 秒自動關閉</li><li>全室與細節修復：門把區域可開門、電視花圈翻正、玄關大便端正與電話服貼、下層櫃門可開啟、水晶吊燈僅上方燈泡亮橘燈、洗手檯水龍頭可流水、陽台新增仙人掌、全戶統一白瓷磚與西側外牆瓷磚補回</li><li>體驗升級：第一人稱從當前畫面原地進入、燈光狀態自動儲存、電視再增 2 台、手機版維持橫向控制列、貼貼紙新增縮放滑桿、走過去拿起物品（區分黏土人與第一人稱手）、純水平旋轉且放下後自動退出拿取模式</li></ul></div>
       <div class="update-notes-group"><strong>新增（v46）</strong><ul><li>鍵盤交通標誌新增「路牌」分頁，支援向量化國道、省道、快速公路與市縣道自訂數字與甲乙丙丁支線，內嵌美規公路字體（FHWA Series D）</li></ul></div>
       <div class="update-notes-group"><strong>修正（v45）</strong><ul><li>補上鍵盤延伸目標的 Resources 建置階段，修正交通標誌分頁找不到圖檔的問題</li></ul></div>
@@ -8853,7 +8854,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v50';
+  var APP_VERSION = 'v51';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
