@@ -3,13 +3,32 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FLOOR_1F_Y = -11.5;
 
-// Smoothstep helper
+// Coordinate Alignment:
+// User-defined room compass:
+//   +Z = North (客廳往電梯方向 -> 光輝五街 / 古華飯店)
+//   -Z = South (光輝二街 / 元化路二段 / A22 老街溪站)
+//   +X = West  (往社區中庭方向 -> 民權路 / 光明公園)
+//   -X = East  (往老街溪 / 遠東 SOGO 中壢店)
+// JSON data was stored in old coords (xOld = -dNorth, zOld = -dEast).
+// Exact right-handed transform to new room world coords:
+//   xNew = zOld + OFFSET_X
+//   zNew = -xOld + OFFSET_Z
+const OFFSET_X = 2.0;
+const OFFSET_Z = 8.0;
+
+function toWorldPt(pt) {
+  return [pt[1] + OFFSET_X, -pt[0] + OFFSET_Z];
+}
+
+function toOldCoord(xNew, zNew) {
+  return [-(zNew - OFFSET_Z), xNew - OFFSET_X];
+}
+
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-// Compute polygon signed area & centroid
 function polyStats(pts) {
   let area = 0;
   let cx = 0;
@@ -32,8 +51,7 @@ function polyStats(pts) {
   return { area, cx: cx / (6 * area), cz: cz / (6 * area) };
 }
 
-// Clip a 2D polyline to bounding box [xMin..xMax, zMin..zMax] into sub-polylines
-function clipPolylineToBounds(pts, bounds, margin = 20) {
+function clipPolylineToBounds(pts, bounds, margin = 16) {
   const x0 = bounds.xMin - margin;
   const x1 = bounds.xMax + margin;
   const z0 = bounds.zMin - margin;
@@ -54,27 +72,24 @@ function clipPolylineToBounds(pts, bounds, margin = 20) {
   return segments;
 }
 
-// Normalize geometry for safe merging
 function prepForMerge(geo) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   if (!g.attributes.normal) g.computeVertexNormals();
-  // Keep only position + normal for uniform attribute sets
   for (const key of Object.keys(g.attributes)) {
     if (key !== 'position' && key !== 'normal') g.deleteAttribute(key);
   }
   return g;
 }
 
-// Build a ribbon BufferGeometry along a 2D polyline draped over getGroundY(x, z)
-function buildRibbonGeo(pts, width, yOffset, getGroundY) {
+// Build a finely subdivided 3D curbed ribbon along a 2D polyline so roads NEVER sink into terrain!
+function buildCurbedRibbonGeo(pts, width, yOffset, skirtDepth, getGroundY, stepLen = 6) {
   if (pts.length < 2) return null;
-  // Subdivide segments longer than 16m so roads/rivers hug terrain slopes smoothly
   const dense = [pts[0]];
   for (let i = 1; i < pts.length; i++) {
     const [ax, az] = pts[i - 1];
     const [bx, bz] = pts[i];
     const dist = Math.hypot(bx - ax, bz - az);
-    const steps = Math.max(1, Math.ceil(dist / 16));
+    const steps = Math.max(1, Math.ceil(dist / stepLen));
     for (let s = 1; s <= steps; s++) {
       const t = s / steps;
       dense.push([ax + (bx - ax) * t, az + (bz - az) * t]);
@@ -83,8 +98,10 @@ function buildRibbonGeo(pts, width, yOffset, getGroundY) {
 
   const halfW = width * 0.5;
   const positions = [];
-  const leftPts = [];
-  const rightPts = [];
+  const leftTop = [];
+  const rightTop = [];
+  const leftBot = [];
+  const rightBot = [];
 
   for (let i = 0; i < dense.length; i++) {
     const prev = dense[Math.max(0, i - 1)];
@@ -94,7 +111,6 @@ function buildRibbonGeo(pts, width, yOffset, getGroundY) {
     const len = Math.hypot(dx, dz) || 1;
     dx /= len;
     dz /= len;
-    // Perpendicular in XZ plane
     const nx = -dz;
     const nz = dx;
     const [px, pz] = dense[i];
@@ -102,20 +118,39 @@ function buildRibbonGeo(pts, width, yOffset, getGroundY) {
     const lz = pz + nz * halfW;
     const rx = px - nx * halfW;
     const rz = pz - nz * halfW;
-    const ly = getGroundY(lx, lz) + yOffset;
-    const ry = getGroundY(rx, rz) + yOffset;
-    leftPts.push([lx, ly, lz]);
-    rightPts.push([rx, ry, rz]);
+    // Sample left, center, and right ground height and use the max so road crown never dips below soil
+    const cy = getGroundY(px, pz);
+    const lyRaw = getGroundY(lx, lz);
+    const ryRaw = getGroundY(rx, rz);
+    const topY = Math.max(cy, lyRaw, ryRaw) + yOffset;
+    const botY = Math.min(cy, lyRaw, ryRaw) - skirtDepth;
+    leftTop.push([lx, topY, lz]);
+    rightTop.push([rx, topY, rz]);
+    leftBot.push([lx, botY, lz]);
+    rightBot.push([rx, botY, rz]);
   }
 
   for (let i = 0; i < dense.length - 1; i++) {
-    const a = leftPts[i];
-    const b = rightPts[i];
-    const c = leftPts[i + 1];
-    const d = rightPts[i + 1];
-    // Two upward-facing triangles
+    const a = leftTop[i];
+    const b = rightTop[i];
+    const c = leftTop[i + 1];
+    const d = rightTop[i + 1];
+    // Top surface
     positions.push(a[0], a[1], a[2], c[0], c[1], c[2], b[0], b[1], b[2]);
     positions.push(b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+
+    if (skirtDepth > 0) {
+      const ab = leftBot[i];
+      const cb = leftBot[i + 1];
+      const bb = rightBot[i];
+      const db = rightBot[i + 1];
+      // Left curb skirt
+      positions.push(a[0], a[1], a[2], ab[0], ab[1], ab[2], c[0], c[1], c[2]);
+      positions.push(c[0], c[1], c[2], ab[0], ab[1], ab[2], cb[0], cb[1], cb[2]);
+      // Right curb skirt
+      positions.push(b[0], b[1], b[2], d[0], d[1], d[2], bb[0], bb[1], bb[2]);
+      positions.push(bb[0], bb[1], bb[2], d[0], d[1], d[2], db[0], db[1], db[2]);
+    }
   }
 
   const geo = new THREE.BufferGeometry();
@@ -124,7 +159,6 @@ function buildRibbonGeo(pts, width, yOffset, getGroundY) {
   return geo;
 }
 
-// Create a crisp floating diorama landmark label sprite
 function createLandmarkSprite(text, bgColor = '#1e293b', accentColor = '#f5c542') {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -132,17 +166,14 @@ function createLandmarkSprite(text, bgColor = '#1e293b', accentColor = '#f5c542'
   const ctx = canvas.getContext('2d');
 
   ctx.clearRect(0, 0, 512, 128);
-  // Pill background
   ctx.fillStyle = bgColor;
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = 6;
-  const r = 28;
   ctx.beginPath();
-  ctx.roundRect(14, 16, 484, 84, r);
+  ctx.roundRect(14, 16, 484, 84, 28);
   ctx.fill();
   ctx.stroke();
 
-  // Pointer triangle
   ctx.fillStyle = accentColor;
   ctx.beginPath();
   ctx.moveTo(240, 100);
@@ -151,7 +182,6 @@ function createLandmarkSprite(text, bgColor = '#1e293b', accentColor = '#f5c542'
   ctx.closePath();
   ctx.fill();
 
-  // Text
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 40px "PingFang TC", "Noto Sans TC", -apple-system, sans-serif';
   ctx.textAlign = 'center';
@@ -166,16 +196,98 @@ function createLandmarkSprite(text, bgColor = '#1e293b', accentColor = '#f5c542'
   return sprite;
 }
 
+// Create shared world-wide Sky Dome texture for a given lighting mode (0=Christmas Night, 1=Daylight, 2=Dim Midnight)
+function makeSkyDomeTexture(mode) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+
+  if (mode === 1) {
+    // Crisp Daylight blue sky + soft horizon mist + gentle painted clouds
+    grad.addColorStop(0.0, '#3b82c4');
+    grad.addColorStop(0.32, '#78b4e6');
+    grad.addColorStop(0.50, '#c8dff5');
+    grad.addColorStop(0.62, '#dce8f4');
+    grad.addColorStop(1.0, '#b8c9d9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    // Soft wispy clouds in upper hemisphere
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    const clouds = [
+      [75, 150, 72, 16], [190, 130, 88, 18], [340, 160, 80, 15],
+      [445, 135, 65, 14], [125, 200, 95, 16], [300, 210, 110, 18], [430, 195, 70, 14]
+    ];
+    for (const [cx, cy, rx, ry] of clouds) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (mode === 2) {
+    // Deep Midnight
+    grad.addColorStop(0.0, '#02040a');
+    grad.addColorStop(0.45, '#070c18');
+    grad.addColorStop(0.58, '#0c1322');
+    grad.addColorStop(1.0, '#05070b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    // Subtle stars
+    for (let i = 0; i < 160; i++) {
+      const sx = (i * 197) % 512;
+      const sy = (i * 89) % 230;
+      const a = 0.25 + ((i * 37) % 60) / 100;
+      ctx.fillStyle = `rgba(226, 238, 255, ${a})`;
+      ctx.fillRect(sx, sy, 1.5, 1.5);
+    }
+  } else {
+    // Christmas Night (deep navy twilight + warm horizon glow + crisp stars)
+    grad.addColorStop(0.0, '#070d1d');
+    grad.addColorStop(0.38, '#101d38');
+    grad.addColorStop(0.52, '#1c2b48');
+    grad.addColorStop(0.62, '#131a29');
+    grad.addColorStop(1.0, '#0b0e14');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 180; i++) {
+      const sx = (i * 211) % 512;
+      const sy = (i * 73) % 235;
+      const r = (i % 7 === 0) ? 1.8 : 1.1;
+      const a = 0.35 + ((i * 53) % 60) / 100;
+      ctx.fillStyle = `rgba(241, 245, 255, ${a})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createZhongliNeighborhood(scene, register) {
   const group = new THREE.Group();
   group.name = 'zhongli_neighborhood';
   scene.add(group);
 
+  // ── Shared World Sky Dome (always visible, shared by room + courtyard + Zhongli world!) ──
+  const skyTextures = [makeSkyDomeTexture(0), makeSkyDomeTexture(1), makeSkyDomeTexture(2)];
+  const skyMat = new THREE.MeshBasicMaterial({
+    map: skyTextures[0],
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1250, 32, 20), skyMat);
+  skyDome.renderOrder = -100;
+  scene.add(skyDome);
+
   let loadedData = null;
   let visible = true;
+  let worldBounds = null;
   let terrainQuery = () => FLOOR_1F_Y - 0.16;
 
-  // Deterministic pseudo-random helper for stylized clay colors & trees
   let seed = 20261209;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -184,13 +296,23 @@ export function createZhongliNeighborhood(scene, register) {
 
   function buildFromData(data) {
     loadedData = data;
-    const { bounds } = data.meta;
+    const oldB = data.meta.bounds;
     const { rows, cols, relElevs } = data.terrain;
 
-    // Bilinear DEM elevation sampler with smooth flat apron around 民權經典 courtyard (12, 8)
-    const getRawRelElev = (x, z) => {
-      const uRow = Math.max(0, Math.min(1, (bounds.xMax - x) / (bounds.xMax - bounds.xMin)));
-      const uCol = Math.max(0, Math.min(1, (bounds.zMax - z) / (bounds.zMax - bounds.zMin)));
+    // Transformed world bounds: xNew = zOld + OFFSET_X, zNew = -xOld + OFFSET_Z
+    const bounds = {
+      xMin: oldB.zMin + OFFSET_X,
+      xMax: oldB.zMax + OFFSET_X,
+      zMin: -oldB.xMax + OFFSET_Z,
+      zMax: -oldB.xMin + OFFSET_Z
+    };
+    worldBounds = bounds;
+
+    // Bilinear DEM elevation sampler in NEW world coords
+    const getRawRelElev = (xNew, zNew) => {
+      const [xOld, zOld] = toOldCoord(xNew, zNew);
+      const uRow = Math.max(0, Math.min(1, (oldB.xMax - xOld) / (oldB.xMax - oldB.xMin)));
+      const uCol = Math.max(0, Math.min(1, (oldB.zMax - zOld) / (oldB.zMax - oldB.zMin)));
       const rf = uRow * (rows - 1);
       const cf = uCol * (cols - 1);
       const r0 = Math.floor(rf);
@@ -212,9 +334,9 @@ export function createZhongliNeighborhood(scene, register) {
 
     const getGroundY = (x, z) => {
       const raw = getRawRelElev(x, z);
-      // Smoothly flatten immediate home & community courtyard footprint so 1F courtyard sits flush
+      // Smooth flat apron around our modeled 民權經典 apartment + community courtyard (center x=12, z=8)
       const distHome = Math.hypot(x - 12, z - 8);
-      const blend = smoothstep(24, 58, distHome);
+      const blend = smoothstep(26, 60, distHome);
       return FLOOR_1F_Y - 0.16 + raw * 1.15 * blend;
     };
     terrainQuery = getGroundY;
@@ -222,8 +344,8 @@ export function createZhongliNeighborhood(scene, register) {
     // ── 1. Real Undulating 3D Terrain Mesh (Copernicus 30m DEM) ─────────
     const widthX = bounds.xMax - bounds.xMin;
     const widthZ = bounds.zMax - bounds.zMin;
-    const segX = 88;
-    const segZ = 108;
+    const segX = 108;
+    const segZ = 88;
     const terrainGeo = new THREE.PlaneGeometry(widthX, widthZ, segX, segZ);
     terrainGeo.rotateX(-Math.PI / 2);
     const centerX = (bounds.xMin + bounds.xMax) * 0.5;
@@ -232,9 +354,9 @@ export function createZhongliNeighborhood(scene, register) {
 
     const posAttr = terrainGeo.attributes.position;
     const colors = new Float32Array(posAttr.count * 3);
-    const cLow = new THREE.Color(0xb7c9a8);   // valley sage near Laojie River
-    const cMid = new THREE.Color(0xd5ccb9);   // warm clay earth
-    const cHigh = new THREE.Color(0xe3d9c6);  // sunlit terrace sand
+    const cLow = new THREE.Color(0xb7c9a8);
+    const cMid = new THREE.Color(0xd5ccb9);
+    const cHigh = new THREE.Color(0xe3d9c6);
     const tmpCol = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
@@ -261,20 +383,23 @@ export function createZhongliNeighborhood(scene, register) {
     const terrainMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.94,
-      metalness: 0.02
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2
     });
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     terrainMesh.receiveShadow = true;
     group.add(terrainMesh);
 
-    // Subtle diorama skirt/base below terrain edges
+    // Diorama skirt below terrain edges
     const skirtMat = new THREE.MeshStandardMaterial({ color: 0x3b352e, roughness: 0.96 });
-    const skirtGeo = new THREE.BoxGeometry(widthX + 4, 16, widthZ + 4);
+    const skirtGeo = new THREE.BoxGeometry(widthX + 4, 18, widthZ + 4);
     const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-    skirt.position.set(centerX, FLOOR_1F_Y - 22, centerZ);
+    skirt.position.set(centerX, FLOOR_1F_Y - 23, centerZ);
     group.add(skirt);
 
-    // ── 2. Parks (光明公園 & Neighborhood Green Spaces + Low-Poly Trees) ──
+    // ── 2. Parks (光明公園 & Green Spaces + Low-Poly Trees) ─────────────
     const parkGeos = [];
     const treeTrunkGeos = [];
     const treeCrownGeos = [];
@@ -285,7 +410,7 @@ export function createZhongliNeighborhood(scene, register) {
     crownProto.translate(0, 3.6, 0);
 
     const addTreeAt = (tx, tz, scale = 1.0) => {
-      const ty = getGroundY(tx, tz) + 0.14;
+      const ty = getGroundY(tx, tz) + 0.24;
       const tg = trunkProto.clone();
       tg.scale(scale, scale, scale);
       tg.translate(tx, ty, tz);
@@ -299,9 +424,8 @@ export function createZhongliNeighborhood(scene, register) {
     };
 
     for (const park of data.parks || []) {
-      const pts = park.p;
-      if (!pts || pts.length < 3) continue;
-      // Check if within bounds
+      if (!park.p || park.p.length < 3) continue;
+      const pts = park.p.map(toWorldPt);
       const st = polyStats(pts);
       if (st.cx < bounds.xMin - 40 || st.cx > bounds.xMax + 40 || st.cz < bounds.zMin - 40 || st.cz > bounds.zMax + 40) continue;
 
@@ -312,17 +436,15 @@ export function createZhongliNeighborhood(scene, register) {
 
       const pGeo = new THREE.ShapeGeometry(shape, 1);
       pGeo.rotateX(-Math.PI / 2);
-      // Drape each vertex onto real terrain height
       const pPos = pGeo.attributes.position;
       for (let i = 0; i < pPos.count; i++) {
         const vx = pPos.getX(i);
         const vz = pPos.getZ(i);
-        pPos.setY(i, getGroundY(vx, vz) + 0.16);
+        pPos.setY(i, getGroundY(vx, vz) + 0.28);
       }
       pGeo.computeVertexNormals();
       parkGeos.push(prepForMerge(pGeo));
 
-      // Scatter stylized clay trees inside park polygon bounding box
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (const [px, pz] of pts) {
         if (px < minX) minX = px;
@@ -336,9 +458,7 @@ export function createZhongliNeighborhood(scene, register) {
       for (let attempt = 0; attempt < treeTarget * 4 && placed < treeTarget; attempt++) {
         const tx = minX + rand() * (maxX - minX);
         const tz = minZ + rand() * (maxZ - minZ);
-        // Avoid overlapping our modeled 民權經典 courtyard
-        if (tx > -10 && tx < 34 && tz > -14 && tz < 30) continue;
-        // Point-in-polygon test
+        if (tx > -10 && tx < 34 && tz > -16 && tz < 32) continue;
         let inside = false;
         for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
           const xi = pts[i][0], zi = pts[i][1];
@@ -354,9 +474,10 @@ export function createZhongliNeighborhood(scene, register) {
     }
 
     if (parkGeos.length > 0) {
-      const mergedParks = mergeGeometries(parkGeos, false);
-      const parkMat = new THREE.MeshStandardMaterial({ color: 0x7cb369, roughness: 0.92 });
-      const parkMesh = new THREE.Mesh(mergedParks, parkMat);
+      const parkMesh = new THREE.Mesh(
+        mergeGeometries(parkGeos, false),
+        new THREE.MeshStandardMaterial({ color: 0x7cb369, roughness: 0.92 })
+      );
       parkMesh.receiveShadow = true;
       group.add(parkMesh);
     }
@@ -373,15 +494,16 @@ export function createZhongliNeighborhood(scene, register) {
       group.add(trunks, crowns);
     }
 
-    // ── 3. 老街溪 (Laojie River & Water Features) ───────────────────────
+    // ── 3. 老街溪 (Laojie River — East of 民權經典 at -X!) ──────────────
     const waterGeos = [];
     const bankGeos = [];
     for (const w of data.waters || []) {
-      const segs = clipPolylineToBounds(w.p, bounds, 18);
+      const wPts = w.p.map(toWorldPt);
+      const segs = clipPolylineToBounds(wPts, bounds, 16);
       for (const seg of segs) {
-        const rGeo = buildRibbonGeo(seg, 15.5, 0.24, getGroundY);
+        const rGeo = buildCurbedRibbonGeo(seg, 15.0, 0.38, 0.5, getGroundY, 8);
         if (rGeo) waterGeos.push(prepForMerge(rGeo));
-        const bGeo = buildRibbonGeo(seg, 20.5, 0.14, getGroundY);
+        const bGeo = buildCurbedRibbonGeo(seg, 20.0, 0.24, 0.5, getGroundY, 8);
         if (bGeo) bankGeos.push(prepForMerge(bGeo));
       }
     }
@@ -406,15 +528,19 @@ export function createZhongliNeighborhood(scene, register) {
       group.add(waterMesh);
     }
 
-    // ── 4. Roads (環北路, 民權路, 新明路, 元化路二段, 中美路二段, 新生路) ──
+    // ── 4. Roads (6m-subdivided + 3D curb skirts so ZERO roads sink into dirt!) ──
     const majorRoadGeos = [];
     const minorRoadGeos = [];
     for (const r of data.roads || []) {
-      const segs = clipPolylineToBounds(r.p, bounds, 12);
+      const rPts = r.p.map(toWorldPt);
+      const segs = clipPolylineToBounds(rPts, bounds, 10);
       const isMajor = r.w >= 8.5;
-      const roadW = Math.min(13, Math.max(3.2, r.w * 0.82));
+      // Slightly narrower road widths to leave crisp sidewalk/arcade clearance from building facades
+      const roadW = isMajor
+        ? Math.min(10.2, Math.max(5.8, r.w * 0.68))
+        : Math.min(4.8, Math.max(2.6, r.w * 0.64));
       for (const seg of segs) {
-        const g = buildRibbonGeo(seg, roadW, isMajor ? 0.34 : 0.27, getGroundY);
+        const g = buildCurbedRibbonGeo(seg, roadW, isMajor ? 0.64 : 0.50, 0.75, getGroundY, 6);
         if (!g) continue;
         if (isMajor) majorRoadGeos.push(prepForMerge(g));
         else minorRoadGeos.push(prepForMerge(g));
@@ -436,7 +562,7 @@ export function createZhongliNeighborhood(scene, register) {
       group.add(minorMesh);
     }
 
-    // ── 5. 553 Real OSM Buildings (Warm Clay Miniature Architecture) ─────
+    // ── 5. 553 Real OSM Buildings (with 騎樓 / sidewalk setback spacing) ─
     const paletteHex = [
       0xe7dfd1, // warm cream plaster
       0xdccbb4, // soft sand beige
@@ -450,14 +576,21 @@ export function createZhongliNeighborhood(scene, register) {
     const civicGeos = [];
 
     for (const b of data.buildings || []) {
-      const pts = b.p;
-      if (!pts || pts.length < 3) continue;
-      const st = polyStats(pts);
-      // Skip immediate hand-modeled 民權經典 apartment + courtyard footprint so zero overlap!
-      if (st.cx > -12 && st.cx < 34 && st.cz > -14 && st.cz < 30) continue;
+      if (!b.p || b.p.length < 3) continue;
+      const rawPts = b.p.map(toWorldPt);
+      const st = polyStats(rawPts);
+
+      // Skip our hand-modeled 民權經典 community block (x: -10..33, z: -15..31) so zero overlap!
+      if (st.cx > -10 && st.cx < 33 && st.cz > -15 && st.cz < 31) continue;
       if (b.k === 'home') continue;
-      // Keep inside bounds
       if (st.cx < bounds.xMin - 30 || st.cx > bounds.xMax + 30 || st.cz < bounds.zMin - 30 || st.cz > bounds.zMax + 30) continue;
+
+      // Inset normal buildings by 8% around centroid for clean 騎樓 (arcade) & sidewalk setback from roads
+      const insetFactor = (b.k === 'sogo' || b.k === 'hotel') ? 0.97 : 0.91;
+      const pts = rawPts.map(([px, pz]) => [
+        st.cx + (px - st.cx) * insetFactor,
+        st.cz + (pz - st.cz) * insetFactor
+      ]);
 
       const shape = new THREE.Shape();
       shape.moveTo(pts[0][0], -pts[0][1]);
@@ -465,7 +598,7 @@ export function createZhongliNeighborhood(scene, register) {
       shape.closePath();
 
       const baseGround = getGroundY(st.cx, st.cz);
-      const embedDepth = 6.0; // Anchor deep into sloped terrain so nothing floats
+      const embedDepth = 6.0;
       const totalH = (b.h || 11.5) + embedDepth;
 
       let geo;
@@ -478,7 +611,6 @@ export function createZhongliNeighborhood(scene, register) {
       } catch {
         continue;
       }
-      // Extrude goes along +Z in shape space; rotateX(-PI/2) maps shape (x, y) -> (x, -y)=z and +Z -> +Y!
       geo.rotateX(-Math.PI / 2);
       geo.translate(0, baseGround - embedDepth, 0);
       const clean = prepForMerge(geo);
@@ -543,15 +675,15 @@ export function createZhongliNeighborhood(scene, register) {
       group.add(civicMesh);
     }
 
-    // ── 6. Floating Landmark Labels ──────────────────────────────────────
+    // ── 6. Floating Landmark Labels (in NEW aligned world coordinates!) ──
     const pins = [
-      { label: '民權經典（住家）', x: 10, z: 8, h: 32, bg: '#1e293b', ac: '#f5c542' },
-      { label: '光明公園', x: 15, z: 120, h: 16, bg: '#14532d', ac: '#86efac' },
-      { label: '老街溪', x: 10, z: -135, h: 14, bg: '#0c4a6e', ac: '#7dd3fc' },
-      { label: '古華花園飯店', x: -165, z: 50, h: 48, bg: '#451a03', ac: '#fbbf24' },
-      { label: 'A22 老街溪站', x: 245, z: -145, h: 24, bg: '#3b0764', ac: '#d8b4fe' },
-      { label: '遠東 SOGO 中壢店', x: 92, z: -595, h: 56, bg: '#7f1d1d', ac: '#fca5a5' },
-      { label: '中壢國民運動中心', x: -55, z: 225, h: 22, bg: '#134e4a', ac: '#5eead4' }
+      { label: '民權經典（住家）', x: 12, z: 8, h: 34, bg: '#1e293b', ac: '#f5c542' },
+      { label: '光明公園', x: 122, z: -7, h: 16, bg: '#14532d', ac: '#86efac' },
+      { label: '老街溪', x: -133, z: -2, h: 14, bg: '#0c4a6e', ac: '#7dd3fc' },
+      { label: '古華花園飯店', x: 52, z: 173, h: 48, bg: '#451a03', ac: '#fbbf24' },
+      { label: 'A22 老街溪站', x: -143, z: -237, h: 24, bg: '#3b0764', ac: '#d8b4fe' },
+      { label: '遠東 SOGO 中壢店', x: -593, z: -84, h: 56, bg: '#7f1d1d', ac: '#fca5a5' },
+      { label: '中壢國民運動中心', x: 227, z: 63, h: 22, bg: '#134e4a', ac: '#5eead4' }
     ];
 
     for (const pin of pins) {
@@ -561,8 +693,7 @@ export function createZhongliNeighborhood(scene, register) {
     }
   }
 
-  // Async load lightweight JSON (112 KB) so initial room render is never blocked
-  fetch('./assets/zhongli_neighborhood.json?v=61')
+  fetch('./assets/zhongli_neighborhood.json?v=63')
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
@@ -582,6 +713,15 @@ export function createZhongliNeighborhood(scene, register) {
     },
     isVisible() {
       return visible;
+    },
+    setLightMode(mode) {
+      const idx = ((Number(mode) || 0) % 3 + 3) % 3;
+      skyMat.map = skyTextures[idx];
+      skyMat.needsUpdate = true;
+    },
+    isInsideBounds(x, z) {
+      if (!worldBounds || !visible) return false;
+      return x >= worldBounds.xMin && x <= worldBounds.xMax && z >= worldBounds.zMin && z <= worldBounds.zMax;
     },
     getGroundY(x, z) {
       return terrainQuery(x, z);

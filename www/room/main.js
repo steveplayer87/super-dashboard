@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=62';
+import { buildRoom, COMPASS } from './room.js?v=63';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=60';
-import { createZhongliNeighborhood } from './neighborhood.js?v=61';
+import { createZhongliNeighborhood } from './neighborhood.js?v=63';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -1698,6 +1698,7 @@ const btnLightMode = document.getElementById('btn-light-mode');
 const lightModeLabel = document.getElementById('light-mode-label');
 function applyLightMode(mode, silent = false) {
   lightMode = ((Number(mode) || 0) % 3 + 3) % 3;
+  neighborhood?.setLightMode?.(lightMode);
   if (lightMode === 0) {
     lightModeLabel.textContent = '聖誕夜';
     btnLightMode.classList.add('active');
@@ -1926,9 +1927,9 @@ document.getElementById('btn-aerial-zhongli')?.addEventListener('click', () => {
   if (roomTitleMenu) roomTitleMenu.classList.remove('open');
   camTween = {
     startPos: camera.position.clone(),
-    endPos: new THREE.Vector3(240, 235, 290),
+    endPos: new THREE.Vector3(240, 235, -240),
     startTarget: controls.target.clone(),
-    endTarget: new THREE.Vector3(35, -10, -160),
+    endTarget: new THREE.Vector3(-120, -10, -20),
     t: 0
   };
   showInfo('鳥瞰中壢街區', '從民權經典與光明公園往東俯瞰老街溪、A22 站一路到遠東 SOGO 中壢店！點右上角「全景」可隨時飛回房間。');
@@ -2942,26 +2943,35 @@ function updatePlayer2(dt, elapsed) {
     fpAvatar.rotation.y = p2Yaw + Math.PI;
     return;
   }
-  const overFloor = room.isOverSolidFloor ? room.isOverSolidFloor(p2Pos.x, p2Pos.z) : true;
+  const overRoomFloor = room.isOverSolidFloor ? room.isOverSolidFloor(p2Pos.x, p2Pos.z) : true;
+  const overOutdoorTerrain = !overRoomFloor && neighborhood?.isInsideBounds?.(p2Pos.x, p2Pos.z);
+  const outdoorGroundY = overOutdoorTerrain ? neighborhood.getGroundY(p2Pos.x, p2Pos.z) : null;
+  const overFloor = overRoomFloor || (baseY < -1.0 && overOutdoorTerrain);
+  const effectiveEyeFloorY = (!overRoomFloor && baseY < -1.0 && outdoorGroundY !== null)
+    ? outdoorGroundY + P2_EYE_HEIGHT
+    : eyeFloorY;
+
   if (!p2OnGround || !overFloor) {
     p2OnGround = false;
     p2VelY -= 18.0 * dt;
     p2Pos.y += p2VelY * dt;
-    if (overFloor && p2VelY <= 0 && p2Pos.y <= eyeFloorY) {
-      p2Pos.y = eyeFloorY;
+    if (overFloor && p2VelY <= 0 && p2Pos.y <= effectiveEyeFloorY) {
+      p2Pos.y = effectiveEyeFloorY;
       p2VelY = 0;
       p2OnGround = true;
       p2FallTime = 0;
     } else {
       if (p2VelY < 0) p2FallTime += dt;
-      // If falling from 10F over the courtyard below, fall all the way down and ONLY die when feet touch the courtyard ground!
+      // If falling from 10F over the courtyard OR outdoor Zhongli street/park, fall all the way down and ONLY die when feet touch the ground!
       const cyGroundY = baseY >= -1.0 ? room.getCourtyardGroundY?.(p2Pos.x, p2Pos.z) : null;
-      if (cyGroundY !== null && cyGroundY !== undefined) {
-        if (p2Pos.y - P2_EYE_HEIGHT <= cyGroundY) {
-          p2Pos.y = cyGroundY + P2_EYE_HEIGHT;
+      const impactGroundY = cyGroundY !== null && cyGroundY !== undefined ? cyGroundY : (baseY >= -1.0 ? outdoorGroundY : null);
+      if (impactGroundY !== null && impactGroundY !== undefined) {
+        if (p2Pos.y - P2_EYE_HEIGHT <= impactGroundY) {
+          p2Pos.y = impactGroundY + P2_EYE_HEIGHT;
           camera.position.copy(p2Pos);
           p2FallTime = 0;
-          triggerVoidDeath('墜落中庭地板！', '從 10 樓高處撞擊中庭地面，2 秒後自動復活...');
+          const isCy = cyGroundY !== null && cyGroundY !== undefined;
+          triggerVoidDeath(isCy ? '墜落中庭地板！' : '墜落戶外路面！', '從 10 樓高處撞擊地面，2 秒後自動復活...');
           return;
         }
       } else if (p2FallTime > 4.2 || p2Pos.y < baseY - 95) {
@@ -2972,7 +2982,7 @@ function updatePlayer2(dt, elapsed) {
     }
   } else {
     p2FallTime = 0;
-    const targetEyeY = move.lengthSq() > 0.0001 ? eyeFloorY + Math.sin(p2WalkPhase) * 0.032 : eyeFloorY;
+    const targetEyeY = move.lengthSq() > 0.0001 ? effectiveEyeFloorY + Math.sin(p2WalkPhase) * 0.032 : effectiveEyeFloorY;
     p2Pos.y += (targetEyeY - p2Pos.y) * Math.min(1, dt * 12);
   }
   camera.position.copy(p2Pos);

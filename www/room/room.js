@@ -4,23 +4,22 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 /**
- * World Coordinate Compass Convention (user-defined):
- * Looking OUT the bedroom window (-X direction) is NORTH (北邊).
- * - NORTH (北): -X  (bedroom window outward)
- * - SOUTH (南): +X  (yellow wall, hallway, piano study, front balcony)
- * - EAST  (東): -Z  (headboard, guest/master bathrooms, master bedroom)
- * - WEST  (西): +Z  (foot wardrobe, bedroom 2, living/dining, kitchen)
+ * World Coordinate Compass Convention (user-defined via satellite alignment):
+ * - NORTH (北): +Z  (客廳往電梯方向 -> 光輝五街 / 古華花園飯店)
+ * - SOUTH (南): -Z  (光輝二街 / 元化路二段 / A22 老街溪站)
+ * - WEST  (西): +X  (往社區中庭方向 -> 民權路 / 光明公園)
+ * - EAST  (東): -X  (往老街溪 / 遠東 SOGO 中壢店)
  */
 export const COMPASS = Object.freeze({
-  NORTH: new THREE.Vector3(-1, 0, 0),
-  SOUTH: new THREE.Vector3(1, 0, 0),
-  EAST: new THREE.Vector3(0, 0, -1),
-  WEST: new THREE.Vector3(0, 0, 1),
+  NORTH: new THREE.Vector3(0, 0, 1),
+  SOUTH: new THREE.Vector3(0, 0, -1),
+  EAST: new THREE.Vector3(-1, 0, 0),
+  WEST: new THREE.Vector3(1, 0, 0),
   AXIS_LABELS: Object.freeze({
-    '-X': '北 (North — 房間窗戶往外)',
-    '+X': '南 (South)',
-    '-Z': '東 (East)',
-    '+Z': '西 (West)'
+    '+Z': '北 (North — 客廳往電梯)',
+    '-Z': '南 (South)',
+    '+X': '西 (West — 往中庭／光明公園)',
+    '-X': '東 (East — 往老街溪／SOGO)'
   })
 });
 
@@ -827,14 +826,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       grp.add(ownUpper, ownNorthGround, ownSouthGround);
     }
 
-    // Blue sky & cloud backdrop overhead & above opposite wing
-    const skyEast = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), courtyardSkyMat);
-    skyEast.position.set(25.8, 29.0, 7.5);
-    skyEast.rotation.y = -Math.PI / 2;
-    const skyTop = new THREE.Mesh(new THREE.PlaneGeometry(34, 42), courtyardSkyMat);
-    skyTop.position.set(18.0, 34.0, 7.5);
-    skyTop.rotation.x = Math.PI / 2;
-    grp.add(skyEast, skyTop);
+    // Sky is now shared globally via the world Sky Dome in neighborhood.js!
 
     // ── CENTRAL COURTYARD FOUNTAIN (中庭噴水池) at (x = 18.0, z = 11.9) ──
     const fGrp = new THREE.Group();
