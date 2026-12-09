@@ -802,6 +802,7 @@ function confirmPlacementPreview() {
   placementBar.style.display = 'none';
   document.body.classList.remove('glb-placing');
 
+  if (activePickupAnim?.obj === obj) activePickupAnim = null;
   obj.visible = true;
   origParent.attach(obj);
   obj.scale.copy(origScale);
