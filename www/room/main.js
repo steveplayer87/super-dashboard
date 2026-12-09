@@ -1,0 +1,1964 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createRoomTextures } from './textures.js';
+import { buildRoom, COMPASS } from './room.js';
+window.ROOM_COMPASS = COMPASS;
+import { createCharacters } from './characters.js';
+import { createChristmasAndSnow } from './christmas.js';
+import { createStickerSystem } from './stickers.js';
+import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX } from './audio.js';
+
+preloadGuitarSamples();
+
+// ── Scene & Renderer Setup ─────────────────────────────────────────────
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0e14);
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.036);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.02, 65);
+camera.position.set(0.4, 4.7, 5.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+container.appendChild(renderer.domElement);
+
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.38;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.45, 0.88);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.panSpeed = 1.25;
+controls.touches = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_PAN
+};
+controls.maxPolarAngle = Math.PI * 0.96;
+controls.minDistance = 0.08;
+controls.maxDistance = 30;
+controls.zoomToCursor = true;
+controls.zoomSpeed = 1.25;
+controls.target.set(0, 0.7, -0.1);
+renderer.domElement.style.touchAction = 'none';
+
+// Double-click any object/wall/shelf to focus camera target right on it for close-up inspection!
+renderer.domElement.addEventListener('dblclick', (e) => {
+  if (isPlayer2Mode) return;
+  const rc = new THREE.Raycaster();
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  rc.setFromCamera(ndc, camera);
+  const hits = rc.intersectObjects(room.roomGroup.children, true);
+  if (hits.length > 0) {
+    const pt = hits[0].point.clone();
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    const newDist = Math.max(0.45, Math.min(camera.position.distanceTo(pt) * 0.55, 2.2));
+    camTween = {
+      startPos: camera.position.clone(),
+      endPos: pt.clone().addScaledVector(dir, newDist),
+      startTarget: controls.target.clone(),
+      endTarget: pt,
+      t: 0
+    };
+  }
+});
+
+// Two-finger macOS trackpad pan (Ctrl+wheel pinch still zooms normally via OrbitControls)
+const _panRight = new THREE.Vector3();
+const _panUp = new THREE.Vector3();
+const _panOffset = new THREE.Vector3();
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey) return; // Trackpad pinch-zoom -> let OrbitControls handle
+    // Treat trackpad two-finger slide (deltaX != 0 or smooth pixel-mode deltaY) as camera pan
+    const isTrackpadPan = Math.abs(e.deltaX) > 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 60);
+    if (!isTrackpadPan) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    camTween = null;
+    const dist = camera.position.distanceTo(controls.target);
+    const factor = dist * 0.0018;
+    _panRight.setFromMatrixColumn(camera.matrix, 0);
+    _panUp.setFromMatrixColumn(camera.matrix, 1);
+    _panOffset
+      .copy(_panRight)
+      .multiplyScalar(e.deltaX * factor)
+      .addScaledVector(_panUp, -e.deltaY * factor);
+    camera.position.add(_panOffset);
+    controls.target.add(_panOffset);
+  },
+  { passive: false, capture: true }
+);
+
+// ── Lighting ───────────────────────────────────────────────────────────
+const hemiLight = new THREE.HemisphereLight(0xcbe0ff, 0x3b3024, 0.6);
+scene.add(hemiLight);
+
+const mainDirLight = new THREE.DirectionalLight(0xffecd0, 1.45);
+mainDirLight.position.set(4.5, 6.8, 4.2);
+mainDirLight.castShadow = true;
+mainDirLight.shadow.mapSize.set(1024, 1024);
+mainDirLight.shadow.camera.near = 1;
+mainDirLight.shadow.camera.far = 16;
+mainDirLight.shadow.camera.left = -3.8;
+mainDirLight.shadow.camera.right = 3.8;
+mainDirLight.shadow.camera.top = 3.8;
+mainDirLight.shadow.camera.bottom = -3.8;
+mainDirLight.shadow.bias = -0.0004;
+scene.add(mainDirLight);
+
+const ceilingLight = new THREE.PointLight(0xffdfa8, 1.65, 8.5, 1.35);
+ceilingLight.position.set(0, 2.32, 0);
+scene.add(ceilingLight);
+
+const windowLight = new THREE.PointLight(0x6da6ff, 1.05, 5.2, 1.45);
+windowLight.position.set(-2.2, 1.6, -0.3);
+scene.add(windowLight);
+
+// ── UI Helpers ─────────────────────────────────────────────────────────
+const infoCard = document.getElementById('info-card');
+const infoTitle = document.getElementById('info-title');
+const infoDesc = document.getElementById('info-desc');
+let infoTimer = null;
+function showInfo(title, desc) {
+  infoTitle.textContent = title;
+  infoDesc.textContent = desc;
+  infoCard.classList.add('visible');
+  clearTimeout(infoTimer);
+  infoTimer = setTimeout(() => infoCard.classList.remove('visible'), 3600);
+}
+
+const moodBubble = document.getElementById('mood-bubble');
+let moodTimer = null;
+function showMood(text) {
+  moodBubble.textContent = text;
+  moodBubble.classList.add('visible');
+  clearTimeout(moodTimer);
+  moodTimer = setTimeout(() => moodBubble.classList.remove('visible'), 3800);
+}
+
+// ── Build Room, Characters, Christmas & Stickers ───────────────────────
+const textures = createRoomTextures();
+let chars = null;
+const room = buildRoom(scene, textures, () =>
+  chars ? [chars.playerGroup.position, chars.gooseRoot.position] : []
+);
+chars = createCharacters(scene, room.register, showMood);
+chars.setCollisionChecker(room.canMoveFirstPerson);
+const xmas = createChristmasAndSnow(scene, room.register);
+const stickers = createStickerSystem(scene, room.stickerTargets, showInfo);
+
+setTimeout(() => {
+  const loading = document.getElementById('loading');
+  if (loading) loading.classList.add('hidden');
+}, 300);
+
+// ── Embedded App Modal ─────────────────────────────────────────────────
+const appModal = document.getElementById('app-modal');
+const modalWindow = appModal.querySelector('.modal-window');
+const modalTitle = document.getElementById('modal-title');
+const modalFrame = document.getElementById('modal-frame');
+const modalExt = document.getElementById('modal-ext');
+
+function openEmbeddedApp(title, url, portrait = false) {
+  modalWindow.classList.toggle('portrait', Boolean(portrait));
+  modalTitle.textContent = title;
+  modalExt.href = url;
+  modalFrame.src = url;
+  appModal.classList.add('open');
+}
+
+document.getElementById('modal-close').addEventListener('click', () => {
+  appModal.classList.remove('open');
+  modalFrame.src = 'about:blank';
+});
+
+// ── Live Spotify Pill (Drag Handle to Expand Play/Pause/Next) ──────────
+const spotifyPill = document.getElementById('spotify-pill');
+const spotifyCover = document.getElementById('spotify-cover');
+const spotifyTrack = document.getElementById('spotify-track');
+const spotifyArtist = document.getElementById('spotify-artist');
+const spotifyHandle = document.getElementById('spotify-handle');
+const spToggleBtn = document.getElementById('sp-toggle');
+const spNextBtn = document.getElementById('sp-next');
+
+let spDragStartX = 0;
+let spDragging = false;
+spotifyHandle.addEventListener('pointerdown', (e) => {
+  spDragStartX = e.clientX;
+  spDragging = true;
+});
+window.addEventListener('pointerup', (e) => {
+  if (!spDragging) return;
+  spDragging = false;
+  const dx = e.clientX - spDragStartX;
+  if (dx > 16) spotifyPill.classList.add('expanded');
+  else if (dx < -16) spotifyPill.classList.remove('expanded');
+  else spotifyPill.classList.toggle('expanded');
+});
+
+function renderSpotifyUI(data) {
+  if (!data) return;
+  if (data.artwork) {
+    spotifyCover.src = data.artwork;
+    spotifyCover.style.display = 'block';
+  } else {
+    spotifyCover.style.display = 'none';
+  }
+  const stateLabel = data.state === 'playing' ? '播放中' : data.state === 'paused' ? '已暫停' : '未開啟';
+  spotifyTrack.textContent = data.track || 'Spotify';
+  spotifyArtist.textContent = data.artist ? `${stateLabel} · ${data.artist}` : stateLabel;
+  spToggleBtn.innerHTML =
+    data.state === 'playing'
+      ? '<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+}
+
+const urlParams = new URLSearchParams(window.location.search);
+const isHostedInSuperDashboard = urlParams.get('host') === 'superdashboard';
+const isLocalDevServer =
+  !isHostedInSuperDashboard &&
+  (location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1' ||
+    location.hostname.startsWith('192.168.') ||
+    location.hostname.endsWith('.local')) &&
+  location.protocol.startsWith('http');
+
+function getIOSSpotifyBridge() {
+  try {
+    if (window.webkit?.messageHandlers?.spotifyRemote) return window.webkit.messageHandlers.spotifyRemote;
+    if (window.parent && window.parent !== window && window.parent.webkit?.messageHandlers?.spotifyRemote) {
+      return window.parent.webkit.messageHandlers.spotifyRemote;
+    }
+  } catch {}
+  return null;
+}
+
+window.addEventListener('message', (e) => {
+  if (e?.data?.type === 'spotify-state' && e.data.payload) {
+    renderSpotifyUI(e.data.payload);
+  }
+});
+
+async function fetchSpotify() {
+  const iosBridge = getIOSSpotifyBridge();
+  if (iosBridge) {
+    iosBridge.postMessage({ action: 'status' });
+    return;
+  }
+  if (!isLocalDevServer) {
+    renderSpotifyUI({
+      state: 'paused',
+      track: 'Spotify 連動待命',
+      artist: '請於 iOS 超級儀表板 App 開啟'
+    });
+    return;
+  }
+  try {
+    const res = await fetch('/api/spotify');
+    renderSpotifyUI(await res.json());
+  } catch {}
+}
+
+async function toggleSpotifyPlayback() {
+  const iosBridge = getIOSSpotifyBridge();
+  if (iosBridge) {
+    iosBridge.postMessage({ action: 'toggle' });
+    return;
+  }
+  if (!isLocalDevServer) {
+    showInfo('Spotify App Remote', '網頁版無法直接控制本機 Spotify，請於 iOS 超級儀表板 App 中點擊以連線 Spotify。');
+    return;
+  }
+  try {
+    const res = await fetch('/api/spotify/toggle', { method: 'POST' });
+    const data = await res.json();
+    renderSpotifyUI(data);
+  } catch {}
+}
+
+async function nextSpotifyTrack() {
+  const iosBridge = getIOSSpotifyBridge();
+  if (iosBridge) {
+    iosBridge.postMessage({ action: 'next' });
+    return;
+  }
+  if (!isLocalDevServer) {
+    showInfo('Spotify App Remote', '請於 iOS 超級儀表板 App 連線 Spotify 後切換曲目。');
+    return;
+  }
+  try {
+    const res = await fetch('/api/spotify/next', { method: 'POST' });
+    const data = await res.json();
+    renderSpotifyUI(data);
+    showInfo('Spotify 下一首', `${data.track}${data.artist ? ' — ' + data.artist : ''}`);
+  } catch {}
+}
+
+spToggleBtn.addEventListener('click', toggleSpotifyPlayback);
+spNextBtn.addEventListener('click', nextSpotifyTrack);
+
+async function syncProjectMonitor() {
+  if (!isLocalDevServer) {
+    room.updateMonitorScreen([
+      { name: '超級儀表板 3D', status: 'running', port: 'WEB' },
+      { name: '專案啟動器（展示模式）', status: 'stopped', port: 'DEMO' },
+      { name: '衣櫥穿搭管理', status: 'stopped', port: 'DEMO' }
+    ]);
+    return;
+  }
+  try {
+    const res = await fetch('/api/projects');
+    const data = await res.json();
+    if (data.success && Array.isArray(data.projects)) {
+      room.updateMonitorScreen(data.projects);
+    }
+  } catch {}
+}
+
+fetchSpotify();
+syncProjectMonitor();
+if (isLocalDevServer || getIOSSpotifyBridge()) {
+  setInterval(fetchSpotify, 3500);
+}
+if (isLocalDevServer) {
+  setInterval(syncProjectMonitor, 5000);
+}
+
+async function openWardrobeApp() {
+  modalWindow.classList.add('portrait');
+  if (!isLocalDevServer) {
+    modalTitle.textContent = '衣櫥穿搭管理系統（僅供展示）';
+    modalExt.href = './launcher-demo.html?view=wardrobe';
+    appModal.classList.add('open');
+    modalFrame.src = './launcher-demo.html?view=wardrobe';
+    return;
+  }
+  modalTitle.textContent = '衣櫥穿搭管理系統 (Wardrobe Master) — 啟動中...';
+  modalExt.href = 'http://localhost:4173';
+  appModal.classList.add('open');
+  try {
+    await fetch('/api/wardrobe/start', { method: 'POST' });
+  } catch {}
+  setTimeout(() => {
+    modalTitle.textContent = '衣櫥穿搭管理系統 (Wardrobe Master)';
+    modalFrame.src = 'http://localhost:4173';
+  }, 600);
+}
+
+// ── Phone Overlay (Super Dashboard embedded mode when hosted, anti-crash depth=1!) ──
+const SUPER_DASHBOARD_URL = isHostedInSuperDashboard
+  ? '../index.html?embed=phone&depth=1'
+  : 'https://steveplayer87.github.io/super-dashboard/?embed=phone&depth=1';
+const RAILMAP_PHONE_URL = isLocalDevServer
+  ? 'http://localhost:3001/?phone=1'
+  : './launcher-demo.html?view=railmap';
+const phoneOverlay = document.getElementById('phone-overlay');
+const railmapPhoneFrame = document.getElementById('railmap-phone-frame');
+const phoneHeaderTitle = document.getElementById('phone-header-title');
+const phoneSwitchBtn = document.getElementById('phone-switch-btn');
+let phoneOpen = false;
+let phoneMode = 'dashboard'; // 'dashboard' | 'railmap'
+let prePhoneCam = null;
+
+async function loadPhoneAppUrl() {
+  if (phoneMode === 'railmap') {
+    if (phoneHeaderTitle) phoneHeaderTitle.textContent = 'Railmap 手機裝置（按 ESC 收回）';
+    if (phoneSwitchBtn) phoneSwitchBtn.textContent = '切儀表板';
+    try {
+      await fetch('/api/railmap/start', { method: 'POST' });
+    } catch {}
+    railmapPhoneFrame.src = RAILMAP_PHONE_URL;
+  } else {
+    if (phoneHeaderTitle) phoneHeaderTitle.textContent = '超級儀表板（按 ESC 收回）';
+    if (phoneSwitchBtn) phoneSwitchBtn.textContent = '切 Railmap';
+    railmapPhoneFrame.src = SUPER_DASHBOARD_URL;
+  }
+}
+
+phoneSwitchBtn?.addEventListener('click', () => {
+  SFX.click();
+  phoneMode = phoneMode === 'dashboard' ? 'railmap' : 'dashboard';
+  loadPhoneAppUrl();
+});
+
+async function openPhone() {
+  if (phoneOpen) return;
+  phoneOpen = true;
+  SFX.click();
+  prePhoneCam = { pos: camera.position.clone(), target: controls.target.clone() };
+  chars.setPhoneOut(true);
+  const pPos = chars.getPhoneWorldPos();
+  camTween = {
+    pos: pPos.clone().add(new THREE.Vector3(0.45, 0.35, 0.78)),
+    target: pPos.clone()
+  };
+  document.getElementById('btn-phone').classList.add('active');
+  // Wait ~950ms so the slow pocket pull-out animation finishes smoothly before phone screen opens!
+  setTimeout(() => {
+    if (phoneOpen) {
+      loadPhoneAppUrl();
+      phoneOverlay.classList.add('open');
+    }
+  }, 950);
+}
+
+function closePhone() {
+  if (!phoneOpen) return;
+  phoneOpen = false;
+  SFX.click();
+  phoneOverlay.classList.remove('open');
+  railmapPhoneFrame.src = 'about:blank';
+  chars.setPhoneOut(false);
+  document.getElementById('btn-phone').classList.remove('active');
+  if (prePhoneCam) {
+    camTween = prePhoneCam;
+    prePhoneCam = null;
+  }
+}
+
+document.getElementById('btn-phone').addEventListener('click', () => (phoneOpen ? closePhone() : openPhone()));
+document.getElementById('phone-close-btn').addEventListener('click', closePhone);
+
+// ── Playable Electric Guitar Overlay ───────────────────────────────────
+const guitarOverlay = document.getElementById('guitar-overlay');
+const guitarNotesWrap = document.getElementById('guitar-notes');
+const GUITAR_KEYS = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"];
+const GUITAR_CHORDS = {
+  Em: ['E3', 'B3', 'E4', 'G4', 'B4', 'E5'],
+  G: ['G3', 'B3', 'D4', 'G4', 'B4', 'D5'],
+  Am: ['A3', 'E4', 'A4', 'E5'],
+  D: ['D4', 'A4', 'D5']
+};
+const noteButtons = new Map();
+if (guitarNotesWrap) {
+  GUITAR_NOTES.forEach((note, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'g-note';
+    btn.type = 'button';
+    btn.innerHTML = `<span>${note}</span><span class="g-key">${GUITAR_KEYS[i].toUpperCase()}</span>`;
+    const triggerNote = () => {
+      playRealGuitarNote(note, 0, 0.55);
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 160);
+    };
+    btn.addEventListener('pointerdown', triggerNote);
+    btn.addEventListener('pointerenter', (e) => {
+      if (e.buttons === 1) triggerNote();
+    });
+    guitarNotesWrap.appendChild(btn);
+    noteButtons.set(GUITAR_KEYS[i], triggerNote);
+  });
+}
+
+document.querySelectorAll('[data-chord]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const seq = GUITAR_CHORDS[btn.dataset.chord] || [];
+    seq.forEach((n, idx) => playRealGuitarNote(n, idx * 0.045, 0.45));
+  });
+});
+document.getElementById('guitar-riff-btn')?.addEventListener('click', () => {
+  const riffName = SFX.guitarRiff();
+  showInfo(`電吉他 Riff：${riffName}`, '使用真實 Stratocaster 錄音取樣演奏！');
+});
+document.getElementById('guitar-sp-btn')?.addEventListener('click', toggleSpotifyPlayback);
+document.getElementById('guitar-close')?.addEventListener('click', () => guitarOverlay.classList.remove('open'));
+
+// ── Universal Object Pick-Up, Full-Size Carry & Translucent Placement Preview ──
+let pickupMode = false;
+let heldItem = null; // { obj, origParent, origScale, title }
+let pendingPlacement = null; // { previewObj, targetPos, yaw }
+const btnPickup = document.getElementById('btn-pickup');
+const btnDropItem = document.getElementById('btn-drop-item');
+const dropItemLabel = document.getElementById('drop-item-label');
+
+// Floating confirmation bar for translucent placement preview
+const placementBar = document.createElement('div');
+placementBar.id = 'placement-confirm-bar';
+placementBar.style.cssText =
+  'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:900;display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.55);color:#f8fafc;font:500 13px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.45);backdrop-filter:blur(10px);';
+placementBar.innerHTML =
+  '<span id="place-bar-title" style="font-weight:600;color:#7dd3fc;">擺放預覽</span>' +
+  '<span style="opacity:0.8;font-size:12px;">← / → 旋轉角度</span>' +
+  '<button id="place-rot-l" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;">↺</button>' +
+  '<button id="place-rot-r" style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;cursor:pointer;">↻</button>' +
+  '<button id="place-confirm-btn" style="padding:6px 12px;border-radius:8px;border:none;background:#0ea5e9;color:#fff;font-weight:600;cursor:pointer;">確認擺放 (Enter)</button>' +
+  '<button id="place-cancel-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:transparent;color:#cbd5e1;cursor:pointer;">取消</button>';
+document.body.appendChild(placementBar);
+
+function setPickupMode(on) {
+  pickupMode = Boolean(on);
+  btnPickup?.classList.toggle('active', pickupMode);
+  if (pickupMode) {
+    showInfo('拿取模式已開啟', '點擊房間或全戶內任何物品即可原尺寸拿起，點地板會先出現半透明預覽確認擺放！');
+  }
+}
+
+btnPickup?.addEventListener('click', () => {
+  SFX.click();
+  setPickupMode(!pickupMode);
+});
+
+function positionObjAtWorld(obj, targetPos, yaw) {
+  obj.rotation.y = yaw;
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const center = new THREE.Vector3();
+  box.getCenter(center);
+  const deltaWorld = new THREE.Vector3(
+    targetPos.x - center.x,
+    targetPos.y - box.min.y,
+    targetPos.z - center.z
+  );
+  if (obj.parent) {
+    const invQuat = new THREE.Quaternion();
+    obj.parent.getWorldQuaternion(invQuat).invert();
+    deltaWorld.applyQuaternion(invQuat);
+  }
+  obj.position.add(deltaWorld);
+}
+
+function makeTranslucentPreview(srcObj, origScale) {
+  const clone = srcObj.clone(true);
+  clone.scale.copy(origScale);
+  clone.position.set(0, 0, 0);
+  clone.rotation.set(0, 0, 0);
+  clone.traverse((child) => {
+    if (child.isMesh && child.material) {
+      const makeGhost = (m) => {
+        const gm = m.clone();
+        gm.transparent = true;
+        gm.opacity = 0.48;
+        gm.depthWrite = false;
+        if ('emissive' in gm && gm.emissive) {
+          gm.emissive = new THREE.Color(0x38bdf8);
+          gm.emissiveIntensity = 0.32;
+        }
+        return gm;
+      };
+      child.material = Array.isArray(child.material) ? child.material.map(makeGhost) : makeGhost(child.material);
+      child.castShadow = false;
+      child.receiveShadow = false;
+    }
+  });
+  return clone;
+}
+
+function cancelPlacementPreview() {
+  if (!pendingPlacement) return;
+  scene.remove(pendingPlacement.previewObj);
+  pendingPlacement = null;
+  placementBar.style.display = 'none';
+  if (heldItem) {
+    if (heldItem.isNewGlb) {
+      heldItem.obj.parent?.remove(heldItem.obj);
+      heldItem = null;
+    } else {
+      heldItem.obj.visible = true;
+    }
+  }
+}
+
+function startPlacementPreview(worldPos = null) {
+  if (!heldItem) return;
+  const dropTarget = worldPos
+    ? worldPos.clone()
+    : chars.playerGroup.position.clone().add(
+        new THREE.Vector3(Math.sin(chars.playerGroup.rotation.y) * 0.65, 0, Math.cos(chars.playerGroup.rotation.y) * 0.65)
+      );
+
+  if (pendingPlacement) {
+    pendingPlacement.targetPos.copy(dropTarget);
+    positionObjAtWorld(pendingPlacement.previewObj, pendingPlacement.targetPos, pendingPlacement.yaw);
+    SFX.click();
+    return;
+  }
+
+  const previewObj = makeTranslucentPreview(heldItem.obj, heldItem.origScale);
+  const startYaw = chars.playerGroup.rotation.y;
+  scene.add(previewObj);
+  positionObjAtWorld(previewObj, dropTarget, startYaw);
+  heldItem.obj.visible = false;
+  pendingPlacement = { previewObj, targetPos: dropTarget, yaw: startYaw };
+  const titleEl = document.getElementById('place-bar-title');
+  if (titleEl) titleEl.textContent = `擺放預覽：${heldItem.title}`;
+  placementBar.style.display = 'flex';
+  SFX.click();
+  showInfo(`預覽擺放：${heldItem.title}`, '按方向鍵 ← / → 旋轉角度，點擊其他位置可微調，按 Enter 或點「確認擺放」完成！');
+}
+
+function rotatePlacementPreview(deltaRad) {
+  if (!pendingPlacement) return;
+  pendingPlacement.yaw += deltaRad;
+  positionObjAtWorld(pendingPlacement.previewObj, pendingPlacement.targetPos, pendingPlacement.yaw);
+  SFX.click();
+}
+
+function confirmPlacementPreview() {
+  if (!heldItem || !pendingPlacement) return;
+  const { obj, origParent, origScale, title } = heldItem;
+  const { targetPos, yaw, previewObj } = pendingPlacement;
+  scene.remove(previewObj);
+  pendingPlacement = null;
+  placementBar.style.display = 'none';
+
+  obj.visible = true;
+  origParent.attach(obj);
+  obj.scale.copy(origScale);
+  positionObjAtWorld(obj, targetPos, yaw);
+  heldItem = null;
+  btnDropItem?.classList.remove('visible');
+  SFX.drop();
+  showInfo(`已放下：${title}`, '已照指定角度擺放完成！可隨時再拿起移動。');
+}
+
+document.getElementById('place-rot-l')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  rotatePlacementPreview(Math.PI / 12);
+});
+document.getElementById('place-rot-r')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  rotatePlacementPreview(-Math.PI / 12);
+});
+document.getElementById('place-confirm-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  confirmPlacementPreview();
+});
+document.getElementById('place-cancel-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  cancelPlacementPreview();
+});
+
+btnDropItem?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (pendingPlacement) confirmPlacementPreview();
+  else startPlacementPreview(null);
+});
+
+function resolvePickableTarget(hitObj) {
+  let cur = hitObj;
+  let interactRoot = null;
+  while (cur && cur !== room.roomGroup && cur !== scene) {
+    if (cur.userData?.nonPickable) return null;
+    if (cur.userData?.interactId) {
+      if (cur.userData.interactId === 'door' || cur.userData.interactId.startsWith('door_')) return null;
+      interactRoot = cur;
+      break;
+    }
+    cur = cur.parent;
+  }
+  if (interactRoot) return interactRoot;
+  // Otherwise pick the clicked mesh itself (if not a floor/wall)
+  let walk = hitObj;
+  while (walk && walk !== room.roomGroup && walk !== scene) {
+    if (walk.userData?.nonPickable) return null;
+    walk = walk.parent;
+  }
+  return hitObj;
+}
+
+function tryPickUpAtRay(rc) {
+  const hits = rc.intersectObjects(room.roomGroup.children, true);
+  for (const h of hits) {
+    const target = resolvePickableTarget(h.object);
+    if (!target) continue;
+    if (heldItem && heldItem.obj === target) continue;
+    if (pendingPlacement) cancelPlacementPreview();
+    if (heldItem) {
+      startPlacementPreview(null);
+      confirmPlacementPreview();
+    }
+
+    const origParent = target.parent;
+    const origScale = target.scale.clone();
+
+    // Keep exact 1:1 original size in hand (NO Minecraft-style flattening or shrinking!)
+    chars.carryAnchor.attach(target);
+    target.position.set(0, 0, 0.14);
+    const title = target.userData?.title || '房間物件';
+    heldItem = { obj: target, origParent, origScale, title };
+    if (dropItemLabel) dropItemLabel.textContent = `預覽放下：${title}`;
+    btnDropItem?.classList.add('visible');
+    SFX.pickup();
+    showInfo(`已拿起：${title}`, '保持原尺寸拿在手上！點地板或按「預覽放下」可進入半透明擺放確認。');
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (pendingPlacement) {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      rotatePlacementPreview(Math.PI / 12);
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      rotatePlacementPreview(-Math.PI / 12);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      confirmPlacementPreview();
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelPlacementPreview();
+      return;
+    }
+  }
+  if (guitarOverlay?.classList.contains('open')) {
+    if (e.key === 'Escape') {
+      guitarOverlay.classList.remove('open');
+      return;
+    }
+    const fn = noteButtons.get(e.key.toLowerCase());
+    if (fn) {
+      fn();
+      return;
+    }
+  }
+  if (e.key === 'c' || e.key === 'C') {
+    if (!phoneOpen) openPhone();
+  } else if (e.key === 'g' || e.key === 'G') {
+    setPickupMode(!pickupMode);
+  } else if (e.key === 'Escape') {
+    if (phoneOpen) closePhone();
+    if (switchOverlay.classList.contains('open')) closeSwitch();
+    if (pickupMode) setPickupMode(false);
+  }
+});
+
+// ── Switch Console Demo Game ───────────────────────────────────────────
+const switchOverlay = document.getElementById('switch-overlay');
+const switchCanvas = document.getElementById('switch-canvas');
+const swCtx = switchCanvas.getContext('2d');
+let switchRaf = null;
+let swDuckX = 200;
+let swScore = 0;
+let swDrops = [];
+
+function startSwitchGame() {
+  switchOverlay.classList.add('open');
+  swScore = 0;
+  swDrops = Array.from({ length: 6 }, () => ({ x: Math.random() * 380 + 10, y: Math.random() * -200, s: 1.5 + Math.random() * 1.6 }));
+  const loop = () => {
+    swCtx.fillStyle = '#111c33';
+    swCtx.fillRect(0, 0, 400, 250);
+    // Snowflakes
+    swCtx.fillStyle = '#ffffff';
+    swDrops.forEach((d) => {
+      d.y += d.s;
+      swCtx.beginPath();
+      swCtx.arc(d.x, d.y, 4, 0, Math.PI * 2);
+      swCtx.fill();
+      if (d.y > 210 && d.y < 236 && Math.abs(d.x - swDuckX) < 24) {
+        swScore++;
+        SFX.click();
+        d.y = -10;
+        d.x = Math.random() * 380 + 10;
+      } else if (d.y > 250) {
+        d.y = -10;
+        d.x = Math.random() * 380 + 10;
+      }
+    });
+    // Mini Goose Catcher
+    swCtx.fillStyle = '#fefcf6';
+    swCtx.fillRect(swDuckX - 18, 215, 36, 20);
+    swCtx.fillStyle = '#f28c28';
+    swCtx.fillRect(swDuckX + 12, 220, 10, 6);
+    swCtx.fillStyle = '#f5c542';
+    swCtx.font = 'bold 14px sans-serif';
+    swCtx.fillText(`SCORE: ${swScore}`, 14, 24);
+    switchRaf = requestAnimationFrame(loop);
+  };
+  cancelAnimationFrame(switchRaf);
+  loop();
+}
+
+function closeSwitch() {
+  switchOverlay.classList.remove('open');
+  cancelAnimationFrame(switchRaf);
+}
+
+switchCanvas.addEventListener('pointermove', (e) => {
+  const rect = switchCanvas.getBoundingClientRect();
+  swDuckX = ((e.clientX - rect.left) / rect.width) * 400;
+});
+document.getElementById('switch-close').addEventListener('click', closeSwitch);
+
+// ── Raycasting, Stickers Long-Press Lift & Interactions ────────────────
+const raycaster = new THREE.Raycaster();
+const pointerDownPos = new THREE.Vector2();
+let camTween = null;
+let longPressTimer = null;
+let didLongPress = false;
+
+function getNDC(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  return new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos.set(e.clientX, e.clientY);
+  didLongPress = false;
+  clearTimeout(longPressTimer);
+  longPressTimer = setTimeout(() => {
+    raycaster.setFromCamera(getNDC(e), camera);
+    if (stickers.tryLiftSticker(raycaster)) {
+      didLongPress = true;
+      SFX.curtain();
+    }
+  }, 500);
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) {
+    clearTimeout(longPressTimer);
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  clearTimeout(longPressTimer);
+  if (didLongPress) return;
+  if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+
+  raycaster.setFromCamera(getNDC(e), camera);
+
+  // If placing or moving a sticker
+  if (stickers.hasActivePlacement()) {
+    const stickerHits = raycaster.intersectObjects(stickers.stickerTargets, true);
+    if (stickerHits.length > 0) {
+      SFX.paper();
+      stickers.placeStickerAtHit(stickerHits[0]);
+      return;
+    }
+  }
+
+  // If currently in translucent placement preview, clicking ANY room surface repositions the preview there!
+  if (pendingPlacement) {
+    const allRoomHits = raycaster.intersectObjects(room.roomGroup.children, true).filter((h) => {
+      let cur = h.object;
+      while (cur) {
+        if (cur === pendingPlacement.previewObj) return false;
+        cur = cur.parent;
+      }
+      return true;
+    });
+    if (allRoomHits.length > 0) {
+      startPlacementPreview(allRoomHits[0].point);
+      SFX.click();
+      return;
+    }
+    const floorDrop = raycaster.intersectObjects(room.walkableFloors, true);
+    if (floorDrop.length > 0) {
+      startPlacementPreview(floorDrop[0].point);
+      SFX.click();
+      return;
+    }
+  }
+
+  // Universal Pick-Up / Drop Mode (toggle '拿取 (G)' or Shift+Click any item)
+  if (pickupMode || e.shiftKey) {
+    if (heldItem) {
+      const floorDrop = raycaster.intersectObjects(room.walkableFloors, true);
+      if (floorDrop.length > 0) {
+        startPlacementPreview(floorDrop[0].point);
+        return;
+      }
+      startPlacementPreview(null);
+      return;
+    }
+    if (tryPickUpAtRay(raycaster)) return;
+  }
+
+  const hits = raycaster.intersectObjects(room.interactables, true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj && !obj.userData.interactId) obj = obj.parent;
+    if (obj && obj.userData.interactId) {
+      const { interactId, title, desc, onInteract } = obj.userData;
+
+      if (room.triggerKnockCheck(interactId)) {
+        SFX.bonk();
+        showInfo(`${title} 被打飛了！`, '狂點成功把物件打飛倒地，幾秒後會自動歸位～');
+        return;
+      }
+
+      if (onInteract) onInteract();
+
+      if (interactId === 'goose') SFX.quack();
+      else if (interactId === 'guitar') {
+        playRealGuitarNote('E4', 0, 0.45);
+        playRealGuitarNote('B4', 0.06, 0.4);
+        guitarOverlay?.classList.add('open');
+        showInfo('水藍 Stratocaster 電吉他', '點擊琴格或按鍵盤 A–\' 彈奏，也可以刷和弦！');
+        return;
+      } else if (interactId === 'keyboard_controls') {
+        const nextTone = cycleKeyboardTone(1);
+        SFX.keyboard(nextTone);
+        showInfo(`電子琴音色已切換：${nextTone.name}`, '點擊琴鍵即可用新音色彈奏，再點左側旋鈕／按鈕可切換其他音色！');
+        return;
+      } else if (interactId === 'keyboard') {
+        const toneName = SFX.keyboard();
+        showInfo(`61鍵電子琴（${toneName}）`, '點擊左側旋鈕／滑輪／按鈕可切換不同音色！');
+        return;
+      } else if (interactId === 'curtain' || interactId === 'room_window_sash') SFX.curtain();
+      else if (interactId === 'chef_penguin') SFX.chef();
+      else if (interactId === 'ac_unit') SFX.acBeep();
+      else if (interactId === 'xmas_switch') {
+        SFX.switchToggle();
+        document.getElementById('btn-tree').click();
+        return;
+      } else if (interactId === 'xmas_tree') {
+        SFX.switchToggle();
+        showInfo(`霓虹聖誕樹：${xmas.getTreeModeName()}`, '點擊聖誕樹可切換「霓虹常亮／螺旋跑馬燈／彩虹呼吸派對／關閉」。');
+        return;
+      } else if (interactId === 'switch') {
+        SFX.switchGame();
+        camTween = {
+          pos: new THREE.Vector3(0.98, 1.05, -1.25),
+          target: new THREE.Vector3(0.98, 0.83, -1.92)
+        };
+        setTimeout(() => startSwitchGame(), 320);
+        return;
+      } else if (interactId === 'bed') {
+        if (isPlayer2Mode) {
+          toggleP2Sleep();
+          return;
+        }
+        const sleeping = chars.startSleep();
+        room.setSealAside(sleeping);
+        document.getElementById('btn-sleep').classList.toggle('active', sleeping);
+        SFX.sleep();
+        showInfo(sleeping ? '移開海豹抱枕並上床睡覺 Zzz' : '起床伸懶腰', sleeping ? '角色正在走到床邊仰躺休息！' : '回到房間自由活動！');
+        return;
+      } else if (interactId === 'lime_cushion') {
+        if (isPlayer2Mode) {
+          toggleP2SitAt(new THREE.Vector3(0.48, 0, -1.24), 0.48, Math.PI, '書桌餐椅');
+          return;
+        }
+        const sitting = chars.startSit();
+        document.getElementById('btn-sit').classList.toggle('active', sitting);
+        SFX.click();
+        showInfo(sitting ? '坐上書桌餐椅' : '離開椅子', sitting ? '走過去坐到萊姆抱枕椅子上！' : '起身活動中～');
+        return;
+      } else if (interactId === 'door' || interactId.startsWith('door_')) SFX.door();
+      else if (interactId === 'desk_lamp' || interactId === 'xmas_tree') SFX.switchToggle();
+      else if (interactId === 'goose_frame' || interactId === 'front_shelf' || interactId === 'dragon_plush') SFX.art();
+      else if (room.seatMap.has(interactId)) {
+        const seat = room.seatMap.get(interactId);
+        if (seat) {
+          if (isPlayer2Mode) {
+            toggleP2SitAt(seat.seatPos, seat.seatY, seat.facingY, seat.label);
+            return;
+          }
+          const pathRes = room.findWalkPath(chars.playerGroup.position, seat.seatPos);
+          const ok = chars.startSitAt(seat.seatPos, seat.seatY, seat.facingY, seat.label, pathRes);
+          SFX.click();
+          if (pathRes.blockedBy) {
+            showInfo(`被「${pathRes.blockedBy}」擋住了`, '請先點擊門把它打開，角色才能走過去坐下！');
+          } else {
+            showInfo(ok ? `前往坐上${seat.label}` : `離開${seat.label}`, ok ? '角色正在沿著正確動線走過去坐下！' : '已起身活動。');
+          }
+          return;
+        }
+      } else if (interactId.startsWith('toilet_')) {
+        const tData = room.toiletMap.get(interactId);
+        if (tData) {
+          // If poop is already in the bowl, clicking flushes it away!
+          if (tData.hasPoop()) {
+            tData.flush();
+            SFX.flush();
+            showInfo(`${title}沖水中`, '便便已經順利沖掉並蓋上馬桶蓋！');
+            return;
+          }
+          if (isPlayer2Mode) {
+            toggleP2Toilet(tData, title);
+            return;
+          }
+          const pathRes = room.findWalkPath(chars.playerGroup.position, tData.seatPos);
+          const going = chars.startToilet(tData.seatPos, tData.facingY, () => {
+            tData.leavePoop();
+            showInfo('上完廁所了！', '馬桶裡留有便便，再點一次馬桶即可沖水！');
+          }, pathRes);
+          SFX.click();
+          if (pathRes.blockedBy) {
+            showInfo(`被「${pathRes.blockedBy}」擋住了`, '請先點擊門把它打開才能進浴室上廁所！');
+          } else if (going) {
+            tData.openLid();
+            showInfo(`前往${title}坐馬桶`, '角色正在走去坐上馬桶，上完後會留有便便喔！');
+          } else {
+            showInfo('起身離開馬桶', '可再點一次馬桶沖水。');
+          }
+          return;
+        }
+        SFX.flush();
+      } else if (interactId === 'desk_setup') {
+        SFX.tablet();
+        camTween = {
+          pos: new THREE.Vector3(0.48, 1.15, -0.78),
+          target: new THREE.Vector3(0.48, 1.05, -2.0)
+        };
+        setTimeout(
+          () =>
+            openEmbeddedApp(
+              isLocalDevServer ? '專案伺服器開啟入口 (Project Hub)' : '專案啟動中心（僅供展示）',
+              isLocalDevServer ? 'http://localhost:7788' : './launcher-demo.html'
+            ),
+          550
+        );
+      } else if (interactId === 'clothes_rack') {
+        SFX.wardrobe();
+        openWardrobeApp();
+      } else {
+        SFX.click();
+      }
+
+      showInfo(title, desc);
+      return;
+    }
+  }
+
+  // Click any floor across the apartment -> follow room-graph path without walking through walls/closed doors!
+  const floorHits = raycaster.intersectObjects(room.walkableFloors, true);
+  if (floorHits.length > 0) {
+    SFX.step();
+    const pathRes = room.findWalkPath(chars.playerGroup.position, floorHits[0].point);
+    chars.setPlayerPath(pathRes);
+    if (pathRes.blockedBy) {
+      showInfo(`路徑被「${pathRes.blockedBy}」擋住`, '角色會先走到門前，請點擊該扇門打開後再繼續前進！');
+    }
+  }
+});
+
+// ── Camera Presets ─────────────────────────────────────────────────────
+const camPresets = {
+  overview: { pos: new THREE.Vector3(0.4, 4.7, 5.4), target: new THREE.Vector3(0, 0.7, -0.1) },
+  desk: { pos: new THREE.Vector3(0.35, 1.8, 0.35), target: new THREE.Vector3(0.38, 0.95, -1.85) },
+  bed: { pos: new THREE.Vector3(1.05, 1.75, 0.75), target: new THREE.Vector3(-1.2, 0.55, -0.4) },
+  goose: { pos: new THREE.Vector3(0, 1.35, 1.45), target: new THREE.Vector3(0, 0.28, 0.2) }
+};
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    SFX.click();
+    document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const key = btn.dataset.cam;
+    if (key === 'goose') {
+      const gp = chars.gooseRoot.position.clone();
+      camTween = {
+        pos: gp.clone().add(new THREE.Vector3(-0.35, 1.35, 1.45)),
+        target: gp.clone().add(new THREE.Vector3(0, 0.28, 0))
+      };
+    } else if (camPresets[key]) {
+      camTween = { pos: camPresets[key].pos.clone(), target: camPresets[key].target.clone() };
+    }
+  });
+});
+
+// ── Bottom Dock & 3-Stage Lighting Modes ───────────────────────────────
+// 0: Christmas Night, 1: Daylight, 2: Dim Lights Off (~45% dark ambient)
+let lightMode = 0;
+let isSnowIndoor = true;
+let isFanOn = true;
+let isTreeOn = true;
+let showOtherRooms = true;
+
+const btnLightMode = document.getElementById('btn-light-mode');
+const lightModeLabel = document.getElementById('light-mode-label');
+btnLightMode.addEventListener('click', () => {
+  SFX.switchToggle();
+  lightMode = (lightMode + 1) % 3;
+  if (lightMode === 0) {
+    lightModeLabel.textContent = '聖誕夜';
+    btnLightMode.classList.add('active');
+    scene.background.setHex(0x0b0e14);
+    scene.fog.color.setHex(0x0b0e14);
+    hemiLight.intensity = 0.6;
+    mainDirLight.intensity = 1.45;
+    windowLight.intensity = 1.05;
+    ceilingLight.intensity = isFanOn ? 1.65 : 0;
+    scene.environmentIntensity = 0.38;
+    bloomPass.strength = 0.24;
+    showInfo('聖誕夜模式', '暖色室內燈光對比窗外冷藍雪夜！');
+  } else if (lightMode === 1) {
+    lightModeLabel.textContent = '日間光';
+    btnLightMode.classList.add('active');
+    scene.background.setHex(0xcfe0f5);
+    scene.fog.color.setHex(0xcfe0f5);
+    hemiLight.intensity = 1.25;
+    mainDirLight.intensity = 2.05;
+    windowLight.intensity = 0.15;
+    ceilingLight.intensity = isFanOn ? 1.4 : 0;
+    scene.environmentIntensity = 0.55;
+    bloomPass.strength = 0.08;
+    showInfo('日間自然光模式', '陽光透進圓點羅馬簾，房間明亮清爽！');
+  } else {
+    lightModeLabel.textContent = '微暗關燈';
+    btnLightMode.classList.remove('active');
+    scene.background.setHex(0x05070b);
+    scene.fog.color.setHex(0x05070b);
+    hemiLight.intensity = 0.28;
+    mainDirLight.intensity = 0.35;
+    windowLight.intensity = 0.55;
+    ceilingLight.intensity = 0.12;
+    scene.environmentIntensity = 0.18;
+    bloomPass.strength = 0.34;
+    showInfo('微暗關燈模式', '保留約一半微弱夜光，讓聖誕燈與螢幕更浪漫！');
+  }
+});
+
+document.getElementById('btn-snow').addEventListener('click', (e) => {
+  SFX.switchToggle();
+  isSnowIndoor = !isSnowIndoor;
+  isRainIndoor = false;
+  e.currentTarget.classList.toggle('active', isSnowIndoor);
+  document.getElementById('btn-rain')?.classList.remove('active');
+  xmas.setIndoorSnow(isSnowIndoor);
+});
+let isRainIndoor = false;
+document.getElementById('btn-rain')?.addEventListener('click', (e) => {
+  SFX.rain();
+  isRainIndoor = !isRainIndoor;
+  isSnowIndoor = false;
+  e.currentTarget.classList.toggle('active', isRainIndoor);
+  document.getElementById('btn-snow')?.classList.remove('active');
+  xmas.setIndoorRain(isRainIndoor);
+});
+
+document.getElementById('btn-fan').addEventListener('click', (e) => {
+  SFX.switchToggle();
+  isFanOn = !isFanOn;
+  e.currentTarget.classList.toggle('active', isFanOn);
+  ceilingLight.intensity = isFanOn && lightMode !== 2 ? 1.65 : 0.0;
+  room.fanBulbMat.emissiveIntensity = isFanOn ? 1.5 : 0.05;
+});
+
+document.getElementById('btn-tree').addEventListener('click', (e) => {
+  SFX.switchToggle();
+  isTreeOn = !isTreeOn;
+  e.currentTarget.classList.toggle('active', isTreeOn);
+  xmas.setTreeLights(isTreeOn);
+});
+
+let showOtherXmas = true;
+document.getElementById('btn-other-rooms').addEventListener('click', (e) => {
+  SFX.click();
+  showOtherRooms = !showOtherRooms;
+  e.currentTarget.classList.toggle('active', showOtherRooms);
+  room.setOtherRoomsVisible(showOtherRooms);
+  showInfo(
+    showOtherRooms ? '已顯示其他房間外牆' : '已隱藏其他房間外牆',
+    '可依全戶平面圖檢視各房間相對位置。'
+  );
+});
+
+document.getElementById('btn-other-xmas')?.addEventListener('click', (e) => {
+  SFX.switchToggle();
+  showOtherXmas = !showOtherXmas;
+  e.currentTarget.classList.toggle('active', showOtherXmas);
+  room.setOtherXmasVisible(showOtherXmas);
+  showInfo(
+    showOtherXmas ? '已開啟其他房間聖誕裝飾' : '已關閉其他房間聖誕裝飾',
+    '包含客廳雪人、餐桌薑餅屋、前陽台拐杖糖與玄關花環！'
+  );
+});
+
+document.getElementById('btn-bgm').addEventListener('click', (e) => {
+  const playing = toggleBgm();
+  e.currentTarget.classList.toggle('active', playing);
+  showInfo(playing ? '聖誕配樂播放中' : '已暫停配樂', playing ? '溫馨八音盒聖誕旋律陪伴你與阿鵝。' : '背景配樂已關閉。');
+});
+
+document.getElementById('btn-sleep').addEventListener('click', (e) => {
+  if (isPlayer2Mode) {
+    toggleP2Sleep();
+    return;
+  }
+  const sleeping = chars.startSleep();
+  room.setSealAside(sleeping);
+  e.currentTarget.classList.toggle('active', sleeping);
+  SFX.sleep();
+  showInfo(sleeping ? '移開海豹抱枕並上床睡覺 Zzz' : '起床伸懶腰', sleeping ? '正在走到床邊仰躺休息！' : '回到房間自由活動！');
+});
+
+document.getElementById('light-slider').addEventListener('input', (e) => {
+  renderer.toneMappingExposure = parseFloat(e.target.value);
+});
+
+document.getElementById('btn-sit').addEventListener('click', (e) => {
+  if (isPlayer2Mode) {
+    toggleP2SitAt(new THREE.Vector3(0.48, 0, -1.24), 0.48, Math.PI, '書桌餐椅');
+    return;
+  }
+  const sitting = chars.startSit();
+  e.currentTarget.classList.toggle('active', sitting);
+  SFX.click();
+  showInfo(sitting ? '坐上書桌餐椅' : '離開椅子', sitting ? '走過去坐到萊姆抱枕椅子上！' : '起身活動中～');
+});
+
+document.getElementById('btn-more').addEventListener('click', (e) => {
+  SFX.click();
+  const open = document.getElementById('control-popover').classList.toggle('open');
+  e.currentTarget.classList.toggle('active', open);
+});
+
+document.getElementById('btn-outfit').addEventListener('click', () => {
+  SFX.wardrobe();
+  const outfit = chars.cycleOutfit();
+  showInfo('衣櫥換裝成功', `目前穿搭：${outfit.name}`);
+});
+
+const glbInput = document.getElementById('glb-input');
+document.getElementById('btn-glb').addEventListener('click', () => glbInput.click());
+glbInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  chars.loadCustomGooseGLB(file);
+  SFX.chef();
+  showInfo('已匯入阿鵝 3D 模型', `載入檔案：${file.name}`);
+  glbInput.value = '';
+});
+
+const cabGlbInput = document.getElementById('cab-glb-input');
+document.getElementById('btn-cab-glb').addEventListener('click', () => cabGlbInput.click());
+cabGlbInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  room.loadCabinetGLB(file, (loadedModel, cleanTitle) => {
+    if (pendingPlacement) cancelPlacementPreview();
+    if (heldItem) {
+      startPlacementPreview(null);
+      confirmPlacementPreview();
+    }
+    loadedModel.visible = false;
+    room.roomGroup.add(loadedModel);
+    heldItem = {
+      obj: loadedModel,
+      origParent: room.roomGroup,
+      origScale: loadedModel.scale.clone(),
+      title: cleanTitle,
+      isNewGlb: true
+    };
+    const defaultPos = chars.playerGroup.position.clone().add(new THREE.Vector3(0, 0, 0.5));
+    startPlacementPreview(defaultPos);
+    SFX.chef();
+    showInfo(`GLB 擺放預覽：${cleanTitle}`, '點選房間內任意地板、書桌或層架即可調整位置，← / → 旋轉，滿意後按 Enter 確認擺放！');
+  });
+  cabGlbInput.value = '';
+});
+
+// ── Live Weather Badge on Top-Left "我的房間" Card (Zhongli / Taoyuan) ──
+(async function updateWeatherBadge() {
+  const badgeEl = document.getElementById('weather-badge');
+  const iconEl = document.getElementById('weather-icon');
+  const tempEl = document.getElementById('weather-temp');
+  if (!badgeEl || !iconEl || !tempEl) return;
+  const mapWmo = (code) => {
+    if (code === 0) return { label: '晴朗', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" width="15" height="15"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>' };
+    if (code <= 3) return { label: '多雲', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" width="15" height="15"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>' };
+    if (code <= 48) return { label: '起霧', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" width="15" height="15"><path d="M4 14h16M4 18h12M6 10a5 5 0 0 1 9.58-1.5A3.5 3.5 0 1 1 18 14"/></svg>' };
+    if (code <= 67 || (code >= 80 && code <= 82)) return { label: '下雨', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" width="15" height="15"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2m4-2v2m4-2v2"/></svg>' };
+    return { label: '陣雨／雷雨', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" width="15" height="15"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>' };
+  };
+  try {
+    const resp = await fetch('https://api.open-meteo.com/v1/forecast?latitude=24.9537&longitude=121.2256&current=temperature_2m,weather_code&timezone=Asia%2FTaipei');
+    if (!resp.ok) throw new Error('weather fetch failed');
+    const data = await resp.json();
+    const cur = data?.current;
+    if (cur) {
+      const info = mapWmo(Number(cur.weather_code ?? 2));
+      const t = Math.round(Number(cur.temperature_2m));
+      iconEl.innerHTML = info.svg;
+      tempEl.textContent = `${t}°C`;
+      badgeEl.title = `桃園中壢目前天氣：${info.label} ${t}°C`;
+      return;
+    }
+  } catch {
+    const info = mapWmo(2);
+    iconEl.innerHTML = info.svg;
+    tempEl.textContent = '20°C';
+    badgeEl.title = '桃園中壢天氣：多雲 20°C（離線預設）';
+  }
+})();
+
+const stickerInput = document.getElementById('sticker-input');
+document.getElementById('btn-sticker').addEventListener('click', () => stickerInput.click());
+stickerInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  stickers.openCropper(file);
+  stickerInput.value = '';
+});
+
+const frameInput = document.getElementById('frame-input');
+document.getElementById('btn-frame-photo').addEventListener('click', () => frameInput.click());
+frameInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  room.replaceFramePhoto(file);
+  SFX.click();
+  showInfo('相框照片已替換！', `已套用：${file.name}`);
+  frameInput.value = '';
+});
+
+// ── Resize & Render Loop ───────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── Touch & Mobile Viewport Adaptation ────────────────────────────────
+renderer.domElement.style.touchAction = 'none';
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// ── Independent First-Person Player 2 Mode (Shortcut V) ───────────────
+// Player 2 is a completely separate visitor character; clay character keeps living its own life!
+let isPlayer2Mode = false;
+let preP2Cam = null;
+let p2Yaw = 0;
+let p2Pitch = 0;
+let p2Dragging = false;
+let p2LastX = 0;
+let p2LastY = 0;
+const p2Keys = new Set();
+const btnPlayer2 = document.getElementById('btn-player2');
+
+// Independent P2 position & activity state ('standing' | 'sleeping' | 'sitting' | 'toilet')
+const p2Pos = new THREE.Vector3(0.55, 1.52, 0.45);
+const P2_EYE_HEIGHT = 1.52;
+let p2VelY = 0;
+let p2OnGround = true;
+let p2IsDead = false;
+let p2Activity = 'standing';
+let p2PreActivityPos = null;
+let p2TargetCamPos = null;
+let p2ActiveToilet = null;
+let p2StandTransition = 0; // 0..1 smooth continuous stand-up camera blend (no snap/flash)
+const p2StandStartPos = new THREE.Vector3();
+let p2StandStartPitch = 0;
+let p2StandTargetPitch = 0;
+
+// Void Death & Respawn Overlay
+const voidOverlay = document.createElement('div');
+voidOverlay.style.cssText =
+  'position:fixed;inset:0;background:radial-gradient(circle,rgba(127,29,29,0.78),rgba(10,5,15,0.94));' +
+  'display:none;flex-direction:column;align-items:center;justify-content:center;z-index:2200;color:#fff;' +
+  'font-family:system-ui,-apple-system,sans-serif;text-align:center;backdrop-filter:blur(6px);';
+voidOverlay.innerHTML =
+  '<div style="font-size:32px;font-weight:800;letter-spacing:2px;margin-bottom:10px;color:#fca5a5;">你掉進虛空了</div>' +
+  '<div style="font-size:15px;opacity:0.86;margin-bottom:20px;">即將自動於房間復活...</div>' +
+  '<button id="btn-void-respawn" style="padding:10px 24px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);' +
+  'background:rgba(255,255,255,0.16);color:#fff;font-size:15px;font-weight:600;cursor:pointer;">立即復活</button>';
+document.body.appendChild(voidOverlay);
+
+let voidRespawnTimer = null;
+function respawnPlayer2() {
+  if (voidRespawnTimer) {
+    clearTimeout(voidRespawnTimer);
+    voidRespawnTimer = null;
+  }
+  p2IsDead = false;
+  voidOverlay.style.display = 'none';
+  if (room.getCurrentFloor?.() !== '5F') {
+    room.setBuildingFloor?.('5F');
+  }
+  p2Pos.set(0.55, P2_EYE_HEIGHT, 0.45);
+  p2VelY = 0;
+  p2OnGround = true;
+  p2Pitch = -0.05;
+  p2StandTransition = 0;
+  camera.position.copy(p2Pos);
+  showInfo('已復活回到房間', '下次跳躍時小心別飛出陽台外喔！');
+}
+voidOverlay.querySelector('#btn-void-respawn')?.addEventListener('click', respawnPlayer2);
+
+function triggerVoidDeath() {
+  if (p2IsDead) return;
+  p2IsDead = true;
+  p2Keys.clear();
+  if (document.pointerLockElement === renderer.domElement) {
+    document.exitPointerLock?.();
+  }
+  voidOverlay.style.display = 'flex';
+  voidRespawnTimer = setTimeout(respawnPlayer2, 2000);
+}
+
+// Elevator Ride Transition Overlay
+const elevOverlay = document.createElement('div');
+elevOverlay.style.cssText =
+  'position:fixed;inset:0;background:rgba(9,13,24,0.88);display:none;flex-direction:column;align-items:center;' +
+  'justify-content:center;z-index:2150;color:#fff;font-family:system-ui,-apple-system,sans-serif;backdrop-filter:blur(8px);';
+elevOverlay.innerHTML =
+  '<div style="font-size:13px;letter-spacing:3px;color:#94a3b8;margin-bottom:8px;">ELEVATOR</div>' +
+  '<div id="elev-floor-num" style="font-size:56px;font-weight:800;color:#38bdf8;font-variant-numeric:tabular-nums;">5F</div>' +
+  '<div id="elev-floor-desc" style="font-size:15px;color:#cbd5e1;margin-top:8px;">電梯運行中...</div>';
+document.body.appendChild(elevOverlay);
+
+let elevRiding = false;
+room.setElevatorRideHandler?.((targetFloor) => {
+  if (elevRiding) return;
+  elevRiding = true;
+  const isGoingDown = targetFloor === '1F';
+  const seq = isGoingDown ? ['5F', '4F', '3F', '2F', '1F'] : ['1F', '2F', '3F', '4F', '5F'];
+  const numEl = elevOverlay.querySelector('#elev-floor-num');
+  const descEl = elevOverlay.querySelector('#elev-floor-desc');
+  elevOverlay.style.display = 'flex';
+  if (descEl) descEl.textContent = isGoingDown ? '正在前往 1F 大廳與建築門面...' : '正在返回 5F 住家樓層...';
+  let idx = 0;
+  const tick = () => {
+    if (numEl) numEl.textContent = seq[idx];
+    SFX.click();
+    idx++;
+    if (idx < seq.length) {
+      setTimeout(tick, 280);
+    } else {
+      room.setBuildingFloor?.(targetFloor);
+      // Place player smoothly inside the destination elevator cabin facing out (+X)
+      if (isPlayer2Mode) {
+        p2Pos.set(6.2, P2_EYE_HEIGHT, 12.0);
+        p2VelY = 0;
+        p2OnGround = true;
+        p2Yaw = -Math.PI / 2;
+        p2Pitch = -0.04;
+        camera.position.copy(p2Pos);
+      } else {
+        camTween = isGoingDown
+          ? { pos: new THREE.Vector3(7.8, 4.2, 24.5), target: new THREE.Vector3(7.5, 1.4, 15.2) }
+          : { pos: new THREE.Vector3(9.6, 5.2, 15.8), target: new THREE.Vector3(7.6, 1.0, 11.4) };
+      }
+      setTimeout(() => {
+        elevOverlay.style.display = 'none';
+        elevRiding = false;
+        showInfo(
+          isGoingDown ? '已抵達 1F 大廳與社區門面' : '已返回 5F 電梯間',
+          isGoingDown ? '可走到大門外查看建築門面，或回電梯按 5F 上樓！' : '走出電梯間即可從深綠大門進家裡。'
+        );
+      }, 360);
+    }
+  };
+  tick();
+});
+
+// Mobile virtual joystick + Jump/Stand buttons for First-Person movement
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const p2JoyVec = { x: 0, y: 0 };
+const fpJoyWrap = document.createElement('div');
+fpJoyWrap.style.cssText =
+  'position:fixed;bottom:92px;left:22px;width:110px;height:110px;border-radius:50%;background:rgba(15,23,42,0.48);' +
+  'border:2px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
+const fpJoyKnob = document.createElement('div');
+fpJoyKnob.style.cssText =
+  'position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;' +
+  'background:rgba(56,189,248,0.82);box-shadow:0 4px 12px rgba(0,0,0,0.4);pointer-events:none;';
+fpJoyWrap.appendChild(fpJoyKnob);
+document.body.appendChild(fpJoyWrap);
+
+const fpJumpBtn = document.createElement('button');
+fpJumpBtn.textContent = '跳躍';
+fpJumpBtn.style.cssText =
+  'position:fixed;bottom:108px;right:24px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.35);' +
+  'background:rgba(15,23,42,0.58);color:#fff;font-size:14px;font-weight:700;backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
+document.body.appendChild(fpJumpBtn);
+fpJumpBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  if (!isPlayer2Mode || p2IsDead) return;
+  if (p2Activity !== 'standing') {
+    exitP2Activity();
+  } else if (p2OnGround) {
+    p2VelY = 6.6;
+    p2OnGround = false;
+  }
+});
+
+let joyTouchId = null;
+fpJoyWrap.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  joyTouchId = e.pointerId;
+  fpJoyWrap.setPointerCapture?.(e.pointerId);
+});
+fpJoyWrap.addEventListener('pointermove', (e) => {
+  if (joyTouchId !== e.pointerId) return;
+  e.stopPropagation();
+  const rect = fpJoyWrap.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.36;
+  let dx = e.clientX - cx;
+  let dy = e.clientY - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) {
+    dx = (dx / d) * maxR;
+    dy = (dy / d) * maxR;
+  }
+  fpJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  p2JoyVec.x = dx / maxR;
+  p2JoyVec.y = dy / maxR;
+});
+const resetJoystick = (e) => {
+  if (joyTouchId !== null && e && e.pointerId !== joyTouchId) return;
+  joyTouchId = null;
+  p2JoyVec.x = 0;
+  p2JoyVec.y = 0;
+  fpJoyKnob.style.transform = 'translate(0px, 0px)';
+};
+fpJoyWrap.addEventListener('pointerup', resetJoystick);
+fpJoyWrap.addEventListener('pointercancel', resetJoystick);
+
+// Minecraft PC-style subtle center crosshair shown only in First-Person mode
+const fpCrosshair = document.createElement('div');
+fpCrosshair.style.cssText =
+  'position:fixed;top:50%;left:50%;width:14px;height:14px;transform:translate(-50%,-50%);pointer-events:none;z-index:850;display:none;' +
+  'background:linear-gradient(#fff,#fff) center/2px 14px no-repeat,linear-gradient(#fff,#fff) center/14px 2px no-repeat;opacity:0.78;filter:drop-shadow(0 0 2px rgba(0,0,0,0.85));';
+document.body.appendChild(fpCrosshair);
+
+function exitP2Activity(silent = false) {
+  if (p2Activity === 'standing') return;
+  const prev = p2Activity;
+  // Capture current seated/lying camera pose so standing up interpolates smoothly without snapping or flashing!
+  p2StandStartPos.copy(camera.position);
+  p2StandStartPitch = p2Pitch;
+  p2Activity = 'standing';
+  p2TargetCamPos = null;
+  if (prev === 'sleeping') {
+    room.setSealAside(false);
+    document.getElementById('btn-sleep')?.classList.remove('active');
+  }
+  if (prev === 'sitting') {
+    document.getElementById('btn-sit')?.classList.remove('active');
+  }
+  if (prev === 'toilet' && p2ActiveToilet) {
+    p2ActiveToilet.leavePoop();
+    p2ActiveToilet = null;
+    if (!silent) showInfo('上完廁所起身了', '馬桶裡留有便便，再點一次馬桶即可沖水！');
+  }
+  if (p2PreActivityPos) {
+    p2Pos.copy(p2PreActivityPos);
+    p2Pos.y = P2_EYE_HEIGHT;
+    p2PreActivityPos = null;
+  } else {
+    p2Pos.y = P2_EYE_HEIGHT;
+  }
+  p2VelY = 0;
+  p2OnGround = true;
+  p2StandTargetPitch = THREE.MathUtils.clamp(p2Pitch, -0.35, 0.2);
+  if (silent) {
+    p2StandTransition = 0;
+    p2Pitch = p2StandTargetPitch;
+    camera.position.copy(p2Pos);
+  } else {
+    // Smooth 0.42s rise-up curve from seated/lying position to standing eye height
+    p2StandTransition = 0.001;
+  }
+  if (!silent && prev !== 'toilet') {
+    showInfo('正在起身...', '已恢復第一人稱自由活動。');
+  }
+}
+
+function toggleP2Sleep() {
+  if (p2Activity === 'sleeping') {
+    exitP2Activity();
+    SFX.sleep();
+    return;
+  }
+  if (p2Activity !== 'standing') exitP2Activity(true);
+  p2PreActivityPos = p2Pos.clone();
+  p2Activity = 'sleeping';
+  p2TargetCamPos = new THREE.Vector3(-1.12, 0.72, -0.45);
+  p2Yaw = -Math.PI * 0.15;
+  p2Pitch = 0.85;
+  room.setSealAside(true);
+  document.getElementById('btn-sleep')?.classList.add('active');
+  SFX.sleep();
+  showInfo('第一人稱躺上床睡覺 Zzz', '移動滑鼠可仰頭看天花板風扇與窗邊，按 WASD 或再點床鋪／睡覺鍵即可起床！');
+}
+
+function toggleP2SitAt(seatPos, seatY, facingY, label) {
+  if (p2Activity === 'sitting') {
+    exitP2Activity();
+    SFX.click();
+    return;
+  }
+  if (p2Activity !== 'standing') exitP2Activity(true);
+  p2PreActivityPos = p2Pos.clone();
+  p2Activity = 'sitting';
+  p2TargetCamPos = new THREE.Vector3(seatPos.x, seatY + 0.56, seatPos.z);
+  p2Yaw = facingY + Math.PI;
+  p2Pitch = -0.05;
+  document.getElementById('btn-sit')?.classList.add('active');
+  SFX.click();
+  showInfo(`第一人稱坐上${label}`, '按 WASD 或再點一次椅子即可起身！');
+}
+
+function toggleP2Toilet(tData, title) {
+  if (p2Activity === 'toilet') {
+    exitP2Activity();
+    SFX.click();
+    return;
+  }
+  if (p2Activity !== 'standing') exitP2Activity(true);
+  p2PreActivityPos = p2Pos.clone();
+  p2Activity = 'toilet';
+  p2ActiveToilet = tData;
+  tData.openLid();
+  p2TargetCamPos = new THREE.Vector3(tData.seatPos.x, 0.96, tData.seatPos.z);
+  p2Yaw = tData.facingY + Math.PI;
+  p2Pitch = -0.08;
+  SFX.click();
+  showInfo(`第一人稱坐上${title}`, '按 WASD 或再點一次馬桶即可起身並留下便便！');
+}
+
+function togglePlayer2Mode(force = null) {
+  const next = force !== null ? force : !isPlayer2Mode;
+  if (next === isPlayer2Mode) return;
+  isPlayer2Mode = next;
+  btnPlayer2?.classList.toggle('active', isPlayer2Mode);
+  SFX.click();
+  if (isPlayer2Mode) {
+    preP2Cam = { pos: camera.position.clone(), target: controls.target.clone() };
+    camTween = null;
+    controls.enabled = false;
+    // Independent visitor camera — NEVER takes over or hides the clay character!
+    camera.position.copy(p2Pos);
+    p2Pitch = -0.05;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(p2Pitch, p2Yaw, 0);
+    fpCrosshair.style.display = 'block';
+    if (isTouchDevice) {
+      fpJoyWrap.style.display = 'block';
+      fpJumpBtn.style.display = 'block';
+    }
+    if (!isTouchDevice) renderer.domElement.requestPointerLock?.();
+    showInfo('已進入獨立第一人稱視角', 'WASD 移動、空白鍵跳躍（跳進虛空會死亡復活）、滑鼠環顧四周，也可坐椅子與搭電梯！');
+  } else {
+    if (p2Activity !== 'standing') exitP2Activity(true);
+    if (document.pointerLockElement === renderer.domElement) {
+      document.exitPointerLock?.();
+    }
+    fpCrosshair.style.display = 'none';
+    fpJoyWrap.style.display = 'none';
+    fpJumpBtn.style.display = 'none';
+    resetJoystick();
+    controls.enabled = true;
+    camera.rotation.order = 'XYZ';
+    p2Keys.clear();
+    if (preP2Cam) {
+      camTween = preP2Cam;
+      preP2Cam = null;
+    }
+    showInfo('已切回第三人稱自由視角', '可繼續拖曳旋轉或點擊視角方塊。');
+  }
+}
+
+btnPlayer2?.addEventListener('click', () => togglePlayer2Mode());
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'v' || e.key === 'V') {
+    if (!guitarOverlay?.classList.contains('open')) togglePlayer2Mode();
+    return;
+  }
+  if (e.key === 'Escape' && isPlayer2Mode) {
+    if (document.pointerLockElement === renderer.domElement) {
+      document.exitPointerLock?.();
+    } else if (p2Activity !== 'standing') {
+      exitP2Activity();
+    } else {
+      togglePlayer2Mode(false);
+    }
+    return;
+  }
+  if (isPlayer2Mode && !pendingPlacement && !p2IsDead) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (p2Activity !== 'standing') {
+        exitP2Activity();
+      } else if (p2OnGround && p2StandTransition === 0) {
+        p2VelY = 6.6;
+        p2OnGround = false;
+      }
+      return;
+    }
+    p2Keys.add(e.key.toLowerCase());
+  }
+});
+window.addEventListener('keyup', (e) => {
+  p2Keys.delete(e.key.toLowerCase());
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!isPlayer2Mode) return;
+  if (!isTouchDevice && document.pointerLockElement !== renderer.domElement && e.button === 0) {
+    renderer.domElement.requestPointerLock?.();
+  }
+  p2Dragging = true;
+  p2LastX = e.clientX;
+  p2LastY = e.clientY;
+});
+window.addEventListener('mousemove', (e) => {
+  if (!isPlayer2Mode || p2IsDead) return;
+  if (document.pointerLockElement === renderer.domElement) {
+    // Higher mouse look amplitude for crisp, effortless turning
+    p2Yaw -= e.movementX * 0.0044;
+    p2Pitch = THREE.MathUtils.clamp(p2Pitch - e.movementY * 0.0044, -Math.PI * 0.47, Math.PI * 0.47);
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isPlayer2Mode || p2IsDead || document.pointerLockElement === renderer.domElement || !p2Dragging) return;
+  if (joyTouchId === e.pointerId) return;
+  const dx = e.clientX - p2LastX;
+  const dy = e.clientY - p2LastY;
+  p2LastX = e.clientX;
+  p2LastY = e.clientY;
+  p2Yaw -= dx * 0.0072;
+  p2Pitch = THREE.MathUtils.clamp(p2Pitch - dy * 0.0072, -Math.PI * 0.47, Math.PI * 0.47);
+});
+window.addEventListener('pointerup', () => {
+  p2Dragging = false;
+});
+
+let p2WalkPhase = 0;
+function updatePlayer2(dt, elapsed) {
+  if (!isPlayer2Mode) return;
+  if (p2IsDead) return;
+
+  // Smooth continuous stand-up camera transition (no snap/flash!)
+  if (p2StandTransition > 0) {
+    p2StandTransition = Math.min(1, p2StandTransition + dt / 0.42);
+    const ease = 1 - Math.pow(1 - p2StandTransition, 3); // smooth cubic ease-out
+    camera.position.lerpVectors(p2StandStartPos, p2Pos, ease);
+    // Subtle natural rising arc (head rises slightly up as you stand)
+    camera.position.y += Math.sin(ease * Math.PI) * 0.06;
+    p2Pitch = THREE.MathUtils.lerp(p2StandStartPitch, p2StandTargetPitch, ease);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(p2Pitch, p2Yaw, 0);
+    if (p2StandTransition >= 1) {
+      p2StandTransition = 0;
+      camera.position.copy(p2Pos);
+    }
+    return;
+  }
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(p2Pitch, p2Yaw, 0);
+
+  const fwd = new THREE.Vector3(-Math.sin(p2Yaw), 0, -Math.cos(p2Yaw));
+  const right = new THREE.Vector3(Math.cos(p2Yaw), 0, -Math.sin(p2Yaw));
+  const move = new THREE.Vector3();
+  if (p2Keys.has('w') || p2Keys.has('arrowup')) move.add(fwd);
+  if (p2Keys.has('s') || p2Keys.has('arrowdown')) move.sub(fwd);
+  if (p2Keys.has('d') || p2Keys.has('arrowright')) move.add(right);
+  if (p2Keys.has('a') || p2Keys.has('arrowleft')) move.sub(right);
+  if (Math.hypot(p2JoyVec.x, p2JoyVec.y) > 0.12) {
+    move.addScaledVector(right, p2JoyVec.x);
+    move.addScaledVector(fwd, -p2JoyVec.y);
+  }
+
+  // Pressing movement while sleeping/sitting/using toilet stands smoothly back up!
+  if (p2Activity !== 'standing') {
+    if (move.lengthSq() > 0.04) {
+      exitP2Activity();
+    } else if (p2TargetCamPos) {
+      camera.position.lerp(p2TargetCamPos, Math.min(1, dt * 7));
+      return;
+    }
+  }
+
+  const footY = Math.max(0, p2Pos.y - P2_EYE_HEIGHT);
+  const speed = 2.75 * dt;
+  if (move.lengthSq() > 0.0001) {
+    move.normalize().multiplyScalar(speed);
+    const nextPos = p2Pos.clone().add(move);
+    nextPos.x = THREE.MathUtils.clamp(nextPos.x, -8.0, 20.0);
+    nextPos.z = THREE.MathUtils.clamp(nextPos.z, -8.0, 32.0);
+    if (room.canMoveFirstPerson(p2Pos, nextPos, 0.17, footY)) {
+      p2Pos.x = nextPos.x;
+      p2Pos.z = nextPos.z;
+    } else {
+      const tryX = new THREE.Vector3(nextPos.x, p2Pos.y, p2Pos.z);
+      const tryZ = new THREE.Vector3(p2Pos.x, p2Pos.y, nextPos.z);
+      if (room.canMoveFirstPerson(p2Pos, tryX, 0.17, footY)) p2Pos.x = tryX.x;
+      if (room.canMoveFirstPerson(p2Pos, tryZ, 0.17, footY)) p2Pos.z = tryZ.z;
+    }
+    if (p2OnGround) p2WalkPhase += dt * 11.5;
+  }
+
+  // Vertical jump, gravity, floor landing & void fall death!
+  const overFloor = room.isOverSolidFloor ? room.isOverSolidFloor(p2Pos.x, p2Pos.z) : true;
+  if (!p2OnGround || !overFloor) {
+    p2OnGround = false;
+    p2VelY -= 18.0 * dt;
+    p2Pos.y += p2VelY * dt;
+    if (overFloor && p2VelY <= 0 && p2Pos.y <= P2_EYE_HEIGHT) {
+      p2Pos.y = P2_EYE_HEIGHT;
+      p2VelY = 0;
+      p2OnGround = true;
+    }
+    if (p2Pos.y < -6.5) {
+      triggerVoidDeath();
+      return;
+    }
+  } else {
+    const targetEyeY = move.lengthSq() > 0.0001 ? P2_EYE_HEIGHT + Math.sin(p2WalkPhase) * 0.032 : P2_EYE_HEIGHT;
+    p2Pos.y += (targetEyeY - p2Pos.y) * Math.min(1, dt * 12);
+  }
+  camera.position.copy(p2Pos);
+}
+
+// ── 3D ViewCube (Draggable Orbit + Zero-Skew Orthogonal Face Snap!) ───
+const viewCubeWrap = document.getElementById('viewcube-wrap');
+const viewCubeEl = document.getElementById('viewcube');
+const viewCubeRotMat = new THREE.Matrix4();
+// Strict orthogonal unit directions (y = 0 for side views so camera is 100% level, never skewed!)
+const viewFaceDirs = {
+  front: { dir: new THREE.Vector3(0, 0, 1), label: '前視角' },
+  back: { dir: new THREE.Vector3(0, 0, -1), label: '後視角' },
+  right: { dir: new THREE.Vector3(1, 0, 0), label: '右視角' },
+  left: { dir: new THREE.Vector3(-1, 0, 0), label: '左視角' },
+  top: { dir: new THREE.Vector3(0, 1, 0.0001), label: '俯視角（上）' },
+  bottom: { dir: new THREE.Vector3(0, -1, 0.0001), label: '仰視角（下）' }
+};
+
+let vcDragging = false;
+let vcMoved = false;
+let vcStartX = 0;
+let vcStartY = 0;
+let vcLastX = 0;
+let vcLastY = 0;
+const _vcSpherical = new THREE.Spherical();
+const _vcOffset = new THREE.Vector3();
+
+if (viewCubeWrap) {
+  viewCubeWrap.style.cursor = 'grab';
+  viewCubeWrap.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (isPlayer2Mode) togglePlayer2Mode(false);
+    vcDragging = true;
+    vcMoved = false;
+    vcStartX = vcLastX = e.clientX;
+    vcStartY = vcLastY = e.clientY;
+    viewCubeWrap.style.cursor = 'grabbing';
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!vcDragging) return;
+    const dx = e.clientX - vcLastX;
+    const dy = e.clientY - vcLastY;
+    if (Math.hypot(e.clientX - vcStartX, e.clientY - vcStartY) > 4) vcMoved = true;
+    vcLastX = e.clientX;
+    vcLastY = e.clientY;
+    if (!vcMoved) return;
+    camTween = null;
+    _vcOffset.copy(camera.position).sub(controls.target);
+    _vcSpherical.setFromVector3(_vcOffset);
+    _vcSpherical.theta -= dx * 0.012;
+    _vcSpherical.phi = THREE.MathUtils.clamp(_vcSpherical.phi - dy * 0.012, 0.04, Math.PI * 0.96);
+    _vcOffset.setFromSpherical(_vcSpherical);
+    camera.position.copy(controls.target).add(_vcOffset);
+    camera.lookAt(controls.target);
+  });
+  window.addEventListener('pointerup', () => {
+    if (!vcDragging) return;
+    vcDragging = false;
+    viewCubeWrap.style.cursor = 'grab';
+  });
+}
+
+if (viewCubeEl) {
+  viewCubeEl.querySelectorAll('.vc-face').forEach((faceEl) => {
+    faceEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (vcMoved) return; // Ignore click if user was dragging the cube!
+      if (isPlayer2Mode) togglePlayer2Mode(false);
+      const key = faceEl.dataset.face;
+      const spec = viewFaceDirs[key];
+      if (!spec) return;
+      SFX.click();
+      document.querySelectorAll('.camera-bar .btn').forEach((b) => b.classList.remove('active'));
+      const target = controls.target.clone();
+      const dist = THREE.MathUtils.clamp(camera.position.distanceTo(target), 5.0, 18.0);
+      const offset = spec.dir.clone().normalize().multiplyScalar(dist);
+      camera.up.set(0, 1, 0);
+      camTween = {
+        pos: target.clone().add(offset),
+        target
+      };
+      showInfo(`切換至${spec.label}`, '可按住方塊拖曳旋轉，或點擊其他面快速對齊。');
+    });
+  });
+}
+
+function syncViewCube() {
+  if (!viewCubeEl) return;
+  viewCubeRotMat.extractRotation(camera.matrixWorldInverse);
+  const e = viewCubeRotMat.elements;
+  viewCubeEl.style.transform = `matrix3d(${e[0]},${-e[1]},${e[2]},0,${-e[4]},${e[5]},${-e[6]},0,${e[8]},${-e[9]},${e[10]},0,0,0,0,1)`;
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
+
+  if (isFanOn) {
+    room.fanBlades.rotation.y += dt * 3.2;
+  }
+
+  if (isPlayer2Mode) {
+    updatePlayer2(dt, elapsed);
+  } else {
+    if (camTween) {
+      camera.position.lerp(camTween.pos, 0.14);
+      controls.target.lerp(camTween.target, 0.14);
+      if (camera.position.distanceTo(camTween.pos) < 0.025) {
+        camera.position.copy(camTween.pos);
+        controls.target.copy(camTween.target);
+        camTween = null;
+      }
+    }
+    controls.update();
+  }
+
+  // Pause heavy 3D rendering while in-scene Phone / Computer modal is open or tab is hidden (saves GPU/battery on iOS)
+  if (document.hidden || phoneOpen || appModal?.classList.contains('open')) return;
+
+  room.update(dt);
+  chars.update(dt, elapsed);
+  xmas.update(dt, elapsed);
+  syncViewCube();
+  renderer.render(scene, camera);
+}
+
+animate();

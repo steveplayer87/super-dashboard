@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v46 · 鍵盤向量公路編號編輯器</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v47 · 3D 虛擬房間首頁與 Spotify 橋接</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,7 +6692,7 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v46</h2>
+    <h2 id="updateNotesTitle">已更新至 v47</h2>
     <div class="update-notes-list">
       <div class="update-notes-group"><strong>新增（v46）</strong><ul><li>鍵盤交通標誌新增「路牌」分頁，支援向量化國道、省道、快速公路與市縣道自訂數字與甲乙丙丁支線，內嵌美規公路字體（FHWA Series D）</li></ul></div>
       <div class="update-notes-group"><strong>修正（v45）</strong><ul><li>補上鍵盤延伸目標的 Resources 建置階段，修正交通標誌分頁找不到圖檔的問題</li></ul></div>
@@ -8852,7 +8852,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v46';
+  var APP_VERSION = 'v47';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -15480,6 +15480,177 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   document.addEventListener('DOMContentLoaded',function(){if(!el('showcaseManager'))return;el('showcaseAdd').onclick=function(){fillEditor(null);setStatus('建立新組別後按「儲存組別」')};el('showcaseProfileList').onclick=function(e){var b=e.target.closest('[data-profile]');if(!b)return;var p=current();if(p){p.name=val('showcaseName');p.slogan=val('showcaseSlogan');p.images=currentImages.slice();p.fontSize=Number(val('showcaseFontSize'));p.fontWeight=val('showcaseFontWeight');p.textColor=val('showcaseTextColor');p.zoom=Number(val('showcaseZoom'));p.offsetX=Number(val('showcaseOffsetX'));p.offsetY=Number(val('showcaseOffsetY'))}var next=profiles.find(function(x){return x.id===b.dataset.profile});if(next){dbPutAll(profiles).then(function(){syncNative();fillEditor(next)}).catch(function(){setStatus('切換前儲存失敗')})}};el('showcasePhotoStrip').onclick=function(e){var b=e.target.closest('[data-remove-photo]');if(!b)return;currentImages.splice(Number(b.dataset.removePhoto),1);renderPhotos();renderPreview()};el('showcaseImages').onchange=async function(){var files=Array.from(this.files||[]);if(!files.length)return;if(files.some(function(f){return f.size>20*1024*1024})){setStatus('單張照片不可超過 20 MB');this.value='';return}setStatus('正在處理照片…');try{var added=await Promise.all(files.map(compress));currentImages=currentImages.concat(added).slice(0,12);renderPhotos();renderPreview();setStatus('已加入 '+added.length+' 張照片（每組最多 12 張）')}catch(e){setStatus(e.message)}};el('showcaseSave').onclick=save;el('showcaseDelete').onclick=async function(){if(!current()||!confirm('確定刪除此展示組別？'))return;profiles=profiles.filter(function(p){return p.id!==activeId});await dbPutAll(profiles);syncNative();if(profiles.length)fillEditor(profiles[0]);else fillEditor(null);paintList();setStatus('組別已刪除')};document.querySelectorAll('.showcase-preview-tabs button').forEach(function(b){b.onclick=function(){activeSize=b.dataset.size;document.querySelectorAll('.showcase-preview-tabs button').forEach(function(x){x.classList.toggle('active',x===b)});el('showcasePreview').className='showcase-preview '+activeSize}});['showcaseSlogan','showcaseFontSize','showcaseFontWeight','showcaseTextColor','showcaseZoom','showcaseOffsetX','showcaseOffsetY'].forEach(function(id){el(id).addEventListener('input',function(){if(id==='showcaseFontSize')el('showcaseFontSizeValue').textContent=this.value;if(id==='showcaseZoom')el('showcaseZoomValue').textContent=this.value+'%';renderPreview()})});init()});
 })();</script>
 <script>(function(){var K='super_dashboard_cwa_weather_v1',ENDPOINT='https://super-dashboard-weather.jispig28.workers.dev/api/weather';window.refreshDashboardWeather=async function(){if(ENDPOINT.indexOf('__CWA_')===0)return;try{var r=await fetch(ENDPOINT+'?city=%E8%87%BA%E5%8C%97%E5%B8%82&district=%E4%B8%AD%E6%AD%A3%E5%8D%80',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);var w=await r.json();if(w.temperature===null||w.temperature===undefined)return;var data={temperature:String(w.temperature),weather:String(w.weather||'多雲'),rainProbability:Number(w.rainProbability)||0,updatedAt:Date.now()/1000,iconUrl:w.iconUrl||''};localStorage.setItem(K,JSON.stringify(data));if(window.callNative)window.callNative('save-cwa-weather',data);var icon=document.getElementById('dashboardWeatherIcon');if(icon&&data.iconUrl)icon.src=data.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp)temp.textContent=data.temperature+'°C'}catch(e){console.warn('CWA weather refresh failed',e)}};document.addEventListener('DOMContentLoaded',function(){var saved={};try{saved=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}var icon=document.getElementById('dashboardWeatherIcon');if(icon&&saved.iconUrl)icon.src=saved.iconUrl;var temp=document.getElementById('dashboardWeatherTemp');if(temp&&saved.temperature)temp.textContent=saved.temperature+'°C';window.refreshDashboardWeather();setInterval(function(){if(!document.hidden)window.refreshDashboardWeather()},30*60*1000)})})();</script>
+<!-- VR_HOME_INTEGRATION_V1 -->
+<style id="vr-home-style">
+  body.vr-home-active .topbar,
+  body.vr-home-active .content-header { display: none !important; }
+  body.vr-home-active .content {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  #vrHomeStage {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    background: #0b1120;
+  }
+  body.vr-home-active #vrHomeStage { display: block; }
+  #vrHomeFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b1120;
+  }
+  #vrQuickToggleBtn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 10px) + 10px);
+    right: 12px;
+    z-index: 95;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    cursor: pointer;
+  }
+  body.vr-home-active #vrQuickToggleBtn { display: inline-flex; }
+  #vrQuickDrawerBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    background: rgba(2, 6, 23, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  #vrQuickDrawerBackdrop.open { display: block; }
+  body.vr-home-active #page-dashboard {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    max-height: 76vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 150;
+    background: var(--bg, #0f172a);
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    padding: 16px 16px 24px;
+    box-shadow: 0 -12px 36px rgba(0,0,0,0.45);
+    transform: translateY(115%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  body.vr-home-active.vr-drawer-open #page-dashboard {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #vrDrawerBar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+  }
+  body.vr-home-active #vrDrawerBar { display: flex; }
+  #vrDrawerCloseBtn {
+    border: 1px solid rgba(148,163,184,0.35);
+    background: rgba(148,163,184,0.16);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+<div id="vrHomeStage">
+  <iframe id="vrHomeFrame" title="3D 虛擬房間" allow="autoplay; fullscreen"></iframe>
+</div>
+<button type="button" id="vrQuickToggleBtn">快捷項目 / 捷徑啟動</button>
+<div id="vrQuickDrawerBackdrop"></div>
+<script id="vr-home-script">
+(function() {
+  var params = new URLSearchParams(window.location.search);
+  var isEmbeddedOrClassic =
+    params.get('embed') === 'phone' ||
+    Number(params.get('depth') || 0) >= 1 ||
+    params.get('mode') === 'classic';
+  if (isEmbeddedOrClassic) return;
+
+  var frame = document.getElementById('vrHomeFrame');
+  var toggleBtn = document.getElementById('vrQuickToggleBtn');
+  var backdrop = document.getElementById('vrQuickDrawerBackdrop');
+  var dashPage = document.getElementById('page-dashboard');
+
+  if (dashPage && !document.getElementById('vrDrawerBar')) {
+    var bar = document.createElement('div');
+    bar.id = 'vrDrawerBar';
+    bar.innerHTML = '<div style="font-size:15px;font-weight:800;">快捷項目與捷徑啟動</div><button type="button" id="vrDrawerCloseBtn">返回 3D 房間</button>';
+    dashPage.insertBefore(bar, dashPage.firstChild);
+  }
+
+  function setDrawerOpen(open) {
+    document.body.classList.toggle('vr-drawer-open', !!open);
+    if (backdrop) backdrop.classList.toggle('open', !!open);
+  }
+
+  function syncVrHomeVisibility(page) {
+    var active = (page || 'dashboard') === 'dashboard';
+    document.body.classList.toggle('vr-home-active', active);
+    if (!active) setDrawerOpen(false);
+    if (active && frame && !frame.getAttribute('src')) {
+      frame.setAttribute('src', './room/index.html?host=superdashboard');
+    }
+  }
+
+  toggleBtn && toggleBtn.addEventListener('click', function() {
+    setDrawerOpen(!document.body.classList.contains('vr-drawer-open'));
+  });
+  backdrop && backdrop.addEventListener('click', function() { setDrawerOpen(false); });
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'vrDrawerCloseBtn') setDrawerOpen(false);
+  });
+
+  var _origSwitch = window.switchPage;
+  if (typeof _origSwitch === 'function') {
+    window.switchPage = function(page) {
+      var res = _origSwitch.apply(this, arguments);
+      syncVrHomeVisibility(page);
+      return res;
+    };
+    window.switchTab = window.switchPage;
+  }
+
+  window.onSpotifyRemoteState = function(payload) {
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: 'spotify-state', payload: payload }, '*');
+      }
+    } catch (e) {}
+  };
+
+  syncVrHomeVisibility(window.currentPage || 'dashboard');
+})();
+</script>
+
 </body>
 </html>
 

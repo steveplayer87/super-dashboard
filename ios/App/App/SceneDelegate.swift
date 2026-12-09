@@ -946,7 +946,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             "performHaptic",
             "openExternalUrl",
             "superdashboard",
-            "keyboardSettings"
+            "keyboardSettings",
+            "spotifyRemote"
         ]
         handlers.forEach { ucc.removeScriptMessageHandler(forName: $0) }
         handlers.forEach { ucc.add(self, name: $0) }
@@ -1038,6 +1039,12 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "spotifyRemote" {
+            let body = message.body as? [String: Any] ?? [:]
+            let action = body["action"] as? String ?? "status"
+            SpotifyRemoteManager.shared.handleJSAction(action, webView: self.webView)
+            return
+        }
         if message.name == "performHaptic" {
             DispatchQueue.main.async {
                 let generator = UINotificationFeedbackGenerator()
@@ -2337,6 +2344,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
         let urlStr = url.absoluteString
         print("Handling deep link: \(urlStr)")
 
+        if urlStr.contains("spotify-callback") {
+            SpotifyRemoteManager.shared.handleCallbackURL(url)
+            return
+        }
+
         if urlStr.contains("open-wardrobe") {
             DispatchQueue.main.async {
                 for scene in UIApplication.shared.connectedScenes {
@@ -3502,3 +3514,129 @@ private final class DashboardCameraViewController: UIViewController, AVCapturePh
         present(alert, animated: true)
     }
 }
+
+
+// MARK: - Spotify App Remote SDK Bridge (Plan B: iOS Native)
+#if canImport(SpotifyiOS)
+import SpotifyiOS
+#endif
+
+final class SpotifyRemoteManager: NSObject {
+    static let shared = SpotifyRemoteManager()
+
+    private let clientID = "90fd731a3feb420d9cabaf054663b730"
+    private let redirectURI = URL(string: "superdashboard://spotify-callback")!
+    private weak var activeWebView: WKWebView?
+    private var isCurrentlyPaused = true
+
+    #if canImport(SpotifyiOS)
+    private lazy var configuration: SPTConfiguration = {
+        SPTConfiguration(clientID: clientID, redirectURL: redirectURI)
+    }()
+
+    private lazy var appRemote: SPTAppRemote = {
+        let remote = SPTAppRemote(configuration: configuration, logLevel: .none)
+        remote.delegate = self
+        return remote
+    }()
+    #endif
+
+    func handleJSAction(_ action: String, webView: WKWebView?) {
+        self.activeWebView = webView
+        #if canImport(SpotifyiOS)
+        DispatchQueue.main.async {
+            if !self.appRemote.isConnected {
+                if action == "toggle" || action == "next" || action == "connect" {
+                    self.appRemote.authorizeAndPlayURI("")
+                } else {
+                    self.pushState(state: "paused", track: "點擊播放以連線 Spotify", artist: "Spotify App Remote")
+                }
+                return
+            }
+            switch action {
+            case "toggle":
+                if self.isCurrentlyPaused {
+                    self.appRemote.playerAPI?.resume(nil)
+                } else {
+                    self.appRemote.playerAPI?.pause(nil)
+                }
+            case "next":
+                self.appRemote.playerAPI?.skip(toNext: nil)
+            default:
+                self.appRemote.playerAPI?.getPlayerState { [weak self] result, _ in
+                    if let playerState = result as? SPTAppRemotePlayerState {
+                        self?.updateFromPlayerState(playerState)
+                    }
+                }
+            }
+        }
+        #else
+        DispatchQueue.main.async {
+            let spotifyURL = URL(string: "spotify://")!
+            let installed = UIApplication.shared.canOpenURL(spotifyURL)
+            if (action == "toggle" || action == "next") && installed {
+                UIApplication.shared.open(spotifyURL, options: [:], completionHandler: nil)
+            }
+            self.pushState(
+                state: "paused",
+                track: installed ? "Spotify 原生橋接就緒" : "尚未安裝 Spotify App",
+                artist: installed ? "加入 SpotifyiOS.xcframework 即可直控" : "請先於 iPhone 安裝 Spotify"
+            )
+        }
+        #endif
+    }
+
+    func handleCallbackURL(_ url: URL) {
+        #if canImport(SpotifyiOS)
+        let parameters = appRemote.authorizationParameters(from: url)
+        if let token = parameters?[SPTAppRemoteAccessTokenKey] {
+            appRemote.connectionParameters.accessToken = token
+            appRemote.connect()
+        }
+        #endif
+    }
+
+    private func pushState(state: String, track: String, artist: String) {
+        let payload: [String: Any] = ["state": state, "track": track, "artist": artist]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        DispatchQueue.main.async {
+            self.activeWebView?.evaluateJavaScript(
+                "if(typeof window.onSpotifyRemoteState==='function'){window.onSpotifyRemoteState(\(json));}",
+                completionHandler: nil
+            )
+        }
+    }
+
+    #if canImport(SpotifyiOS)
+    private func updateFromPlayerState(_ playerState: SPTAppRemotePlayerState) {
+        isCurrentlyPaused = playerState.isPaused
+        pushState(
+            state: playerState.isPaused ? "paused" : "playing",
+            track: playerState.track.name,
+            artist: playerState.track.artist.name
+        )
+    }
+    #endif
+}
+
+#if canImport(SpotifyiOS)
+extension SpotifyRemoteManager: SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
+    func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
+        appRemote.playerAPI?.delegate = self
+        appRemote.playerAPI?.subscribe(toPlayerState: nil)
+    }
+
+    func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
+        pushState(state: "paused", track: "Spotify 連線失敗", artist: error?.localizedDescription ?? "請重試")
+    }
+
+    func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: Error?) {
+        pushState(state: "paused", track: "Spotify 已中斷連線", artist: "點擊重新連線")
+    }
+
+    func playerStateDidChange(_ playerState: SPTAppRemotePlayerState) {
+        updateFromPlayerState(playerState)
+    }
+}
+#endif
