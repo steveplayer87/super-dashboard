@@ -1,6 +1,8 @@
-// Web Audio API synthesizer for Christmas BGM, Real Electric Guitar MP3 Riffs, and SFX
+// Web Audio API synthesizer for Christmas BGM, Real Electric Guitar MP3 Riffs, Piano, and SFX
+// Unified single AudioContext with iOS Safari / WKWebView gesture unlock!
 
 let ctx = null;
+let audioUnlocked = false;
 let bgmPlaying = false;
 let bgmTimer = null;
 let noteIndex = 0;
@@ -24,13 +26,47 @@ export function cycleKeyboardTone(step = 1) {
   return getKeyboardTone();
 }
 
-function getCtx() {
+export function getAudioCtx() {
   if (!ctx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) ctx = new AudioCtx();
   }
-  if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
   return ctx;
+}
+
+export function unlockAudio() {
+  const c = getAudioCtx();
+  if (!c) return;
+  if (c.state === 'suspended') {
+    c.resume().catch(() => {});
+  }
+  if (!audioUnlocked) {
+    try {
+      const silent = c.createBuffer(1, 1, 22050);
+      const src = c.createBufferSource();
+      src.buffer = silent;
+      src.connect(c.destination);
+      src.start(0);
+      audioUnlocked = true;
+    } catch {}
+  }
+}
+
+// Auto-unlock WebAudio on first user gesture (critical for iOS Safari / WKWebView & desktop autoplay policy)
+if (typeof window !== 'undefined') {
+  const onFirstGesture = () => {
+    unlockAudio();
+  };
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach((evt) => {
+    window.addEventListener(evt, onFirstGesture, { passive: true, capture: true });
+  });
+}
+
+function getCtx() {
+  return getAudioCtx();
 }
 
 export const GUITAR_NOTES = ['E3', 'G3', 'A3', 'B3', 'D4', 'E4', 'G4', 'A4', 'B4', 'D5', 'E5'];
@@ -41,6 +77,7 @@ async function loadGuitarSample(note) {
   if (!c) return null;
   try {
     const res = await fetch(`./assets/audio/guitar/${note}.mp3`);
+    if (!res.ok) return null;
     const buf = await res.arrayBuffer();
     const audioBuf = await c.decodeAudioData(buf);
     sampleCache.set(note, audioBuf);
@@ -50,14 +87,87 @@ async function loadGuitarSample(note) {
   }
 }
 
-// Pre-warm guitar samples lazily
+// Lazily warm guitar samples only after first gesture or on demand
 export function preloadGuitarSamples() {
-  GUITAR_NOTES.forEach((n) => loadGuitarSample(n));
+  // Deferred until audio is unlocked to prevent creating a permanently suspended AudioContext on iOS
+  if (ctx && ctx.state === 'running') {
+    GUITAR_NOTES.forEach((n) => loadGuitarSample(n));
+  }
 }
 
-export async function playRealGuitarNote(note, delay = 0, vol = 0.45) {
+export function playGuitarFreq(freq, vol = 0.28) {
+  unlockAudio();
   const c = getCtx();
   if (!c) return;
+  const playNow = () => {
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const osc2 = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'triangle';
+    osc2.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    const g2 = c.createGain();
+    g2.gain.setValueAtTime(0.18, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.95);
+    osc.connect(gain);
+    osc2.connect(g2).connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.98);
+    osc2.stop(now + 0.98);
+  };
+  if (c.state === 'suspended') {
+    c.resume().then(playNow).catch(() => {});
+  } else {
+    playNow();
+  }
+}
+
+export function playPianoNote(hz, vol = 0.28) {
+  unlockAudio();
+  const c = getCtx();
+  if (!c) return;
+  const playNow = () => {
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const osc2 = c.createOscillator();
+    const gain = c.createGain();
+    const g2 = c.createGain();
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(hz, now);
+    osc2.frequency.setValueAtTime(hz * 2, now);
+    g2.gain.setValueAtTime(0.28, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.3);
+    osc.connect(gain);
+    osc2.connect(g2).connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 1.35);
+    osc2.stop(now + 1.35);
+  };
+  if (c.state === 'suspended') {
+    c.resume().then(playNow).catch(() => {});
+  } else {
+    playNow();
+  }
+}
+
+export async function playRealGuitarNote(note, delay = 0, vol = 0.48) {
+  unlockAudio();
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === 'suspended') {
+    try { await c.resume(); } catch {}
+  }
   const buf = await loadGuitarSample(note);
   if (!buf) return;
   const src = c.createBufferSource();
@@ -84,20 +194,27 @@ const GUITAR_RIFFS = [
   { name: 'Sunday Morning', seq: [['G3', 0], ['D4', 0.18], ['G4', 0.36], ['B4', 0.54], ['D5', 0.72]] }
 ];
 
-function playTone(freq, duration = 0.25, type = 'sine', vol = 0.06, delay = 0) {
+function playTone(freq, duration = 0.25, type = 'sine', vol = 0.09, delay = 0) {
   const c = getCtx();
   if (!c) return;
-  const start = c.currentTime + delay;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, start);
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(vol, start + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-  osc.connect(gain).connect(c.destination);
-  osc.start(start);
-  osc.stop(start + duration + 0.02);
+  const run = () => {
+    const start = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(vol, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain).connect(c.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  };
+  if (c.state === 'suspended') {
+    c.resume().then(run).catch(() => {});
+  } else {
+    run();
+  }
 }
 
 const BGM_NOTES = [
@@ -112,8 +229,8 @@ const BGM_NOTES = [
 function scheduleNextBgmNote() {
   if (!bgmPlaying) return;
   const [freq, dur] = BGM_NOTES[noteIndex % BGM_NOTES.length];
-  playTone(freq, dur * 1.15, 'sine', 0.03, 0);
-  playTone(freq * 0.5, dur * 1.2, 'triangle', 0.014, 0);
+  playTone(freq, dur * 1.15, 'sine', 0.045, 0);
+  playTone(freq * 0.5, dur * 1.2, 'triangle', 0.022, 0);
   noteIndex++;
   bgmTimer = setTimeout(scheduleNextBgmNote, dur * 1000);
 }
@@ -123,7 +240,7 @@ export function toggleBgm(forceState = null) {
   bgmPlaying = next;
   clearTimeout(bgmTimer);
   if (bgmPlaying) {
-    getCtx();
+    unlockAudio();
     scheduleNextBgmNote();
   }
   return bgmPlaying;
@@ -131,6 +248,7 @@ export function toggleBgm(forceState = null) {
 
 export const SFX = {
   quack() {
+    unlockAudio();
     const c = getCtx();
     if (!c) return;
     [0, 0.14].forEach((offset) => {
@@ -140,7 +258,7 @@ export const SFX = {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(340, now);
       osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
-      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.setValueAtTime(0.11, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain).connect(c.destination);
       osc.start(now);
@@ -150,7 +268,7 @@ export const SFX = {
   guitarRiff() {
     const riff = GUITAR_RIFFS[riffIndex % GUITAR_RIFFS.length];
     riffIndex++;
-    riff.seq.forEach(([note, delay]) => playRealGuitarNote(note, delay, 0.5));
+    riff.seq.forEach(([note, delay]) => playRealGuitarNote(note, delay, 0.55));
     return riff.name;
   },
   keyboard(toneOverride = null) {
@@ -158,65 +276,66 @@ export const SFX = {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     if (tone.id === 'epiano') {
       notes.forEach((f, i) => {
-        playTone(f, 0.55, 'sine', 0.055, i * 0.08);
-        playTone(f * 2, 0.22, 'triangle', 0.024, i * 0.08);
+        playTone(f, 0.55, 'sine', 0.09, i * 0.08);
+        playTone(f * 2, 0.22, 'triangle', 0.04, i * 0.08);
       });
     } else if (tone.id === 'synth') {
       notes.forEach((f, i) => {
-        playTone(f, 0.36, 'sawtooth', 0.032, i * 0.065);
-        playTone(f * 1.006, 0.36, 'square', 0.02, i * 0.065);
+        playTone(f, 0.36, 'sawtooth', 0.055, i * 0.065);
+        playTone(f * 1.006, 0.36, 'square', 0.035, i * 0.065);
       });
     } else if (tone.id === 'strings') {
       notes.forEach((f, i) => {
-        playTone(f, 0.85, 'sawtooth', 0.02, i * 0.05);
-        playTone(f * 0.5, 0.9, 'triangle', 0.028, i * 0.05);
+        playTone(f, 0.85, 'sawtooth', 0.035, i * 0.05);
+        playTone(f * 0.5, 0.9, 'triangle', 0.045, i * 0.05);
       });
     } else {
       notes.forEach((f, i) => {
-        playTone(f, 0.42, 'triangle', 0.058, i * 0.075);
-        playTone(f * 2, 0.16, 'sine', 0.018, i * 0.075);
+        playTone(f, 0.42, 'triangle', 0.095, i * 0.075);
+        playTone(f * 2, 0.16, 'sine', 0.035, i * 0.075);
       });
     }
     return tone.name;
   },
-  click() { playTone(880, 0.07, 'sine', 0.04, 0); },
-  door() { playTone(230, 0.18, 'triangle', 0.045, 0); playTone(310, 0.22, 'sawtooth', 0.018, 0.06); },
-  pickup() { playTone(660, 0.08, 'sine', 0.045, 0); playTone(990, 0.1, 'sine', 0.035, 0.07); },
-  drop() { playTone(170, 0.12, 'triangle', 0.05, 0); },
-  tablet() { playTone(740, 0.07, 'sine', 0.035, 0); playTone(1040, 0.1, 'sine', 0.03, 0.055); },
-  art() { playTone(520, 0.12, 'sine', 0.03, 0); playTone(780, 0.16, 'triangle', 0.025, 0.08); },
-  switchGame() { playTone(480, 0.06, 'square', 0.025, 0); playTone(720, 0.08, 'square', 0.03, 0.06); playTone(960, 0.1, 'sine', 0.035, 0.12); },
-  rain() { playTone(320, 0.3, 'sawtooth', 0.018, 0); playTone(480, 0.22, 'sine', 0.018, 0.12); },
-  paper() { playTone(360, 0.09, 'triangle', 0.025, 0); playTone(520, 0.08, 'triangle', 0.02, 0.08); },
+  click() { playTone(880, 0.07, 'sine', 0.065, 0); },
+  door() { playTone(230, 0.18, 'triangle', 0.075, 0); playTone(310, 0.22, 'sawtooth', 0.03, 0.06); },
+  pickup() { playTone(660, 0.08, 'sine', 0.07, 0); playTone(990, 0.1, 'sine', 0.055, 0.07); },
+  drop() { playTone(170, 0.12, 'triangle', 0.08, 0); },
+  tablet() { playTone(740, 0.07, 'sine', 0.055, 0); playTone(1040, 0.1, 'sine', 0.05, 0.055); },
+  art() { playTone(520, 0.12, 'sine', 0.05, 0); playTone(780, 0.16, 'triangle', 0.045, 0.08); },
+  switchGame() { playTone(480, 0.06, 'square', 0.045, 0); playTone(720, 0.08, 'square', 0.05, 0.06); playTone(960, 0.1, 'sine', 0.055, 0.12); },
+  rain() { playTone(320, 0.3, 'sawtooth', 0.03, 0); playTone(480, 0.22, 'sine', 0.03, 0.12); },
+  paper() { playTone(360, 0.09, 'triangle', 0.045, 0); playTone(520, 0.08, 'triangle', 0.035, 0.08); },
   switchToggle() {
-    playTone(620, 0.06, 'square', 0.025, 0);
-    playTone(940, 0.08, 'sine', 0.04, 0.04);
+    playTone(620, 0.06, 'square', 0.045, 0);
+    playTone(940, 0.08, 'sine', 0.065, 0.04);
   },
   curtain() {
-    [380, 460, 540].forEach((f, i) => playTone(f, 0.1, 'triangle', 0.03, i * 0.05));
+    [380, 460, 540].forEach((f, i) => playTone(f, 0.1, 'triangle', 0.05, i * 0.05));
   },
   chef() {
-    playTone(1046.5, 0.14, 'triangle', 0.055, 0);
-    playTone(1318.5, 0.22, 'sine', 0.05, 0.09);
+    playTone(1046.5, 0.14, 'triangle', 0.085, 0);
+    playTone(1318.5, 0.22, 'sine', 0.075, 0.09);
   },
   wardrobe() {
-    playTone(440, 0.09, 'sine', 0.04, 0);
-    playTone(554.37, 0.12, 'sine', 0.04, 0.06);
+    playTone(440, 0.09, 'sine', 0.065, 0);
+    playTone(554.37, 0.12, 'sine', 0.065, 0.06);
   },
-  step() { playTone(180, 0.04, 'sine', 0.02, 0); },
+  step() { playTone(180, 0.04, 'sine', 0.035, 0); },
   acBeep() {
-    playTone(1760, 0.12, 'sine', 0.05, 0);
-    playTone(2093, 0.16, 'sine', 0.04, 0.08);
+    playTone(1760, 0.12, 'sine', 0.08, 0);
+    playTone(2093, 0.16, 'sine', 0.065, 0.08);
   },
   bonk() {
-    playTone(160, 0.09, 'sawtooth', 0.06, 0);
-    playTone(110, 0.14, 'triangle', 0.07, 0.04);
+    playTone(160, 0.09, 'sawtooth', 0.09, 0);
+    playTone(110, 0.14, 'triangle', 0.1, 0.04);
   },
   sleep() {
-    playTone(440, 0.25, 'sine', 0.03, 0);
-    playTone(349.23, 0.35, 'sine', 0.03, 0.18);
+    playTone(440, 0.25, 'sine', 0.05, 0);
+    playTone(349.23, 0.35, 'sine', 0.05, 0.18);
   },
   flush() {
+    unlockAudio();
     const c = getCtx();
     if (!c) return;
     const len = Math.floor(c.sampleRate * 1.1);
@@ -232,7 +351,7 @@ export const SFX = {
     filter.Q.value = 1.4;
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.01, c.currentTime);
-    gain.gain.linearRampToValueAtTime(0.14, c.currentTime + 0.15);
+    gain.gain.linearRampToValueAtTime(0.18, c.currentTime + 0.15);
     gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 1.08);
     src.connect(filter).connect(gain).connect(c.destination);
     src.start();

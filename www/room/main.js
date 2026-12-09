@@ -5,13 +5,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { createRoomTextures } from './textures.js';
-import { buildRoom, COMPASS } from './room.js';
+import { createRoomTextures } from './textures.js?v=52';
+import { buildRoom, COMPASS } from './room.js?v=52';
 window.ROOM_COMPASS = COMPASS;
-import { createCharacters } from './characters.js';
-import { createChristmasAndSnow } from './christmas.js';
-import { createStickerSystem } from './stickers.js';
-import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX } from './audio.js';
+import { createCharacters } from './characters.js?v=52';
+import { createChristmasAndSnow } from './christmas.js?v=52';
+import { createStickerSystem } from './stickers.js?v=52';
+import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
 preloadGuitarSamples();
 
@@ -192,6 +192,21 @@ const room = buildRoom(scene, textures, () =>
 );
 chars = createCharacters(scene, room.register, showMood);
 chars.setCollisionChecker(room.canMoveFirstPerson);
+chars.setGoosePathFinder?.(room.findWalkPath);
+chars.setFollowTargetGetter?.(() => (isPlayer2Mode ? p2Pos : chars.playerGroup.position));
+
+const btnGooseFollow = document.getElementById('btn-goose-follow');
+btnGooseFollow?.addEventListener('click', () => {
+  unlockAudio?.();
+  SFX.quack();
+  const following = chars.toggleGooseFollow?.();
+  btnGooseFollow.classList.toggle('active', Boolean(following));
+  showInfo(
+    following ? '已呼叫阿鵝跟隨！' : '已取消阿鵝跟隨',
+    following ? '阿鵝現在會自動繞過牆壁跟在你的身邊散步！' : '阿鵝恢復自由在房間裡散步模式。'
+  );
+});
+
 const xmas = createChristmasAndSnow(scene, room.register);
 const stickers = createStickerSystem(scene, room.stickerTargets, showInfo);
 
@@ -200,20 +215,87 @@ setTimeout(() => {
   if (loading) loading.classList.add('hidden');
 }, 300);
 
-// ── Embedded App Modal ─────────────────────────────────────────────────
+// ── Embedded App Modal (with Browser Navigation Bar) ───────────────────
 const appModal = document.getElementById('app-modal');
 const modalWindow = appModal.querySelector('.modal-window');
 const modalTitle = document.getElementById('modal-title');
 const modalFrame = document.getElementById('modal-frame');
 const modalExt = document.getElementById('modal-ext');
+const modalBack = document.getElementById('modal-back');
+const modalForward = document.getElementById('modal-forward');
+const modalReload = document.getElementById('modal-reload');
+const modalHome = document.getElementById('modal-home');
+const modalUrlInput = document.getElementById('modal-url-input');
+const modalGo = document.getElementById('modal-go');
+
+let modalHistory = [];
+let modalHistIdx = -1;
+let modalHomeUrl = 'https://www.google.com/webhp?igu=1';
+
+function normalizeBrowserInput(raw) {
+  const s = (raw || '').trim();
+  if (!s) return modalHomeUrl;
+  if (/^https?:\/\//i.test(s) || s.startsWith('./') || s.startsWith('/')) return s;
+  if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(s)) return `https://${s}`;
+  return `https://www.google.com/search?igu=1&q=${encodeURIComponent(s)}`;
+}
+
+function navigateModalTo(url, pushHistory = true) {
+  const target = normalizeBrowserInput(url);
+  if (pushHistory) {
+    modalHistory = modalHistory.slice(0, modalHistIdx + 1);
+    modalHistory.push(target);
+    modalHistIdx = modalHistory.length - 1;
+  }
+  modalFrame.src = target;
+  if (modalUrlInput) modalUrlInput.value = target;
+  if (modalExt) modalExt.href = target;
+}
 
 function openEmbeddedApp(title, url, portrait = false) {
   modalWindow.classList.toggle('portrait', Boolean(portrait));
   modalTitle.textContent = title;
+  modalHomeUrl = url;
+  modalHistory = [url];
+  modalHistIdx = 0;
   modalExt.href = url;
   modalFrame.src = url;
+  if (modalUrlInput) modalUrlInput.value = url;
   appModal.classList.add('open');
 }
+
+modalBack?.addEventListener('click', () => {
+  if (modalHistIdx > 0) {
+    modalHistIdx -= 1;
+    navigateModalTo(modalHistory[modalHistIdx], false);
+  } else {
+    try { modalFrame.contentWindow?.history.back(); } catch {}
+  }
+});
+modalForward?.addEventListener('click', () => {
+  if (modalHistIdx < modalHistory.length - 1) {
+    modalHistIdx += 1;
+    navigateModalTo(modalHistory[modalHistIdx], false);
+  } else {
+    try { modalFrame.contentWindow?.history.forward(); } catch {}
+  }
+});
+modalReload?.addEventListener('click', () => {
+  const curr = modalHistory[modalHistIdx] || modalUrlInput?.value || modalHomeUrl;
+  navigateModalTo(curr, false);
+});
+modalHome?.addEventListener('click', () => {
+  navigateModalTo(modalHomeUrl, true);
+});
+modalGo?.addEventListener('click', () => {
+  navigateModalTo(modalUrlInput?.value || modalHomeUrl, true);
+});
+modalUrlInput?.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') {
+    navigateModalTo(modalUrlInput.value, true);
+  }
+});
 
 document.getElementById('modal-close').addEventListener('click', () => {
   appModal.classList.remove('open');
@@ -1149,6 +1231,24 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           isOn ? '餐桌與薑餅屋被溫暖的橘色燈光照亮了！' : '已關閉水晶吊燈暖橘光源。'
         );
         return;
+      } else if (interactId === 'lobby_butler') {
+        SFX.click();
+        showInfo('一樓大廳管家', room.getButlerLine?.() || desc);
+        return;
+      } else if (interactId === 'desk_tissue_box') {
+        SFX.click();
+        const cleaned = chars.cleanAllDuckPoops?.() || 0;
+        if (cleaned > 0) {
+          showInfo('抽衛生紙清理完成！', `已用衛生紙將地板上 ${cleaned} 坨阿鵝的便便擦拭乾淨！`);
+        } else {
+          showInfo('桌上抽取式衛生紙', '抽了一張衛生紙，不過目前地板乾乾淨淨，阿鵝還沒亂大便喔！');
+        }
+        return;
+      } else if (interactId && interactId.startsWith('duck_poop_')) {
+        SFX.click();
+        chars.cleanDuckPoopById?.(interactId);
+        showInfo('已清理阿鵝的便便', '用衛生紙把阿鵝的便便擦拭乾淨了，地板恢復整潔！');
+        return;
       } else if (interactId === 'piano_study_pc') {
         SFX.tablet();
         releasePointerLockForModal();
@@ -1447,6 +1547,7 @@ document.getElementById('btn-more').addEventListener('click', (e) => {
   SFX.click();
   const open = document.getElementById('control-popover').classList.toggle('open');
   e.currentTarget.classList.toggle('active', open);
+  document.body.classList.toggle('control-open', open);
 });
 
 document.getElementById('btn-outfit').addEventListener('click', () => {
@@ -1642,7 +1743,11 @@ btnDockCollapse?.addEventListener('click', (e) => {
   btnDockCollapse.innerHTML = collapsed
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="18 15 12 9 6 15"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>';
-  if (collapsed) document.getElementById('control-popover')?.classList.remove('open');
+  if (collapsed) {
+    document.getElementById('control-popover')?.classList.remove('open');
+    document.getElementById('btn-more')?.classList.remove('active');
+    document.body.classList.remove('control-open');
+  }
 });
 
 // ── Independent First-Person Player 2 Mode (Shortcut V) ───────────────
@@ -1718,56 +1823,47 @@ function triggerVoidDeath() {
 }
 
 // Elevator Ride Transition Overlay
-const elevOverlay = document.createElement('div');
-elevOverlay.style.cssText =
-  'position:fixed;inset:0;background:rgba(9,13,24,0.88);display:none;flex-direction:column;align-items:center;' +
-  'justify-content:center;z-index:2150;color:#fff;font-family:system-ui,-apple-system,sans-serif;backdrop-filter:blur(8px);';
-elevOverlay.innerHTML =
-  '<div style="font-size:13px;letter-spacing:3px;color:#94a3b8;margin-bottom:8px;">ELEVATOR</div>' +
-  '<div id="elev-floor-num" style="font-size:56px;font-weight:800;color:#38bdf8;font-variant-numeric:tabular-nums;">5F</div>' +
-  '<div id="elev-floor-desc" style="font-size:15px;color:#cbd5e1;margin-top:8px;">電梯運行中...</div>';
-document.body.appendChild(elevOverlay);
-
 let elevRiding = false;
 room.setElevatorRideHandler?.((targetFloor) => {
   if (elevRiding) return;
   elevRiding = true;
   const isGoingDown = targetFloor === '1F';
-  const seq = isGoingDown ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F'] : ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F'];
-  const numEl = elevOverlay.querySelector('#elev-floor-num');
-  const descEl = elevOverlay.querySelector('#elev-floor-desc');
-  elevOverlay.style.display = 'flex';
-  if (descEl) descEl.textContent = isGoingDown ? '正在前往 1F 大廳與建築門面...' : '正在返回 10F 住家樓層...';
+  const seq = isGoingDown
+    ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F']
+    : ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F'];
   let idx = 0;
   const tick = () => {
-    if (numEl) numEl.textContent = seq[idx];
+    const fl = seq[idx];
+    room.setElevDisplayFloor?.(fl);
     SFX.click();
+    showInfo(
+      `電梯運行中 · ${fl}`,
+      isGoingDown ? '正在前往 1F 大廳與社區中庭...' : '正在返回 10F 住家樓層...'
+    );
     idx++;
     if (idx < seq.length) {
-      setTimeout(tick, 165);
+      setTimeout(tick, 220);
     } else {
+      // Seamless dimension switch: keep exact camera position & angle so player stays naturally inside the cabin!
       room.setBuildingFloor?.(targetFloor);
-      // Place player smoothly inside the destination elevator cabin facing out (+X)
+      room.setElevDisplayFloor?.(targetFloor);
       if (isPlayer2Mode) {
-        p2Pos.set(6.2, P2_EYE_HEIGHT, 12.0);
         p2VelY = 0;
         p2OnGround = true;
-        p2Yaw = -Math.PI / 2;
-        p2Pitch = -0.04;
-        camera.position.copy(p2Pos);
-      } else {
-        camTween = isGoingDown
-          ? { pos: new THREE.Vector3(7.8, 4.2, 24.5), target: new THREE.Vector3(7.5, 1.4, 15.2) }
-          : { pos: new THREE.Vector3(9.6, 5.2, 15.8), target: new THREE.Vector3(7.6, 1.0, 11.4) };
+        // Only gently keep inside cabin if player was standing outside while pressing from God View
+        if (p2Pos.x < 5.55 || p2Pos.x > 6.95 || p2Pos.z < 11.3 || p2Pos.z > 12.7) {
+          p2Pos.set(6.2, P2_EYE_HEIGHT, 12.0);
+          camera.position.copy(p2Pos);
+        }
       }
       setTimeout(() => {
-        elevOverlay.style.display = 'none';
+        room.openElevDoorsForCurrentFloor?.();
         elevRiding = false;
         showInfo(
-          isGoingDown ? '已抵達 1F 大廳與社區門面' : '已返回 10F 電梯間',
-          isGoingDown ? '可走到大門外查看建築門面，或回電梯按 10F 上樓！' : '走出電梯間即可從深綠大門進家裡。'
+          isGoingDown ? '已抵達 1F 大廳（門已自動開啟）' : '已返回 10F 電梯間（門已自動開啟）',
+          isGoingDown ? '可走出電梯與大廳管家互動，或到戶外看社區門面！' : '走出電梯間即可從深綠大門進家裡。'
         );
-      }, 360);
+      }, 280);
     }
   };
   tick();
@@ -1777,20 +1873,22 @@ room.setElevatorRideHandler?.((targetFloor) => {
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 const p2JoyVec = { x: 0, y: 0 };
 const fpJoyWrap = document.createElement('div');
+fpJoyWrap.className = 'fp-touch-ctrl';
 fpJoyWrap.style.cssText =
-  'position:fixed;bottom:136px;left:22px;width:110px;height:110px;border-radius:50%;background:rgba(15,23,42,0.48);' +
+  'position:fixed;bottom:108px;left:16px;width:104px;height:104px;border-radius:50%;background:rgba(15,23,42,0.48);' +
   'border:2px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
 const fpJoyKnob = document.createElement('div');
 fpJoyKnob.style.cssText =
-  'position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;' +
+  'position:absolute;top:50%;left:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;' +
   'background:rgba(56,189,248,0.82);box-shadow:0 4px 12px rgba(0,0,0,0.4);pointer-events:none;';
 fpJoyWrap.appendChild(fpJoyKnob);
 document.body.appendChild(fpJoyWrap);
 
 const fpJumpBtn = document.createElement('button');
+fpJumpBtn.className = 'fp-touch-ctrl';
 fpJumpBtn.textContent = '跳躍';
 fpJumpBtn.style.cssText =
-  'position:fixed;bottom:152px;right:24px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,0.35);' +
+  'position:fixed;bottom:120px;right:18px;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,0.35);' +
   'background:rgba(15,23,42,0.58);color:#fff;font-size:14px;font-weight:700;backdrop-filter:blur(8px);z-index:860;display:none;touch-action:none;';
 document.body.appendChild(fpJumpBtn);
 fpJumpBtn.addEventListener('pointerdown', (e) => {
@@ -2353,22 +2451,9 @@ window.addEventListener('keydown', (e) => {
     { name: 'A5', frets: [['A2', 110.00], ['B2', 123.47], ['C3', 130.81], ['D3', 146.83], ['E3', 164.81]] },
     { name: 'E6', frets: [['E2', 82.41], ['F2', 87.31], ['G2', 98.00], ['A2', 110.00], ['B2', 123.47]] }
   ];
-  let gCtx = null;
   function pluckFreq(freq) {
-    try {
-      gCtx = gCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const now = gCtx.currentTime;
-      const osc = gCtx.createOscillator();
-      const gain = gCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-      osc.connect(gain);
-      gain.connect(gCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.92);
-    } catch {}
+    unlockAudio?.();
+    playGuitarFreq(freq);
   }
   host.innerHTML = strings.map((s) => `
     <div class="gb-string-row">
@@ -2386,7 +2471,7 @@ window.addEventListener('keydown', (e) => {
   });
 })();
 
-// ── Playable Upright Piano Overlay (WebAudio Synth) ─────────────────────────
+// ── Playable Upright Piano Overlay (Unified Unlocked WebAudio Synth) ────────
 (function initPlayablePiano() {
   const ov = document.getElementById('piano-overlay');
   const keysWrap = document.getElementById('piano-keys');
@@ -2403,28 +2488,9 @@ window.addEventListener('keydown', (e) => {
     { label: 'C#5', hz: 554.37, left: 63.8 }, { label: 'D#5', hz: 622.25, left: 72.1 },
     { label: 'F#5', hz: 739.99, left: 88.8 }
   ];
-  let pCtx = null;
   function playPianoHz(hz) {
-    try {
-      pCtx = pCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const now = pCtx.currentTime;
-      const osc = pCtx.createOscillator();
-      const osc2 = pCtx.createOscillator();
-      const gain = pCtx.createGain();
-      osc.type = 'sine';
-      osc2.type = 'triangle';
-      osc.frequency.setValueAtTime(hz, now);
-      osc2.frequency.setValueAtTime(hz * 2, now);
-      gain.gain.setValueAtTime(0.24, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-      osc.connect(gain);
-      osc2.connect(gain);
-      gain.connect(pCtx.destination);
-      osc.start(now);
-      osc2.start(now);
-      osc.stop(now + 1.3);
-      osc2.stop(now + 1.3);
-    } catch {}
+    unlockAudio?.();
+    playPianoNote(hz);
   }
   keysWrap.innerHTML =
     whites.map(([l, hz]) => `<button type="button" class="p-white" data-hz="${hz}">${l}</button>`).join('') +

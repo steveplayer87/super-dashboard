@@ -325,6 +325,9 @@ export function createCharacters(scene, register, onMood = () => {}) {
   let gFootR = null;
   let gWingL = null;
   let gWingR = null;
+  let gNeckPivot = null;
+  let gUpperBill = null;
+  let gLowerBill = null;
 
   function buildProceduralGoose() {
     const g = new THREE.Group();
@@ -343,32 +346,41 @@ export function createCharacters(scene, register, onMood = () => {}) {
     tail.rotation.x = -Math.PI * 0.35;
     tail.position.set(0, 0.235, -0.18);
 
+    // Neck + Head + Articulated Beak pivot (allows lowering head & moving ONLY beak rapidly when eating/drinking!)
+    gNeckPivot = new THREE.Group();
+    gNeckPivot.position.set(0, 0.24, 0.06);
+
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.085, 0.14, 16), whiteMat);
-    neck.position.set(0, 0.305, 0.07);
+    neck.position.set(0, 0.065, 0.01);
     const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 18), whiteMat);
-    gHead.position.set(0, 0.395, 0.09);
+    gHead.position.set(0, 0.155, 0.03);
     gHead.castShadow = true;
 
-    // Natural rounded duck bill: not boxy, not longer (<= 0.074), slightly narrower width (~0.056)
-    const beak = new THREE.Group();
-    const upperBill = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), orangeMat);
-    upperBill.scale.set(1.0, 0.42, 1.3);
-    upperBill.position.set(0, 0.383, 0.184);
-    upperBill.rotation.x = 0.05;
-    upperBill.castShadow = true;
-    const lowerBill = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), orangeMat);
-    lowerBill.scale.set(0.92, 0.3, 1.12);
-    lowerBill.position.set(0, 0.373, 0.178);
-    beak.add(upperBill, lowerBill);
+    // Articulated upper & lower bill pivoted at mouth base (z = 0.105, y = 0.14)
+    gUpperBill = new THREE.Group();
+    gUpperBill.position.set(0, 0.143, 0.105);
+    const upperBillMesh = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), orangeMat);
+    upperBillMesh.scale.set(1.0, 0.42, 1.3);
+    upperBillMesh.position.set(0, 0, 0.022);
+    upperBillMesh.rotation.x = 0.05;
+    upperBillMesh.castShadow = true;
+    gUpperBill.add(upperBillMesh);
+
+    gLowerBill = new THREE.Group();
+    gLowerBill.position.set(0, 0.133, 0.102);
+    const lowerBillMesh = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), orangeMat);
+    lowerBillMesh.scale.set(0.92, 0.3, 1.12);
+    lowerBillMesh.position.set(0, 0, 0.019);
+    gLowerBill.add(lowerBillMesh);
 
     const gEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), eyeMat);
-    gEyeL.position.set(-0.055, 0.415, 0.16);
+    gEyeL.position.set(-0.055, 0.175, 0.10);
     const gEyeR = gEyeL.clone();
     gEyeR.position.x = 0.055;
 
     const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), blushMat);
     blushL.scale.set(1.2, 0.7, 0.4);
-    blushL.position.set(-0.072, 0.385, 0.14);
+    blushL.position.set(-0.072, 0.145, 0.08);
     const blushR = blushL.clone();
     blushR.position.x = 0.072;
 
@@ -379,14 +391,15 @@ export function createCharacters(scene, register, onMood = () => {}) {
 
     const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.018, 8, 16), whiteMat);
     hatBrim.rotation.x = Math.PI / 2;
-    hatBrim.position.set(0, 0.475, 0.085);
+    hatBrim.position.set(0, 0.235, 0.025);
     const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.12, 14), redMat);
-    hatCone.position.set(0, 0.535, 0.075);
+    hatCone.position.set(0, 0.295, 0.015);
     hatCone.rotation.x = -0.18;
     const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), whiteMat);
-    hatPom.position.set(0, 0.595, 0.052);
+    hatPom.position.set(0, 0.355, -0.008);
 
-    g.add(body, gWingL, gWingR, tail, neck, gHead, beak, gEyeL, gEyeR, blushL, blushR, gFootL, gFootR, hatBrim, hatCone, hatPom);
+    gNeckPivot.add(neck, gHead, gUpperBill, gLowerBill, gEyeL, gEyeR, blushL, blushR, hatBrim, hatCone, hatPom);
+    g.add(body, gWingL, gWingR, tail, gNeckPivot, gFootL, gFootR);
     return g;
   }
 
@@ -406,6 +419,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
   gooseRoot.add(heartGroup);
 
   let gooseTarget = new THREE.Vector3(-0.1, 0.032, 0.15);
+  let gooseWaypoints = [];
   let gooseWait = 2.0;
   let gooseExcited = 0;
   let gooseMoodCooldown = 9.5;
@@ -413,11 +427,112 @@ export function createCharacters(scene, register, onMood = () => {}) {
   let gooseCageTimer = 0;
   let gooseExitTarget = new THREE.Vector3(5.35, 0, 8.85);
   let pendingArrivalCallback = null;
+  let gooseFollowMode = false;
+  let gooseFollowRepathTimer = 0;
+  let goosePathFinder = null;
+  let gooseFollowTargetGetter = null;
+
+  // Random duck poop system (阿鵝隨機在地上大便，可用書桌衛生紙擦乾淨!)
+  const duckPoops = [];
+  let duckPoopCounter = 0;
+  let goosePoopTimer = 22.0 + Math.random() * 14.0;
+  const duckPoopDarkMat = new THREE.MeshStandardMaterial({ color: 0x4b5320, roughness: 0.55 });
+  const duckPoopWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+
+  function spawnDuckPoop(pos) {
+    if (duckPoops.length >= 6) return;
+    const g = new THREE.Group();
+    const fy = getFloorOffset(pos.x, pos.z);
+    g.position.set(pos.x, fy + 0.004, pos.z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.012, 12), duckPoopWhiteMat);
+    base.scale.set(1.15, 1, 0.9);
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), duckPoopDarkMat);
+    center.scale.set(1.2, 0.52, 1.0);
+    center.position.set(0.005, 0.01, 0.004);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), duckPoopDarkMat);
+    dot.scale.set(1.1, 0.48, 1.1);
+    dot.position.set(-0.022, 0.008, -0.01);
+    g.add(base, center, dot);
+    scene.add(g);
+    const pid = `duck_poop_${++duckPoopCounter}`;
+    register(g, pid, '阿鵝的便便', '阿鵝剛剛在地上大便了！點房間書桌上的衛生紙，或直接點這裡用衛生紙擦乾淨！');
+    duckPoops.push({ id: pid, mesh: g });
+    onMood({ icon: 'duck', speaker: '阿鵝', text: '呱...（阿鵝偷偷在地板大便了！）' });
+  }
+
+  function cleanDuckPoopById(id) {
+    const idx = duckPoops.findIndex((p) => p.id === id);
+    if (idx < 0) return false;
+    const item = duckPoops.splice(idx, 1)[0];
+    scene.remove(item.mesh);
+    return true;
+  }
+
+  function cleanAllDuckPoops() {
+    const count = duckPoops.length;
+    while (duckPoops.length > 0) {
+      const item = duckPoops.pop();
+      scene.remove(item.mesh);
+    }
+    return count;
+  }
+
+  function getDuckPoopCount() {
+    return duckPoops.length;
+  }
+
+  function setGoosePathFinder(fn) {
+    goosePathFinder = fn;
+  }
+
+  function setFollowTargetGetter(fn) {
+    gooseFollowTargetGetter = fn;
+  }
+
+  function setGooseFollow(on) {
+    gooseFollowMode = Boolean(on);
+    if (gooseFollowMode) {
+      if (isGooseInCage()) {
+        gooseCageMode = 'exiting';
+        gooseExitTarget.set(5.35, 0, 8.85);
+        gooseTarget.set(5.35, 0.02, 8.92);
+      }
+      gooseFollowRepathTimer = 0;
+      gooseExcited = 0.9;
+      onMood({ icon: 'duck', speaker: '阿鵝', text: '呱呱呱！阿鵝跟上來了！' });
+    } else {
+      gooseWaypoints = [];
+      onMood({ icon: 'duck', speaker: '阿鵝', text: '呱～阿鵝自己去逛逛了...' });
+    }
+    return gooseFollowMode;
+  }
+
+  function toggleGooseFollow() {
+    return setGooseFollow(!gooseFollowMode);
+  }
+
+  function isGooseFollowing() {
+    return gooseFollowMode;
+  }
+
+  function routeGooseTo(destVec) {
+    if (typeof goosePathFinder === 'function') {
+      const res = goosePathFinder(gooseRoot.position, destVec);
+      if (res && Array.isArray(res.waypoints) && res.waypoints.length > 0) {
+        gooseWaypoints = res.waypoints.map((w) => w.clone());
+        gooseTarget.copy(gooseWaypoints.shift());
+        return;
+      }
+    }
+    gooseWaypoints = [];
+    gooseTarget.copy(destVec);
+  }
 
   function sendGooseToCage() {
+    gooseFollowMode = false;
     gooseCageMode = 'walking';
     gooseCageTimer = 0;
-    gooseTarget.set(5.35, 0.068, 9.52);
+    routeGooseTo(new THREE.Vector3(5.35, 0.068, 9.52));
     gooseExcited = 0.8;
     onMood({ icon: 'duck', speaker: '阿鵝', text: '呱呱呱...' });
   }
@@ -429,6 +544,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
   function sendGooseOutOfCage(tx, tz) {
     gooseCageMode = 'exiting';
     gooseExitTarget.set(tx, 0, tz);
+    gooseWaypoints = [];
     gooseTarget.set(5.35, 0.02, 8.92);
     gooseExcited = 0.6;
   }
@@ -752,7 +868,34 @@ export function createCharacters(scene, register, onMood = () => {}) {
       onMood({ icon: 'duck', speaker: '阿鵝', text: quack });
     }
 
-    // Goose autonomous waddle (lifts feet cleanly without floor or cage tray clipping!)
+    // Periodic random duck poop when wandering outside the cage
+    if (!isGooseInCage() && gooseCageMode !== 'exiting') {
+      goosePoopTimer -= dt;
+      if (goosePoopTimer <= 0) {
+        goosePoopTimer = 26.0 + Math.random() * 20.0;
+        spawnDuckPoop(gooseRoot.position);
+      }
+    }
+
+    // Follow Mode: continuously route 阿鵝 toward player (either First-Person or Nendoroid)
+    if (gooseFollowMode && gooseCageMode === null) {
+      gooseFollowRepathTimer -= dt;
+      if (gooseFollowRepathTimer <= 0) {
+        gooseFollowRepathTimer = 0.55;
+        const followPt = typeof gooseFollowTargetGetter === 'function' ? gooseFollowTargetGetter() : playerGroup.position;
+        if (followPt) {
+          const distToLeader = Math.hypot(followPt.x - gooseRoot.position.x, followPt.z - gooseRoot.position.z);
+          if (distToLeader > 0.62) {
+            routeGooseTo(new THREE.Vector3(followPt.x, 0, followPt.z));
+          } else {
+            gooseWaypoints = [];
+            gooseTarget.set(gooseRoot.position.x, 0, gooseRoot.position.z);
+          }
+        }
+      }
+    }
+
+    // Goose autonomous waddle (2x faster walking, strict wall collision, head-down rapid beak eating/drinking!)
     const gDist = Math.hypot(gooseRoot.position.x - gooseTarget.x, gooseRoot.position.z - gooseTarget.z);
     const inCageBounds =
       gooseRoot.position.x >= 4.82 && gooseRoot.position.x <= 5.88 &&
@@ -760,31 +903,60 @@ export function createCharacters(scene, register, onMood = () => {}) {
     const gFloor = inCageBounds ? 0.068 : getFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
     if (gDist > 0.04) {
       const gDir = new THREE.Vector3(gooseTarget.x - gooseRoot.position.x, 0, gooseTarget.z - gooseRoot.position.z).normalize();
-      gooseRoot.position.addScaledVector(gDir, Math.min(dt * 0.58, gDist));
+      const stepDist = Math.min(dt * 1.16, gDist);
+      const nextPos = gooseRoot.position.clone().addScaledVector(gDir, stepDist);
+      const bypassWallForCage = inCageBounds || gooseCageMode === 'exiting' ||
+        (gooseCageMode === 'walking' && Math.hypot(gooseRoot.position.x - 5.35, gooseRoot.position.z - 9.52) < 0.95);
+      let moved = false;
+      if (bypassWallForCage || !canMoveChecker || canMoveChecker(gooseRoot.position, nextPos, 0.15, 0)) {
+        gooseRoot.position.x = nextPos.x;
+        gooseRoot.position.z = nextPos.z;
+        moved = true;
+      } else {
+        const tryX = new THREE.Vector3(nextPos.x, gooseRoot.position.y, gooseRoot.position.z);
+        const tryZ = new THREE.Vector3(gooseRoot.position.x, gooseRoot.position.y, nextPos.z);
+        if (canMoveChecker(gooseRoot.position, tryX, 0.15, 0)) {
+          gooseRoot.position.x = tryX.x;
+          moved = true;
+        } else if (canMoveChecker(gooseRoot.position, tryZ, 0.15, 0)) {
+          gooseRoot.position.z = tryZ.z;
+          moved = true;
+        } else {
+          gooseWaypoints = [];
+          gooseTarget.set(gooseRoot.position.x, 0, gooseRoot.position.z);
+          if (gooseCageMode === null && !gooseFollowMode) gooseWait = 0.6;
+        }
+      }
       gooseRoot.position.y = gFloor;
-      gooseRoot.rotation.y = Math.atan2(gDir.x, gDir.z);
-      const waddlePhase = elapsed * 10.5;
-      const stride = Math.sin(waddlePhase);
-      // Weight leans toward the planted foot; feet alternate front-back & up-down; wings counter-swing
-      gooseModelHolder.rotation.x = 0;
-      gooseModelHolder.rotation.z = -stride * 0.065;
-      gooseModelHolder.position.y = Math.abs(stride) * 0.02;
-      if (gFootL && gFootR) {
-        gFootL.position.z = 0.02 + stride * 0.045;
-        gFootR.position.z = 0.02 - stride * 0.045;
-        gFootL.position.y = 0.015 + Math.max(0, Math.cos(waddlePhase)) * 0.022;
-        gFootR.position.y = 0.015 + Math.max(0, -Math.cos(waddlePhase)) * 0.022;
+      if (moved) {
+        gooseRoot.rotation.y = Math.atan2(gDir.x, gDir.z);
+        const waddlePhase = elapsed * 15.5;
+        const stride = Math.sin(waddlePhase);
+        gooseModelHolder.rotation.x = 0;
+        gooseModelHolder.rotation.z = -stride * 0.065;
+        gooseModelHolder.position.y = Math.abs(stride) * 0.018;
+        if (gNeckPivot) gNeckPivot.rotation.x = THREE.MathUtils.lerp(gNeckPivot.rotation.x, 0, Math.min(1, dt * 12));
+        if (gLowerBill) gLowerBill.rotation.x = 0;
+        if (gUpperBill) gUpperBill.rotation.x = 0;
+        if (gFootL && gFootR) {
+          gFootL.position.z = 0.02 + stride * 0.048;
+          gFootR.position.z = 0.02 - stride * 0.048;
+          gFootL.position.y = 0.015 + Math.max(0, Math.cos(waddlePhase)) * 0.022;
+          gFootR.position.y = 0.015 + Math.max(0, -Math.cos(waddlePhase)) * 0.022;
+        }
+        if (gWingL && gWingR) {
+          gWingL.rotation.x = -stride * 0.18;
+          gWingR.rotation.x = stride * 0.18;
+          gWingL.rotation.z = 0.08 + Math.max(0, -stride) * 0.12;
+          gWingR.rotation.z = -0.08 - Math.max(0, stride) * 0.12;
+        }
       }
-      if (gWingL && gWingR) {
-        gWingL.rotation.x = -stride * 0.18;
-        gWingR.rotation.x = stride * 0.18;
-        gWingL.rotation.z = 0.08 + Math.max(0, -stride) * 0.12;
-        gWingR.rotation.z = -0.08 - Math.max(0, stride) * 0.12;
-      }
+    } else if (gooseWaypoints.length > 0) {
+      gooseTarget.copy(gooseWaypoints.shift());
     } else {
       gooseRoot.position.y = gFloor;
       gooseModelHolder.rotation.z = 0;
-      gooseModelHolder.position.y = Math.sin(elapsed * 3) * 0.004;
+      gooseModelHolder.position.y = Math.sin(elapsed * 3) * 0.003;
       if (gFootL && gFootR) {
         gFootL.position.set(-0.06, 0.018, 0.02);
         gFootR.position.set(0.06, 0.018, 0.02);
@@ -796,16 +968,19 @@ export function createCharacters(scene, register, onMood = () => {}) {
       if (gooseCageMode === 'exiting') {
         gooseCageMode = null;
         gooseWait = 3.5;
-        gooseTarget.copy(gooseExitTarget);
+        routeGooseTo(gooseExitTarget);
       } else if (gooseCageMode === 'walking') {
         gooseCageMode = 'eating';
         gooseCageTimer = 4.2;
         gooseTarget.set(5.48, 0.068, 9.52); // Stand clear of right food trough (at x=5.69)
       } else if (gooseCageMode === 'eating') {
-        // Face right (+X) food trough and peck FAST with lively beak movement (zero foot clipping!)
+        // Head lowers down toward bowl; body & neck barely move, ONLY beak moves rapidly!
         gooseRoot.rotation.y = Math.PI * 0.5;
-        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 17.5)) * 0.34;
-        gooseModelHolder.position.y = 0.008 + Math.abs(Math.sin(elapsed * 17.5)) * 0.012;
+        gooseModelHolder.rotation.x = 0.04;
+        gooseModelHolder.position.y = 0.004;
+        if (gNeckPivot) gNeckPivot.rotation.x = 0.56 + Math.sin(elapsed * 22) * 0.02;
+        if (gLowerBill) gLowerBill.rotation.x = 0.06 + Math.abs(Math.sin(elapsed * 30)) * 0.44;
+        if (gUpperBill) gUpperBill.rotation.x = -Math.abs(Math.sin(elapsed * 30)) * 0.12;
         gooseCageTimer -= dt;
         if (gooseCageTimer <= 0) {
           gooseCageMode = 'drinking';
@@ -813,9 +988,13 @@ export function createCharacters(scene, register, onMood = () => {}) {
           gooseTarget.set(5.22, 0.068, 9.52); // Stand clear of left water dispenser (at x=5.01)
         }
       } else if (gooseCageMode === 'drinking') {
-        // Face left (-X) water dispenser and sip gently
+        // Head lowers down to water dispenser; minimal body/neck motion, ONLY beak moves rapidly!
         gooseRoot.rotation.y = -Math.PI * 0.5;
-        gooseModelHolder.rotation.x = Math.max(0, Math.sin(elapsed * 7.5)) * 0.26;
+        gooseModelHolder.rotation.x = 0.03;
+        gooseModelHolder.position.y = 0.004;
+        if (gNeckPivot) gNeckPivot.rotation.x = 0.50 + Math.sin(elapsed * 18) * 0.018;
+        if (gLowerBill) gLowerBill.rotation.x = 0.05 + Math.abs(Math.sin(elapsed * 26)) * 0.36;
+        if (gUpperBill) gUpperBill.rotation.x = -Math.abs(Math.sin(elapsed * 26)) * 0.09;
         gooseCageTimer -= dt;
         if (gooseCageTimer <= 0) {
           gooseCageMode = 'eating';
@@ -824,14 +1003,25 @@ export function createCharacters(scene, register, onMood = () => {}) {
         }
       } else {
         gooseModelHolder.rotation.x = 0;
-        gooseWait -= dt;
-        if (gooseWait <= 0) {
-          gooseWait = 2.0 + Math.random() * 3.0;
-          gooseTarget.set(
-            THREE.MathUtils.lerp(-0.4, 1.0, Math.random()),
-            0,
-            THREE.MathUtils.lerp(-0.9, 1.5, Math.random())
-          );
+        if (gNeckPivot) gNeckPivot.rotation.x = THREE.MathUtils.lerp(gNeckPivot.rotation.x, 0, Math.min(1, dt * 10));
+        if (gLowerBill) gLowerBill.rotation.x = 0;
+        if (gUpperBill) gUpperBill.rotation.x = 0;
+        if (!gooseFollowMode) {
+          gooseWait -= dt;
+          if (gooseWait <= 0) {
+            gooseWait = 2.0 + Math.random() * 3.0;
+            for (let attempt = 0; attempt < 6; attempt++) {
+              const cand = new THREE.Vector3(
+                gooseRoot.position.x + THREE.MathUtils.lerp(-1.1, 1.1, Math.random()),
+                0,
+                gooseRoot.position.z + THREE.MathUtils.lerp(-1.1, 1.1, Math.random())
+              );
+              if (!canMoveChecker || canMoveChecker(gooseRoot.position, cand, 0.16, 0)) {
+                gooseTarget.copy(cand);
+                break;
+              }
+            }
+          }
         }
       }
     }
@@ -867,6 +1057,14 @@ export function createCharacters(scene, register, onMood = () => {}) {
   return {
     playerGroup,
     setCollisionChecker,
+    setGoosePathFinder,
+    setFollowTargetGetter,
+    setGooseFollow,
+    toggleGooseFollow,
+    isGooseFollowing,
+    cleanDuckPoopById,
+    cleanAllDuckPoops,
+    getDuckPoopCount,
     setExternalPosition,
     carryAnchor,
     setHoldingItem,
