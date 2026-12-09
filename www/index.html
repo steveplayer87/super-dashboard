@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v51 · 修正第一人稱十字準星對準互動與玄關電話／大便擺放高度</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v52 · 相片庫原圖延遲載入與動態島十格 App 快速啟動器</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,8 +6692,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v51</h2>
+    <h2 id="updateNotesTitle">已更新至 v52</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>新增與修正（v52）</strong><ul><li>動態島新增十格 App 快速啟動器，採兩排五欄、使用參考圖 App 圖示，並加入系統本地時間秒數顯示</li><li>新增「啟動 App 快速啟動器」捷徑動作，可由個人自動化重新啟動 Live Activity</li><li>相片庫升級媒體資料分層：列表只載入縮圖與後設資料，原圖／影片在檢視時才讀取，關閉後釋放記憶體</li><li>舊相片資料逐筆遷移至獨立媒體儲存區，移除完整 Base64 原圖的 localStorage 重複快取</li></ul></div>
       <div class="update-notes-group"><strong>修正（v51）</strong><ul><li>修正第一人稱模式點擊時未從畫面正中央十字準星發射射線的問題（鎖定游標與移動點擊皆準確對應十字中心，瞄準可互動物件時十字會亮藍提示）</li><li>微調玄關木櫃上紅色復古電話與大便玩偶的高度與尺寸，確保服貼櫃面且大便眼睛朝外端正站立</li></ul></div>
       <div class="update-notes-group"><strong>更新（v50）</strong><ul><li>阿鵝客廳籠子重製：低矮黑鐵欄杆、黃底盤、護城河吊橋式前門與綠白重力飲水器，點外面地板可叫阿鵝走出籠子，修正腳穿模並加快吃飼料速度</li><li>電梯梯廳與車廂貼圖升級：參考圖腰板牆面、黑花崗岩門框、滅火器、米白與黑色大理石地板、僅正面鏡面、修正閃爍並加入開門 5 秒自動關閉</li><li>全室與細節修復：門把區域可開門、電視花圈翻正、玄關大便端正與電話服貼、下層櫃門可開啟、水晶吊燈僅上方燈泡亮橘燈、洗手檯水龍頭可流水、陽台新增仙人掌、全戶統一白瓷磚與西側外牆瓷磚補回</li><li>體驗升級：第一人稱從當前畫面原地進入、燈光狀態自動儲存、電視再增 2 台、手機版維持橫向控制列、貼貼紙新增縮放滑桿、走過去拿起物品（區分黏土人與第一人稱手）、純水平旋轉且放下後自動退出拿取模式</li></ul></div>
       <div class="update-notes-group"><strong>新增（v46）</strong><ul><li>鍵盤交通標誌新增「路牌」分頁，支援向量化國道、省道、快速公路與市縣道自訂數字與甲乙丙丁支線，內嵌美規公路字體（FHWA Series D）</li></ul></div>
@@ -8854,7 +8855,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v51';
+  var APP_VERSION = 'v52';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -13504,8 +13505,11 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 // ==================== 第二相片庫 (PhotoVault Engine 完整修復升級版) ====================
 (function() {
   var DB_NAME = 'SuperPhotoVaultDB';
-  var DB_VERSION = 1;
+  var DB_VERSION = 2;
   var db = null;
+  var PHOTO_MEDIA_KEYS = ['dataUrl', 'fullDataUrl', 'videoUrl', 'originalVideoUrl', 'liveVideoUrl'];
+  var nativePhotoMediaCallbacks = Object.create(null);
+  var nativePhotoMediaRequestSequence = 0;
 
   var state = {
     subtab: 'all',          // 'all', 'albums', 'mediatypes', 'deleted'
@@ -13524,6 +13528,15 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     rendered: false,
     visibleLimit: 24,
     sortBy: localStorage.getItem('photo_vault_sort_by') || 'created_desc'
+  };
+
+  // Native 原檔只在檢視／分享時讀取，避免整批相片以 Base64 常駐 WebView。
+  window.onNativePhotoMediaLoaded = function(payload) {
+    if (!payload || !payload.requestId) return;
+    var callback = nativePhotoMediaCallbacks[payload.requestId];
+    if (!callback) return;
+    delete nativePhotoMediaCallbacks[payload.requestId];
+    callback(payload);
   };
 
   function formatMediaDuration(seconds){if(!Number.isFinite(seconds)||seconds<0)return '--:--';var n=Math.floor(seconds),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
@@ -13649,14 +13662,40 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       var req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = function(e) {
         var d = e.target.result;
+        var upgradeTx = e.target.transaction;
         if (!d.objectStoreNames.contains('photos')) {
           var store = d.createObjectStore('photos', { keyPath: 'id' });
           store.createIndex('album', 'album', { unique: false });
           store.createIndex('isDeleted', 'isDeleted', { unique: false });
           store.createIndex('createdAt', 'createdAt', { unique: false });
         }
+        if (!d.objectStoreNames.contains('photo_media')) {
+          d.createObjectStore('photo_media', { keyPath: 'id' });
+        }
         if (!d.objectStoreNames.contains('albums')) {
           d.createObjectStore('albums', { keyPath: 'name' });
+        }
+
+        // v1 → v2：將原始 Base64 媒體逐筆搬到獨立 object store。
+        // photos 主表只保留縮圖與後設資料，避免每次開啟相片庫都把所有原圖載入記憶體。
+        if (e.oldVersion < 2) {
+          var photoStore = upgradeTx.objectStore('photos');
+          var mediaStore = upgradeTx.objectStore('photo_media');
+          var cursorRequest = photoStore.openCursor();
+          cursorRequest.onsuccess = function(event) {
+            var cursor = event.target.result;
+            if (!cursor) return;
+            var record = cursor.value || {};
+            var media = { id: record.id };
+            var hasMedia = false;
+            PHOTO_MEDIA_KEYS.forEach(function(key) {
+              if (record[key]) { media[key] = record[key]; hasMedia = true; }
+              delete record[key];
+            });
+            if (hasMedia) mediaStore.put(media);
+            cursor.update(record);
+            cursor.continue();
+          };
         }
       };
       req.onsuccess = function(e) {
@@ -13697,6 +13736,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'image',
         isLive: true,
         dataUrl: sample1Data,
+        thumbnailUrl: sample1Data,
         width: 4032,
         height: 3024,
         size: 3565158,
@@ -13714,6 +13754,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'image',
         isLive: false,
         dataUrl: sample2Data,
+        thumbnailUrl: sample2Data,
         width: 1920,
         height: 1080,
         size: 7864320,
@@ -13731,6 +13772,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'image',
         isLive: false,
         dataUrl: sample3Data,
+        thumbnailUrl: sample3Data,
         width: 3840,
         height: 2160,
         size: 4325376,
@@ -13748,6 +13790,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'image',
         isLive: false,
         dataUrl: sample4Data,
+        thumbnailUrl: sample4Data,
         width: 2400,
         height: 3200,
         size: 1945600,
@@ -13765,6 +13808,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'screenshot',
         isLive: false,
         dataUrl: sample5Data,
+        thumbnailUrl: sample5Data,
         width: 2800,
         height: 1750,
         size: 2411724,
@@ -13782,6 +13826,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         mediaType: 'image',
         isLive: false,
         dataUrl: sample6Data,
+        thumbnailUrl: sample6Data,
         width: 3000,
         height: 2000,
         size: 1572864,
@@ -13797,6 +13842,51 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     saveBatch(samples);
   }
 
+  function deletePhotoMediaFromDB(id) {
+    if (!db || !id) return;
+    try {
+      var tx = db.transaction(['photos', 'photo_media'], 'readwrite');
+      tx.objectStore('photos').delete(id);
+      tx.objectStore('photo_media').delete(id);
+    } catch(e) {}
+  }
+
+  function getMediaFromDB(id) {
+    return new Promise(function(resolve) {
+      if (!db || !id || !db.objectStoreNames.contains('photo_media')) return resolve(null);
+      try {
+        var tx = db.transaction('photo_media', 'readonly');
+        var req = tx.objectStore('photo_media').get(id);
+        req.onsuccess = function() { resolve(req.result || null); };
+        req.onerror = function() { resolve(null); };
+      } catch(e) { resolve(null); }
+    });
+  }
+
+  function createThumbnailFromDataUrl(dataUrl) {
+    return new Promise(function(resolve) {
+      if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) return resolve('');
+      var img = new Image();
+      img.onload = function() {
+        try {
+          var maxSide = 480;
+          var scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+          canvas.getContext('2d', { alpha: false }).drawImage(img, 0, 0, canvas.width, canvas.height);
+          var thumb = canvas.toDataURL('image/jpeg', 0.72);
+          img.onload = img.onerror = null;
+          img.src = '';
+          canvas.width = canvas.height = 0;
+          resolve(thumb);
+        } catch(e) { resolve(''); }
+      };
+      img.onerror = function() { resolve(''); };
+      img.src = dataUrl;
+    });
+  }
+
   function getAllFromDB() {
     return new Promise(function(resolve) {
       if (!db) {
@@ -13805,31 +13895,163 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
           return resolve(raw ? JSON.parse(raw) : []);
         } catch(e) { return resolve([]); }
       }
-      var tx = db.transaction('photos', 'readonly');
-      var req = tx.objectStore('photos').getAll();
-      req.onsuccess = function() { resolve(req.result || []); };
-      req.onerror = function() { resolve([]); };
+
+      // 舊版曾把完整原圖再複製一份到 localStorage；v2 不再使用這份重複快取。
+      try { localStorage.removeItem('photo_vault_cache'); } catch(e) {}
+
+      var items = [];
+      var lastKey = null;
+      var finished = false;
+
+      function readNext() {
+        if (finished) return;
+        var tx;
+        try { tx = db.transaction('photos', 'readonly'); }
+        catch(e) { finished = true; resolve(items); return; }
+        var store = tx.objectStore('photos');
+        var range = lastKey === null ? undefined : IDBKeyRange.lowerBound(lastKey, true);
+        var request = store.openCursor(range);
+
+        request.onsuccess = function(event) {
+          var cursor = event.target.result;
+          if (!cursor) {
+            finished = true;
+            resolve(items);
+            return;
+          }
+
+          var item = cursor.value || {};
+          lastKey = cursor.primaryKey;
+
+          if (item.thumbnailUrl && item.thumbnailUrl.length < 250000) {
+            items.push(item);
+            readNext();
+            return;
+          }
+
+          // 舊資料若沒有縮圖，或曾把原圖誤存成 thumbnailUrl，只讀取目前這一筆重新壓縮。
+          getMediaFromDB(item.id).then(function(media) {
+            var preview = media && media.dataUrl && media.dataUrl.indexOf('data:image/') === 0
+              ? media.dataUrl
+              : (item.thumbnailUrl && item.thumbnailUrl.indexOf('data:image/') === 0 ? item.thumbnailUrl : '');
+            if (!preview) {
+              items.push(item);
+              readNext();
+              return;
+            }
+            createThumbnailFromDataUrl(preview).then(function(thumb) {
+              if (!thumb) {
+                items.push(item);
+                readNext();
+                return;
+              }
+              item.thumbnailUrl = thumb;
+              try {
+                var writeTx = db.transaction('photos', 'readwrite');
+                writeTx.objectStore('photos').put(item);
+                writeTx.oncomplete = function() { items.push(item); readNext(); };
+                writeTx.onerror = function() { items.push(item); readNext(); };
+              } catch(e) {
+                items.push(item);
+                readNext();
+              }
+            });
+          });
+        };
+        request.onerror = function() {
+          finished = true;
+          resolve(items);
+        };
+      }
+
+      readNext();
+    });
+  }
+
+  function generateMissingThumbnailsSequential(items, index) {
+    if (!db || !items || index >= items.length) return;
+    var item = items[index];
+    if (!item || item.thumbnailUrl) {
+      generateMissingThumbnailsSequential(items, index + 1);
+      return;
+    }
+    getMediaFromDB(item.id).then(function(media) {
+      var preview = media && media.dataUrl && media.dataUrl.indexOf('data:image/') === 0 ? media.dataUrl : '';
+      if (!preview) {
+        generateMissingThumbnailsSequential(items, index + 1);
+        return;
+      }
+      createThumbnailFromDataUrl(preview).then(function(thumb) {
+        if (!thumb) {
+          generateMissingThumbnailsSequential(items, index + 1);
+          return;
+        }
+        item.thumbnailUrl = thumb;
+        try {
+          var tx = db.transaction('photos', 'readwrite');
+          tx.objectStore('photos').put(item);
+          tx.oncomplete = function() {
+            var cell = document.querySelector('.photo-cell[data-id="' + item.id + '"] img');
+            if (cell) cell.src = thumb;
+            generateMissingThumbnailsSequential(items, index + 1);
+          };
+          tx.onerror = function() { generateMissingThumbnailsSequential(items, index + 1); };
+        } catch(e) {
+          generateMissingThumbnailsSequential(items, index + 1);
+        }
+      });
     });
   }
 
   function saveBatch(list) {
-    state.items = list;
-    try {
-      localStorage.setItem('photo_vault_cache', JSON.stringify(list));
-    } catch(e) {}
+    var metadataList = [];
+    var mediaKeys = PHOTO_MEDIA_KEYS;
 
     if (db) {
-      var tx = db.transaction('photos', 'readwrite');
-      var st = tx.objectStore('photos');
-      list.forEach(function(item) { st.put(item); });
+      try {
+        var tx = db.transaction(['photos', 'photo_media'], 'readwrite');
+        var photoStore = tx.objectStore('photos');
+        var mediaStore = tx.objectStore('photo_media');
+        list.forEach(function(item) {
+          var metadata = Object.assign({}, item);
+          var media = { id: item.id };
+          var hasMedia = false;
+          mediaKeys.forEach(function(key) {
+            if (metadata[key]) { media[key] = metadata[key]; hasMedia = true; }
+            delete metadata[key];
+          });
+          if (hasMedia) mediaStore.put(media);
+          photoStore.put(metadata);
+          metadataList.push(metadata);
+        });
+        tx.oncomplete = function() { generateMissingThumbnailsSequential(metadataList, 0); };
+      } catch(e) {
+        console.error('PhotoVault saveBatch failed', e);
+        metadataList = list.map(function(item) {
+          var metadata = Object.assign({}, item);
+          PHOTO_MEDIA_KEYS.forEach(function(key) { delete metadata[key]; });
+          return metadata;
+        });
+      }
+    } else {
+      metadataList = list.map(function(item) {
+        var metadata = Object.assign({}, item);
+        PHOTO_MEDIA_KEYS.forEach(function(key) { delete metadata[key]; });
+        return metadata;
+      });
     }
+
+    // 主記憶體只保存縮圖與後設資料；絕不再把 Base64 原圖複製到 localStorage。
+    state.items = metadataList;
+    try { localStorage.removeItem('photo_vault_cache'); } catch(e) {}
   }
 
   function saveItem(item) {
-    var idx = state.items.findIndex(function(x) { return x.id === item.id; });
-    if (idx !== -1) state.items[idx] = item;
-    else state.items.unshift(item);
-    saveBatch(state.items);
+    var next = state.items.slice();
+    var idx = next.findIndex(function(x) { return x.id === item.id; });
+    if (idx !== -1) next[idx] = item;
+    else next.unshift(item);
+    saveBatch(next);
   }
 
   function formatBytes(bytes) {
@@ -14041,7 +14263,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       else if (name === '喜好項目') items = activeList.filter(function(x) { return x.isFavorite; });
       else items = activeList.filter(function(x) { return x.album === name; });
 
-      var coverUrl = items.length > 0 ? items[0].dataUrl : '';
+      var coverUrl = items.length > 0 ? (items[0].thumbnailUrl || '') : '';
       var coverHtml = coverUrl ?
         '<img src="' + coverUrl + '" alt="' + name + '">' :
         '<div class="album-cover-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span style="font-size:11px;">無相片</span></div>';
@@ -14098,7 +14320,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       }
 
       return '<div class="photo-cell" data-id="' + item.id + '" onclick="window.PhotoVault.promptRestoreTrash(this.dataset.id)">' +
-        '<img src="' + item.dataUrl + '" alt="' + item.filename + '">' +
+        '<img src="' + (item.thumbnailUrl || '') + '" alt="' + item.filename + '">' +
         '<div class="photo-trash-badge">剩餘 ' + daysLeft + ' 天</div>' +
         '</div>';
     }).join('');
@@ -14134,18 +14356,6 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     render();
   }
 
-  function migrateLegacyFiles(items, index) {
-    if (!items || index >= items.length) {
-      try { localStorage.setItem('sd-file-provider-migrated', '1'); } catch(e) {}
-      return;
-    }
-    var item = items[index];
-    if (item && (item.dataUrl || item.liveVideoUrl)) {
-      if (item.dataUrl) window.callNative('store-file-provider-photo', { filename:item.filename||'Photo', dataUrl:item.dataUrl });
-      if (item.liveVideoUrl) window.callNative('store-file-provider-photo', { filename:(item.filename||'LivePhoto').replace(/\.[^.]+$/, '')+'.mov', dataUrl:item.liveVideoUrl });
-    }
-    setTimeout(function(){ migrateLegacyFiles(items, index + 1); }, 120);
-  }
 
   function activate() {
     if (state.initialized) { if (!state.rendered) render(); return; }
@@ -14163,6 +14373,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     setTimeout(function() {
       openDB().then(function() {
         ensureNativeFolder();
+        try { localStorage.removeItem('photo_vault_cache'); } catch(e) {}
         return getAllFromDB();
       }).then(function(items) {
         if (!items || items.length === 0) {
@@ -14181,9 +14392,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         if (selectButton) selectButton.disabled = false;
         if (addButton) addButton.disabled = false;
         if (window.currentPage === 'photos') render();
-        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.superdashboard && localStorage.getItem('sd-file-provider-migrated') !== '1') {
-          migrateLegacyFiles(state.items.slice(), 0);
-        }
+        try { localStorage.setItem('sd-file-provider-migrated', '1'); } catch(e) {}
       }).catch(function(error) {
         state.initializing = false;
         if (selectButton) selectButton.disabled = false;
@@ -14290,32 +14499,60 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     if (state.selectedIds.size === 0) return;
     var selected = state.items.filter(function(x) { return state.selectedIds.has(x.id); });
     var files = [];
-    selected.forEach(function(item) {
-      var shareSource=item.mediaType==='video'?(item.videoUrl||item.originalVideoUrl||item.dataUrl):item.dataUrl;
-      var f = dataUrlToFile(shareSource, item.filename);
-      if (f) files.push(f);
-    });
+    var loadedItems = [];
 
-    if (files.length > 0 && navigator.canShare && navigator.canShare({ files: files })) {
-      navigator.share({
-        files: files,
-        title: '相片庫項目'
-      }).catch(function(e) {});
-    } else {
-      selected.forEach(function(item) {
-        var a = document.createElement('a');
-        a.href = item.dataUrl;
-        a.download = item.filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+    function loadNext(index) {
+      if (index >= selected.length) {
+        if (files.length > 0 && navigator.canShare && navigator.canShare({ files: files })) {
+          navigator.share({ files: files, title: '相片庫項目' }).catch(function(e) {}).then(function() {
+            loadedItems.forEach(releasePhotoMedia);
+          });
+        } else {
+          loadedItems.forEach(function(item) {
+            var source = item.mediaType === 'video' ? (item.videoUrl || item.originalVideoUrl || item.dataUrl) : item.dataUrl;
+            if (!source) return;
+            var file = dataUrlToFile(source, item.filename);
+            if (!file) return;
+            var url = URL.createObjectURL(file);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = item.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+          });
+          if (typeof showToast === 'function') showToast('已下載選取的 ' + loadedItems.length + ' 個相片/影片檔案');
+          loadedItems.forEach(releasePhotoMedia);
+        }
+        return;
+      }
+
+      var item = selected[index];
+      ensurePhotoMediaLoaded(item, function(loaded) {
+        if (loaded) {
+          loadedItems.push(item);
+          var source = item.mediaType === 'video' ? (item.videoUrl || item.originalVideoUrl || item.dataUrl) : item.dataUrl;
+          var file = dataUrlToFile(source, item.filename);
+          if (file) files.push(file);
+        }
+        loadNext(index + 1);
       });
-      if (typeof showToast === 'function') showToast('已下載選取的 ' + selected.length + ' 個相片/影片檔案');
     }
+
+    loadNext(0);
   }
 
   // ==================== 長按 Peek 預覽 ====================
-  function openPeek(item) {
+  function openPeek(item, mediaReady) {
+    if (!mediaReady && !hasPhotoMedia(item)) {
+      state.activePeekItem = item;
+      ensurePhotoMediaLoaded(item, function(loaded) {
+        if (loaded) openPeek(item, true);
+        else { state.activePeekItem = null; if (typeof showToast === 'function') showToast('無法讀取這個項目的原始檔'); }
+      });
+      return;
+    }
     state.activePeekItem = item;
     var modal = document.getElementById('photoPeekModal');
     var mediaBox = document.getElementById('peekMediaBox');
@@ -14342,7 +14579,18 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   function closePeek() {
     var modal = document.getElementById('photoPeekModal');
     if (modal) modal.classList.remove('show');
+    var mediaBox = document.getElementById('peekMediaBox');
+    if (mediaBox) {
+      mediaBox.querySelectorAll('video').forEach(function(video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+      mediaBox.innerHTML = '';
+    }
+    var closingItem = state.activePeekItem;
     state.activePeekItem = null;
+    if (closingItem !== state.activeLightboxItem) releasePhotoMedia(closingItem);
   }
 
   function peekShare() {
@@ -14552,9 +14800,57 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     }
   }
 
+  function hasPhotoMedia(item) {
+    return !!(item && (item.dataUrl || item.fullDataUrl || item.videoUrl || item.originalVideoUrl || item.liveVideoUrl));
+  }
+
+  function ensurePhotoMediaLoaded(item, callback) {
+    if (hasPhotoMedia(item)) { callback(true); return; }
+    getMediaFromDB(item && item.id).then(function(media) {
+      if (media) {
+        PHOTO_MEDIA_KEYS.forEach(function(key) {
+          if (media[key]) item[key] = media[key];
+        });
+      }
+      if (hasPhotoMedia(item)) { callback(true); return; }
+      if (!item || !item.nativeFileName || typeof window.callNative !== 'function') {
+        callback(false);
+        return;
+      }
+
+      var requestId = 'photo-media-' + (++nativePhotoMediaRequestSequence) + '-' + Date.now();
+      nativePhotoMediaCallbacks[requestId] = function(payload) {
+        if (payload && !payload.error) {
+          PHOTO_MEDIA_KEYS.forEach(function(key) {
+            if (payload[key]) item[key] = payload[key];
+          });
+        }
+        callback(hasPhotoMedia(item));
+      };
+      window.callNative('load-photo-media', {
+        requestId: requestId,
+        fileName: item.nativeFileName,
+        liveVideoFileName: item.liveVideoFilename || ''
+      });
+    });
+  }
+
+  function releasePhotoMedia(item) {
+    if (!item) return;
+    PHOTO_MEDIA_KEYS.forEach(function(key) { delete item[key]; });
+  }
+
   // 開啟相片檢視 (支援自縮圖無縫展開之原生彈性過渡動畫)
   var lightboxCloseTimer = null;
-  function openLightbox(item, sourceEl) {
+  function openLightbox(item, sourceEl, mediaReady) {
+    if (!mediaReady && !hasPhotoMedia(item)) {
+      state.activeLightboxItem = item;
+      ensurePhotoMediaLoaded(item, function(loaded) {
+        if (loaded) openLightbox(item, sourceEl, true);
+        else { state.activeLightboxItem = null; if (typeof showToast === 'function') showToast('無法讀取這個項目的原始檔'); }
+      });
+      return;
+    }
     if (lightboxCloseTimer) { clearTimeout(lightboxCloseTimer); lightboxCloseTimer = null; }
     state.activeLightboxItem = item;
     state.activeLightboxSource = sourceEl || null;
@@ -14630,6 +14926,9 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     wrapper.style.opacity = '0.25';
 
     setTimeout(function() {
+      var previousItem = state.activeLightboxItem;
+      ensurePhotoMediaLoaded(newItem, function() {
+      if (previousItem && previousItem !== newItem) releasePhotoMedia(previousItem);
       state.activeLightboxItem = newItem;
       updateLightboxTitle(newItem);
       updateLightboxFavIcons(newItem.isFavorite);
@@ -14649,6 +14948,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         setTimeout(function() {
           wrapper.style.transition = '';
         }, 280);
+      });
       });
     }, 180);
   }
@@ -14871,7 +15171,9 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     var appTopbar = document.querySelector('.topbar');
     if (appTopbar) appTopbar.style.display = '';
 
+    var closingItem = state.activeLightboxItem;
     state.activeLightboxItem = null;
+    releasePhotoMedia(closingItem);
   }
 
   function fillMetadata(item) {
@@ -15041,13 +15343,22 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   }
 
   function shareMediaItem(item) {
+    if (!hasPhotoMedia(item)) {
+      ensurePhotoMediaLoaded(item, function(loaded) {
+        if (loaded) shareMediaItem(item);
+        else if (typeof showToast === 'function') showToast('無法讀取原始檔，無法分享');
+      });
+      return;
+    }
     var shareSource=item.mediaType==='video'?(item.videoUrl||item.originalVideoUrl||item.dataUrl):item.dataUrl;
     var file = dataUrlToFile(shareSource, item.filename);
+    var releaseAfterShare = item !== state.activeLightboxItem && item !== state.activePeekItem;
+    var releaseIfNeeded = function() { if (releaseAfterShare) releasePhotoMedia(item); };
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({
         files: [file],
         title: item.filename
-      }).catch(function(e) {});
+      }).then(releaseIfNeeded, releaseIfNeeded);
     } else {
       var a = document.createElement('a');
       a.href = shareSource;
@@ -15056,6 +15367,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       a.click();
       document.body.removeChild(a);
       if (typeof showToast === 'function') showToast('已下載照片檔案');
+      releaseIfNeeded();
     }
   }
 
@@ -15091,6 +15403,15 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     if (trash.length === 0) return;
 
     if (confirm('確定要清空最近刪除中的所有項目嗎？此操作將永久清除且無法復原。')) {
+      trash.forEach(function(item) {
+        deletePhotoMediaFromDB(item.id);
+        if (item.nativeFileName && window.callNative) {
+          window.callNative('delete-photo-media', {
+            fileName: item.nativeFileName,
+            liveVideoFileName: item.liveVideoFilename || ''
+          });
+        }
+      });
       state.items = state.items.filter(function(x) { return !x.isDeleted; });
       saveBatch(state.items);
       render();
@@ -15152,10 +15473,10 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     if (!payload || payload.error) { if (typeof showToast === 'function') showToast(payload && payload.error === 'no_importable_assets' ? '選取項目未能取得原始媒體，請確認照片權限後重試' : '無法讀取系統照片，請確認相簿權限'); return; }
     var imported = (payload.items || []).map(function(record) {
       return { id:record.id, filename:record.filename||'Photo', location:record.location||'', mediaType:record.mediaType||'image',
-        isLive:!!record.isLive, dataUrl:record.dataUrl, thumbnailUrl:record.thumbnailUrl||record.dataUrl, videoUrl:record.videoUrl||'', duration:record.duration||'', liveVideoUrl:record.liveVideoUrl||'', liveVideoFilename:record.liveVideoFilename||'', size:record.size||0,
+        isLive:!!record.isLive, dataUrl:record.dataUrl||'', nativeFileName:record.nativeFileName||'', thumbnailUrl:record.thumbnailUrl||record.dataUrl||'', videoUrl:record.videoUrl||'', duration:record.duration||'', liveVideoUrl:record.liveVideoUrl||'', liveVideoFilename:record.liveVideoFilename||'', size:record.size||0,
         width:record.width||0, height:record.height||0, createdAt:record.createdAt||Date.now(), savedAt:Date.now(), album:'全部相片',
         notes:'', isFavorite:false, isDeleted:false, deletedAt:null, source:record.source||'apple-photos' };
-    }).filter(function(item){ return !!item.dataUrl; });
+    }).filter(function(item){ return !!(item.dataUrl || item.nativeFileName); });
     if (imported.length) {
       imported.forEach(function(item){
         var existingIndex=state.items.findIndex(function(old){return old.id===item.id;});
@@ -15320,6 +15641,95 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       }
     }
   }
+
+  // Simulator-only migration stress test. Triggered only with the native --photo-stress launch argument.
+  window.__runPhotoVaultStressTest = function() {
+    var testCount = 64;
+    var largePayload = 'data:image/jpeg;base64,' + 'A'.repeat(512 * 1024);
+    var tinyThumb = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+    if (db) { try { db.close(); } catch(e) {} db = null; }
+    state.initialized = false;
+    state.initializing = false;
+    state.items = [];
+    var removeRequest = indexedDB.deleteDatabase(DB_NAME);
+    removeRequest.onerror = function() {
+      console.error('[PhotoStress] Could not reset the test database', removeRequest.error);
+    };
+    removeRequest.onsuccess = function() {
+      var seedRequest = indexedDB.open(DB_NAME, 1);
+      seedRequest.onupgradeneeded = function(event) {
+        var oldDB = event.target.result;
+        var store = oldDB.createObjectStore('photos', { keyPath: 'id' });
+        store.createIndex('album', 'album', { unique: false });
+        store.createIndex('isDeleted', 'isDeleted', { unique: false });
+        store.createIndex('createdAt', 'createdAt', { unique: false });
+      };
+      seedRequest.onerror = function() {
+        console.error('[PhotoStress] Could not create the v1 database', seedRequest.error);
+      };
+      seedRequest.onsuccess = function() {
+        var seedDB = seedRequest.result;
+        var tx = seedDB.transaction('photos', 'readwrite');
+        var store = tx.objectStore('photos');
+        for (var i = 0; i < testCount; i++) {
+          store.put({
+            id: 'photo-stress-' + i,
+            filename: 'Stress-' + String(i + 1).padStart(3, '0') + '.jpg',
+            mediaType: 'image',
+            dataUrl: largePayload,
+            thumbnailUrl: tinyThumb,
+            createdAt: Date.now() - i * 1000,
+            album: '記憶體壓力測試',
+            isDeleted: false,
+            size: 512 * 1024
+          });
+        }
+        tx.oncomplete = function() {
+          seedDB.close();
+          if (typeof window.switchTab === 'function') window.switchTab('photos');
+          else activate();
+          setTimeout(function() {
+            var checkRequest = indexedDB.open(DB_NAME, DB_VERSION);
+            checkRequest.onsuccess = function() {
+              var checkDB = checkRequest.result;
+              var checkTx = checkDB.transaction(['photos', 'photo_media'], 'readonly');
+              var photosRequest = checkTx.objectStore('photos').getAll();
+              var mediaRequest = checkTx.objectStore('photo_media').count();
+              var photoRows = [];
+              var mediaCount = 0;
+              photosRequest.onsuccess = function() { photoRows = photosRequest.result || []; };
+              mediaRequest.onsuccess = function() { mediaCount = mediaRequest.result || 0; };
+              checkTx.oncomplete = function() {
+                var leaked = photoRows.filter(function(row) {
+                  return PHOTO_MEDIA_KEYS.some(function(key) { return !!row[key]; });
+                }).length;
+                var result = {
+                  seeded: testCount,
+                  photos: photoRows.length,
+                  media: mediaCount,
+                  inlineOriginals: leaked,
+                  localStorageCache: !!localStorage.getItem('photo_vault_cache')
+                };
+                window.__photoStressResult = result;
+                console.log('[PhotoStress]', JSON.stringify(result));
+                if (typeof showToast === 'function') {
+                  showToast('測試完成：' + result.photos + ' 筆資料、' + result.media + ' 筆原檔分離，主表殘留原圖 ' + result.inlineOriginals + ' 筆');
+                }
+                checkDB.close();
+              };
+            };
+            checkRequest.onerror = function() {
+              console.error('[PhotoStress] Verification open failed', checkRequest.error);
+            };
+          }, 4500);
+        };
+        tx.onerror = function() {
+          console.error('[PhotoStress] Seed transaction failed', tx.error);
+          seedDB.close();
+        };
+      };
+    };
+  };
 
   window.PhotoVault = {
     render: render,

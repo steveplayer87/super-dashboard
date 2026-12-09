@@ -78,6 +78,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         application.applicationIconBadgeNumber = 0
         NotificationManager.checkAndReportStatus()
         InstallationExpiryReminder.scheduleIfNeeded()
+        if let sceneDelegate = UIApplication.shared.connectedScenes.first?.delegate as? SceneDelegate {
+            sceneDelegate.consumePendingLauncherAction()
+        }
     }
     func applicationWillTerminate(_ application: UIApplication) {}
 

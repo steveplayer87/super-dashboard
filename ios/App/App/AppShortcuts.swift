@@ -64,6 +64,20 @@ struct StartMetroLiveActivityIntent: AppIntent {
     }
 }
 
+// MARK: - App 快速啟動器：捷徑／個人自動化可呼叫以重新啟動動態島
+@available(iOS 16.2, *)
+struct StartAppLauncherLiveActivityIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "啟動 App 快速啟動器"
+    static var description = IntentDescription("重新啟動十格 App 動態島快速啟動器")
+    static var openAppWhenRun: Bool = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let started = await QuickCopyManager.startAppLauncher()
+        return .result(dialog: started ? "App 快速啟動器已重新啟動。" : "無法啟動，請確認已允許即時動態。")
+    }
+}
+
 // MARK: - 超級快捷鍵：執行「更多 → 設定」中唯一選取的功能
 @available(iOS 16.0, *)
 enum SuperShortcutOption: String, AppEnum {
@@ -154,8 +168,9 @@ struct SuperShortcutIntent: AppIntent {
     }
 }
 
-// MARK: - 捷徑 AppShortcuts 提供者 (出現在 iOS「捷徑」App 中的「此 App 的動作」)
-@available(iOS 16.2, *)
+// MARK: - 捷徑 AppShortcuts 提供者
+// LiveActivityIntent 需要 iOS 17；同一 App 只允許一個 AppShortcutsProvider。
+@available(iOS 17.0, *)
 struct SuperDashboardShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -211,6 +226,15 @@ struct SuperDashboardShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "捷運即時動態",
             systemImageName: "airplane"
+        )
+        AppShortcut(
+            intent: StartAppLauncherLiveActivityIntent(),
+            phrases: [
+                "啟動 \(.applicationName) App 快速啟動器",
+                "重新啟動 \(.applicationName) 動態島 App 選單"
+            ],
+            shortTitle: "App 快速啟動器",
+            systemImageName: "square.grid.3x3.fill"
         )
     }
 }

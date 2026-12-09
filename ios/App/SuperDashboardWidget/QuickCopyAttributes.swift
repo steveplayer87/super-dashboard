@@ -38,16 +38,41 @@ public struct QuickCopyItemData: Codable, Hashable {
     }
 }
 
+
+public struct LauncherItemData: Codable, Hashable {
+    public var id: String
+    public var label: String
+    public var url: String
+    public var iconAsset: String
+
+    public init(id: String, label: String, url: String, iconAsset: String) {
+        self.id = id
+        self.label = label
+        self.url = url
+        self.iconAsset = iconAsset
+    }
+}
+
 public struct QuickCopyAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public var items: [QuickCopyItemData]
         public var lastCopiedText: String?
         public var updateTimestamp: Double
-        
-        public init(items: [QuickCopyItemData], lastCopiedText: String? = nil, updateTimestamp: Double = Date().timeIntervalSince1970) {
+        public var mode: String?
+        public var launcherItems: [LauncherItemData]?
+
+        public init(
+            items: [QuickCopyItemData],
+            lastCopiedText: String? = nil,
+            updateTimestamp: Double = Date().timeIntervalSince1970,
+            mode: String? = nil,
+            launcherItems: [LauncherItemData]? = nil
+        ) {
             self.items = items
             self.lastCopiedText = lastCopiedText
             self.updateTimestamp = updateTimestamp
+            self.mode = mode
+            self.launcherItems = launcherItems
         }
     }
 

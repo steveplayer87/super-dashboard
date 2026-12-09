@@ -96,16 +96,41 @@ public struct QuickCopyItemData: Codable, Hashable {
     }
 }
 
+
+public struct LauncherItemData: Codable, Hashable {
+    public var id: String
+    public var label: String
+    public var url: String
+    public var iconAsset: String
+
+    public init(id: String, label: String, url: String, iconAsset: String) {
+        self.id = id
+        self.label = label
+        self.url = url
+        self.iconAsset = iconAsset
+    }
+}
+
 public struct QuickCopyAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public var items: [QuickCopyItemData]
         public var lastCopiedText: String?
         public var updateTimestamp: Double
-        
-        public init(items: [QuickCopyItemData], lastCopiedText: String? = nil, updateTimestamp: Double = Date().timeIntervalSince1970) {
+        public var mode: String?
+        public var launcherItems: [LauncherItemData]?
+
+        public init(
+            items: [QuickCopyItemData],
+            lastCopiedText: String? = nil,
+            updateTimestamp: Double = Date().timeIntervalSince1970,
+            mode: String? = nil,
+            launcherItems: [LauncherItemData]? = nil
+        ) {
             self.items = items
             self.lastCopiedText = lastCopiedText
             self.updateTimestamp = updateTimestamp
+            self.mode = mode
+            self.launcherItems = launcherItems
         }
     }
 
@@ -300,6 +325,54 @@ class QuickCopyManager {
         }
     }
 
+    /// 啟動十格 App 快速啟動器；沿用同一種 Live Activity，避免與速貼動態島爭用版位。
+    @MainActor
+    static func startAppLauncher() async -> Bool {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            NotificationManager.evaluateNotificationFeedback("請先在 iPhone 設定中允許 Super Dashboard 的即時動態。")
+            return false
+        }
+
+        for activity in Activity<QuickCopyAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        let items = [
+            LauncherItemData(id: "gemini", label: "Gemini", url: "https://gemini.google.com/app", iconAsset: "AppLauncherGemini"),
+            LauncherItemData(id: "safari", label: "Safari", url: "https://www.apple.com", iconAsset: "AppLauncherSafari"),
+            LauncherItemData(id: "spotify", label: "Spotify", url: "spotify://", iconAsset: "AppLauncherSpotify"),
+            LauncherItemData(id: "line", label: "LINE", url: "line://", iconAsset: "AppLauncherLINE"),
+            LauncherItemData(id: "maps", label: "Maps", url: "comgooglemaps://", iconAsset: "AppLauncherMaps"),
+            LauncherItemData(id: "chatgpt", label: "ChatGPT", url: "chatgpt://", iconAsset: "AppLauncherChatGPT"),
+            LauncherItemData(id: "unknown", label: "Defender", url: "", iconAsset: "AppLauncherUnknown"),
+            LauncherItemData(id: "notion", label: "Notion", url: "notion://", iconAsset: "AppLauncherNotion"),
+            LauncherItemData(id: "photos", label: "照片", url: "photos-redirect://", iconAsset: "AppLauncherPhotos"),
+            LauncherItemData(id: "goose", label: "阿鵝管家", url: "", iconAsset: "AppLauncherGoose")
+        ]
+
+        let attributes = QuickCopyAttributes(title: "App 快速啟動器")
+        let state = QuickCopyAttributes.ContentState(
+            items: [],
+            lastCopiedText: nil,
+            updateTimestamp: Date().timeIntervalSince1970,
+            mode: "launcher",
+            launcherItems: items
+        )
+
+        do {
+            currentActivity = try Activity.request(
+                attributes: attributes,
+                content: ActivityContent(state: state, staleDate: nil)
+            )
+            NSLog("[AppLauncher] Live Activity started: %@", currentActivity?.id ?? "unknown")
+            return true
+        } catch {
+            NSLog("[AppLauncher] Live Activity start failed: %@", error.localizedDescription)
+            NotificationManager.evaluateNotificationFeedback("啟動 App 快速啟動器失敗：\(error.localizedDescription)")
+            return false
+        }
+    }
+
     /// 退回主畫面後，以「帶提醒的更新」讓動態島自動展開數秒
     static func expandQuickCopyIsland() {
         guard let activity = currentActivity else { return }
@@ -308,8 +381,8 @@ class QuickCopyManager {
             await activity.update(
                 ActivityContent(state: state, staleDate: nil),
                 alertConfiguration: AlertConfiguration(
-                    title: "常用速貼",
-                    body: "點選項目即可複製",
+                    title: state.mode == "launcher" ? "App 快速啟動器" : "常用速貼",
+                    body: state.mode == "launcher" ? "點選圖示即可開啟 App" : "點選項目即可複製",
                     sound: .default
                 )
             )
@@ -913,6 +986,16 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         super.viewDidAppear(animated)
         becomeFirstResponder()
         setupDelegatesAndHandlers()
+        if ProcessInfo.processInfo.arguments.contains("--photo-stress") {
+            UIApplication.shared.isIdleTimerDisabled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 18.0) { [weak self] in
+                guard let self else { return }
+                self.webView?.evaluateJavaScript("if(typeof window.__runPhotoVaultStressTest==='function'){window.__runPhotoVaultStressTest();'triggered'}else{'PhotoVault test function missing'}") { result, error in
+                    if let error { NSLog("[PhotoStress] trigger failed: %@", error.localizedDescription) }
+                    else { NSLog("[PhotoStress] trigger: %@", String(describing: result)) }
+                }
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             self?.webView?.evaluateJavaScript("(function(){if(typeof window.syncKeyboardQuickCopy==='function')return window.syncKeyboardQuickCopy();return -1;})()") { result, error in
                 if let error { NSLog("[QuickCopy] foreground sync failed: %@", error.localizedDescription) }
@@ -1156,6 +1239,17 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         }
     }
 
+    private func sendPhotoMediaPayload(_ payload: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript(
+                "if(typeof window.onNativePhotoMediaLoaded==='function')window.onNativePhotoMediaLoaded(\(json));",
+                completionHandler: nil
+            )
+        }
+    }
+
     private func handleUnifiedAction(action: String, params: Any?) {
         let act = action.lowercased()
         if act == "save-cwa-weather", let dict = params as? [String: Any] {
@@ -1244,6 +1338,54 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                 DispatchQueue.main.async {
                     self?.webView?.evaluateJavaScript("if(typeof window.onInstallExpiryDeadline==='function')window.onInstallExpiryDeadline(\(deadline), \(hasPending));", completionHandler: nil)
                 }
+            }
+            return
+        }
+        if act == "load-photo-media", let dict = params as? [String: Any] {
+            let requestID = dict["requestId"] as? String ?? ""
+            let fileName = dict["fileName"] as? String ?? ""
+            let liveVideoFileName = dict["liveVideoFileName"] as? String ?? ""
+            var payload: [String: Any] = ["requestId": requestID]
+            guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SceneDelegate.sharedGroupID) else {
+                payload["error"] = "file_storage_unavailable"
+                sendPhotoMediaPayload(payload)
+                return
+            }
+            let folder = container.appendingPathComponent("SuperDashboardFiles", isDirectory: true)
+            func safeFileURL(_ rawName: String) -> URL? {
+                guard !rawName.isEmpty else { return nil }
+                let safeName = URL(fileURLWithPath: rawName).lastPathComponent
+                guard safeName == rawName else { return nil }
+                return folder.appendingPathComponent(safeName)
+            }
+            do {
+                if let fileURL = safeFileURL(fileName) {
+                    let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+                    let ext = fileURL.pathExtension.lowercased()
+                    if ["mov", "mp4", "m4v"].contains(ext) {
+                        payload["videoUrl"] = "data:video/quicktime;base64,\(data.base64EncodedString())"
+                    } else {
+                        let imageData = UIImage(data: data)?.jpegData(compressionQuality: 0.94) ?? data
+                        payload["dataUrl"] = "data:image/jpeg;base64,\(imageData.base64EncodedString())"
+                    }
+                }
+                if let movieURL = safeFileURL(liveVideoFileName) {
+                    let movieData = try Data(contentsOf: movieURL, options: .mappedIfSafe)
+                    payload["liveVideoUrl"] = "data:video/quicktime;base64,\(movieData.base64EncodedString())"
+                }
+            } catch {
+                payload["error"] = error.localizedDescription
+            }
+            sendPhotoMediaPayload(payload)
+            return
+        }
+        if act == "delete-photo-media", let dict = params as? [String: Any],
+           let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SceneDelegate.sharedGroupID) {
+            let folder = container.appendingPathComponent("SuperDashboardFiles", isDirectory: true)
+            for rawName in [dict["fileName"] as? String, dict["liveVideoFileName"] as? String].compactMap({ $0 }) where !rawName.isEmpty {
+                let safeName = URL(fileURLWithPath: rawName).lastPathComponent
+                guard safeName == rawName else { continue }
+                try? FileManager.default.removeItem(at: folder.appendingPathComponent(safeName))
             }
             return
         }
@@ -1496,49 +1638,58 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             NSLog("[PhotoVaultImport] selection=%d assetID=%@ status=%@ types=%@ resolved=%@ live=%@", index, result.assetIdentifier ?? "nil", String(describing: photoStatus), provider.registeredTypeIdentifiers.joined(separator: ","), selectedAsset == nil ? "false" : "true", selectedAsset?.mediaSubtypes.contains(.photoLive) == true ? "true" : "false")
             if let asset = selectedAsset, asset.mediaSubtypes.contains(.photoLive), let folder {
                 group.enter()
-                let imageOptions = PHImageRequestOptions()
-                imageOptions.version = .original
-                imageOptions.deliveryMode = .highQualityFormat
-                imageOptions.isNetworkAccessAllowed = true
-                PHImageManager.default().requestImageDataAndOrientation(for: asset, options: imageOptions) { data, _, _, _ in
-                    guard let data else { group.leave(); return }
-                    let originalName = PHAssetResource.assetResources(for: asset).first(where: { $0.type == .photo })?.originalFilename ?? "LivePhoto.heic"
-                    let ext = URL(fileURLWithPath: originalName).pathExtension.isEmpty ? "heic" : URL(fileURLWithPath: originalName).pathExtension
-                    let name = "Live-\(index + 1)-\(UUID().uuidString.prefix(8)).\(ext)"
-                    let destination = folder.appendingPathComponent(name)
-                    do { try data.write(to: destination, options: .atomic) }
-                    catch { group.leave(); return }
-                    let thumbOptions = PHImageRequestOptions()
-                    thumbOptions.deliveryMode = .fastFormat
-                    thumbOptions.resizeMode = .fast
-                    thumbOptions.isNetworkAccessAllowed = true
-                    PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 720, height: 720), contentMode: .aspectFit, options: thumbOptions) { image, _ in
-                        let thumb = image?.jpegData(compressionQuality: 0.72) ?? data
-                        let resources = PHAssetResource.assetResources(for: asset)
-                        guard let pairedVideo = resources.first(where: { $0.type == .pairedVideo }) else {
-                            NSLog("[PhotoVaultImport] Live Photo has no pairedVideo resource: %@", asset.localIdentifier)
-                            group.leave(); return
-                        }
-                        let movieName = name.replacingOccurrences(of: ".\(ext)", with: "-paired.mov")
-                        let movieURL = folder.appendingPathComponent(movieName)
-                        let resourceOptions = PHAssetResourceRequestOptions()
-                        resourceOptions.isNetworkAccessAllowed = true
-                        PHAssetResourceManager.default().writeData(for: pairedVideo, toFile: movieURL, options: resourceOptions) { resourceError in
-                            guard resourceError == nil, let movieData = try? Data(contentsOf: movieURL) else {
-                                NSLog("[PhotoVaultImport] pairedVideo write failed: %@", resourceError?.localizedDescription ?? "unknown")
-                                group.leave(); return
-                            }
-                            let record: [String: Any] = [
-                                "id": id, "filename": name, "mediaType": "image", "isLive": true,
-                                "dataUrl": "data:image/jpeg;base64,\((UIImage(data:data)?.jpegData(compressionQuality:0.92) ?? data).base64EncodedString())", "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())",
-                                "liveVideoUrl": "data:video/quicktime;base64,\(movieData.base64EncodedString())",
-                                "liveVideoFilename": movieName, "size": data.count,
-                                "width": asset.pixelWidth, "height": asset.pixelHeight,
-                                "createdAt": (asset.creationDate ?? Date()).timeIntervalSince1970 * 1000, "location": asset.location.map { String(format: "%.5f, %.5f", $0.coordinate.latitude, $0.coordinate.longitude) } ?? "", "album": "全部相片", "originalAssetIdentifier": asset.localIdentifier
-                            ]
-                            lock.lock(); records.append(record); lock.unlock()
+                let resources = PHAssetResource.assetResources(for: asset)
+                guard let photoResource = resources.first(where: { $0.type == .photo }),
+                      let pairedVideo = resources.first(where: { $0.type == .pairedVideo }) else {
+                    NSLog("[PhotoVaultImport] Live Photo resources missing: %@", asset.localIdentifier)
+                    group.leave()
+                    continue
+                }
+                let originalName = photoResource.originalFilename
+                let ext = URL(fileURLWithPath: originalName).pathExtension.isEmpty
+                    ? "heic"
+                    : URL(fileURLWithPath: originalName).pathExtension
+                let name = "Live-\(index + 1)-\(UUID().uuidString.prefix(8)).\(ext)"
+                let destination = folder.appendingPathComponent(name)
+                let photoOptions = PHAssetResourceRequestOptions()
+                photoOptions.isNetworkAccessAllowed = true
+                PHAssetResourceManager.default().writeData(for: photoResource, toFile: destination, options: photoOptions) { photoError in
+                    guard photoError == nil,
+                          let source = CGImageSourceCreateWithURL(destination as CFURL, nil),
+                          let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                            kCGImageSourceCreateThumbnailFromImageAlways: true,
+                            kCGImageSourceThumbnailMaxPixelSize: 720,
+                            kCGImageSourceCreateThumbnailWithTransform: true
+                          ] as CFDictionary) else {
+                        NSLog("[PhotoVaultImport] Live Photo original write/thumbnail failed: %@", photoError?.localizedDescription ?? "unknown")
+                        group.leave()
+                        return
+                    }
+                    let thumb = UIImage(cgImage: thumbnail).jpegData(compressionQuality: 0.72) ?? Data()
+                    guard !thumb.isEmpty else { group.leave(); return }
+
+                    let movieName = name.replacingOccurrences(of: ".\(ext)", with: "-paired.mov")
+                    let movieURL = folder.appendingPathComponent(movieName)
+                    let movieOptions = PHAssetResourceRequestOptions()
+                    movieOptions.isNetworkAccessAllowed = true
+                    PHAssetResourceManager.default().writeData(for: pairedVideo, toFile: movieURL, options: movieOptions) { movieError in
+                        guard movieError == nil, FileManager.default.fileExists(atPath: movieURL.path) else {
+                            NSLog("[PhotoVaultImport] Live Photo paired video write failed: %@", movieError?.localizedDescription ?? "unknown")
                             group.leave()
+                            return
                         }
+                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.intValue ?? 0
+                        let record: [String: Any] = [
+                            "id": id, "filename": name, "mediaType": "image", "isLive": true,
+                            "nativeFileName": name, "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())",
+                            "liveVideoFilename": movieName, "size": fileSize,
+                            "width": asset.pixelWidth, "height": asset.pixelHeight,
+                            "createdAt": (asset.creationDate ?? Date()).timeIntervalSince1970 * 1000,
+                            "location": asset.location.map { String(format: "%.5f, %.5f", $0.coordinate.latitude, $0.coordinate.longitude) } ?? "",
+                            "album": "全部相片", "originalAssetIdentifier": asset.localIdentifier
+                        ]
+                        lock.lock(); records.append(record); lock.unlock()
+                        group.leave()
                     }
                 }
             } else if let imageType = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
@@ -1570,9 +1721,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                     let gpsLonRef = gps?[kCGImagePropertyGPSLongitudeRef] as? String
                     let exifLocation = (gpsLat != nil && gpsLon != nil) ? String(format: "%.5f, %.5f", gpsLat! * (gpsLatRef == "S" ? -1 : 1), gpsLon! * (gpsLonRef == "W" ? -1 : 1)) : ""
                     let location = selectedAsset?.location.map { String(format: "%.5f, %.5f", $0.coordinate.latitude, $0.coordinate.longitude) } ?? exifLocation
-                    let fullImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
-                    let fullJPEG = fullImage.flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.92) } ?? thumb
-                    let record: [String: Any] = ["id": id, "filename": name, "mediaType": "image", "isLive": false, "dataUrl": "data:image/jpeg;base64,\(fullJPEG.base64EncodedString())", "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())", "size": fileSize, "width": width, "height": height, "createdAt": (selectedAsset?.creationDate ?? Date()).timeIntervalSince1970 * 1000, "location": location, "album": "全部相片", "originalAssetIdentifier": selectedAsset?.localIdentifier ?? ""]
+                    let record: [String: Any] = ["id": id, "filename": name, "mediaType": "image", "isLive": false, "nativeFileName": name, "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())", "size": fileSize, "width": width, "height": height, "createdAt": (selectedAsset?.creationDate ?? Date()).timeIntervalSince1970 * 1000, "location": location, "album": "全部相片", "originalAssetIdentifier": selectedAsset?.localIdentifier ?? ""]
                     lock.lock(); records.append(record); lock.unlock()
                 }
             } else if let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .movie) == true }) {
@@ -1593,8 +1742,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                     let importLocation=selectedAsset?.location.map{String(format:"%.5f, %.5f",$0.coordinate.latitude,$0.coordinate.longitude)} ?? quickTimeLocation
                     let generator = AVAssetImageGenerator(asset: asset); generator.appliesPreferredTrackTransform = true
                     if let cg = try? generator.copyCGImage(at: .zero, actualTime: nil) { preview = UIImage(cgImage: cg).jpegData(compressionQuality: 0.72) ?? Data() }
-                    let movieData = destination.flatMap { try? Data(contentsOf: $0) } ?? Data()
-                    let record: [String: Any] = ["id": id, "filename": name, "mediaType": "video", "isLive": false, "dataUrl": "data:image/jpeg;base64,\(preview.base64EncodedString())", "videoUrl": "data:video/quicktime;base64,\(movieData.base64EncodedString())", "duration": durationText, "size": (try? FileManager.default.attributesOfItem(atPath: destination?.path ?? "")[.size] as? NSNumber)?.intValue ?? 0, "createdAt": (selectedAsset?.creationDate ?? Date()).timeIntervalSince1970 * 1000, "location": importLocation, "album": "全部相片", "originalAssetIdentifier": selectedAsset?.localIdentifier ?? ""]
+                    let record: [String: Any] = ["id": id, "filename": name, "mediaType": "video", "isLive": false, "nativeFileName": name, "thumbnailUrl": "data:image/jpeg;base64,\(preview.base64EncodedString())", "duration": durationText, "size": (try? FileManager.default.attributesOfItem(atPath: destination?.path ?? "")[.size] as? NSNumber)?.intValue ?? 0, "createdAt": (selectedAsset?.creationDate ?? Date()).timeIntervalSince1970 * 1000, "location": importLocation, "album": "全部相片", "originalAssetIdentifier": selectedAsset?.localIdentifier ?? ""]
                     lock.lock(); records.append(record); lock.unlock()
                 }
             }
@@ -1735,9 +1883,13 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                         export.outputURL = movieURL
                         export.outputFileType = .mov
                         export.exportAsynchronously {
-                            if export.status == .completed, let movieData = try? Data(contentsOf: movieURL) {
+                            if export.status == .completed,
+                               let movieData = try? Data(contentsOf: movieURL) {
                                 liveMovieDataURL = "data:video/quicktime;base64,\(movieData.base64EncodedString())"
-                            } else { liveMovieName = "" }
+                            } else {
+                                liveMovieName = ""
+                                liveMovieDataURL = ""
+                            }
                             deliver()
                         }
                     }
@@ -1982,7 +2134,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
         }
         
         // 處理命令列測試參數
-        if ProcessInfo.processInfo.arguments.contains("--metro") {
+        if ProcessInfo.processInfo.arguments.contains("--launcher") {
+            if #available(iOS 16.2, *) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    Task { @MainActor in _ = await QuickCopyManager.startAppLauncher() }
+                }
+            }
+        } else if ProcessInfo.processInfo.arguments.contains("--metro") {
             NotificationManager.executeTargetJump(target: "台北捷運")
         } else if ProcessInfo.processInfo.arguments.contains("--lastcard") {
             NotificationManager.pendingTarget = "WALLET_LAST"
@@ -2044,6 +2202,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
         drainSharedInbox()
         drainKeyboardQuickCopyChanges()
         drainDashboardNotificationEvents()
+        consumePendingLauncherAction()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.consumePendingLauncherAction() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.consumePendingLauncherAction() }
+    }
+
+    func consumePendingLauncherAction() {
+        guard let defaults = UserDefaults(suiteName: SceneDelegate.sharedGroupID),
+              defaults.string(forKey: "pendingLauncherAction") == "open-goose" else { return }
+        defaults.removeObject(forKey: "pendingLauncherAction")
+        let script = "if(typeof window.switchTab==='function'&&typeof window.showMoreSubView==='function'&&!window.__gooseLauncherRouted){window.__gooseLauncherRouted=true;window.switchTab('more');setTimeout(function(){window.showMoreSubView('goose');},250);}"
+        for delay in [0.2, 0.5, 1.0, 2.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                NotificationManager.evaluateJS(script)
+            }
+        }
     }
 
     private func registerDashboardFileProvider() {
@@ -2329,7 +2502,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
         case "tab_wallet":
             evaluateJS("window.switchPage && window.switchPage('wallet')")
         case "open_goose":
-            evaluateJS("if(window.switchPage)window.switchPage('more');if(window.showMoreSubView)window.showMoreSubView('goose')")
+            evaluateJS("if(window.switchTab)window.switchTab('more');if(window.showMoreSubView)window.showMoreSubView('goose')")
         default:
             break
         }
@@ -2375,6 +2548,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
 
         if urlStr.contains("shared-inbox") {
             drainSharedInbox()
+            return
+        }
+
+        if urlStr.contains("start-app-launcher") {
+            if #available(iOS 16.2, *) {
+                Task { _ = await QuickCopyManager.startAppLauncher() }
+            }
+            return
+        }
+
+        if urlStr.contains("open-goose") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                NotificationManager.evaluateJS("if(window.switchTab)window.switchTab('more');if(window.showMoreSubView)window.showMoreSubView('goose')")
+            }
             return
         }
 

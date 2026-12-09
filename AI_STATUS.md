@@ -243,3 +243,27 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本與同步：升版至 `v46`／Build `40`（`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj` 全部 14 組設定），並執行 `npx cap sync ios`（`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `5fa8d11f6e246a3fc898373f57bf56f83a723b278b386b7d0d8c8564f2bba451`）。
 - 驗證與建置：`plutil -lint` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` 執行 `xcodebuild` 成功，`codesign --verify --deep --strict` 通過；實查 `App.app/PlugIns/SuperDashboardKeyboard.appex` 已包含 `RG2014D.ttf`、`traffic_signs.json` 與全部 334 張 `tw_sign_*.png`。
 - 安裝與驗收：已透過 `xcrun devicectl device install app` 安裝 v46／Build 40 至 iPhone 17 Pro「阿鵝五號」（未自動啟動 App）；尚待使用者於手機鍵盤切換至交通標誌「路牌」分頁實機驗收。
+
+## 18. v52 / Build 46｜相片庫記憶體優化與 Dynamic Island App Launcher（2026-12-09）
+
+### 已完成
+- N2（MacBook-Pro-M2）已確認與 origin/main 同步後開始本次修改；版本升至 v52 / Build 46。
+- PhotoVault IndexedDB 升級 v2：新增 photo_media object store，舊版原圖／影片逐筆遷移；photos 主表只保留縮圖與後設資料。
+- 相片列表改為 cursor 逐筆讀取；缺少縮圖時逐筆產生 480px JPEG 縮圖；原圖／影片只在開啟單一項目時載入，關閉或切換後釋放。
+- 移除完整 Base64 原圖的 localStorage 重複快取；批次分享改為逐筆載入，避免一次將所有原始媒體放入記憶體。
+- 修正 Live Photo 匯入器的 liveMovieDataURL 未定義問題，匯出完成後讀取影片資料再交給 WebView。
+- Dynamic Island 新增 10 格 App Launcher（兩排五欄），圖示由 參考圖/IMG_5199.PNG 擷取並重新校正；左上角使用系統時間每秒更新至秒，右上角暫放火箭圖示。
+- App Launcher 多數外部 App 入口使用 Universal Links，照片使用系統 scheme；阿鵝管家改用 LiveActivityIntent + App Group 路由，避免自訂 URL scheme 確認視窗。
+- 新增 StartAppLauncherLiveActivityIntent（LiveActivityIntent）與 Shortcuts 動作「App 快速啟動器」，可供個人自動化呼叫重啟 Live Activity。
+
+### 驗證
+- Capacitor iOS 資源已同步，www/index.html 與 ios/App/App/public/index.html 一致。
+- iPhone 17 Pro / iOS 26 Simulator：以 40 筆、每筆約 512 KB 的測試媒體驗證 v1→v2 遷移；列表狀態為 40 筆、40 張縮圖、inlineOriginals = 0。
+- 完成 10 次檢視器開啟／關閉循環，無崩潰；測試後 App RSS 約 230 MB（包含 WebView 基礎常駐記憶體）。
+- 以 5×2 版面預覽檢查十個圖示與標籤，均未裁切；Dynamic Island 展開畫面仍需實機確認，Simulator 未能呈現完整 Dynamic Island 硬體介面。
+- Xcode Simulator build 成功；App Shortcut metadata 已包含 StartAppLauncherLiveActivityIntent。ActivityKit 成功建立約 963 bytes 的 Live Activity payload，但 Simulator 只回報 lockscreen target，未提供 systemAperture 展示。
+
+### 待實機確認
+- 綠色盾牌圖示暫標為 Defender，但啟動 URL scheme 尚未確認，該格先保持停用。
+- 個人自動化需在 iPhone「捷徑」App 手動建立；三次／日相隔 8 小時沒有緩衝，若要降低 Live Activity 中斷機率，四次／日較穩妥。
+- 真正 Dynamic Island 展開、各 App Universal Link 是否在該手機直接交給已安裝 App，以及自動化背景重啟，需在實機驗收。

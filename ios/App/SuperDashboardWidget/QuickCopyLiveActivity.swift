@@ -4,8 +4,7 @@ import SwiftUI
 import AppIntents
 import UIKit
 
-// MARK: - 複製動作（點動態島 / 鎖定螢幕按鈕時執行，不開啟 App）
-// LiveActivityIntent 會交給主 App 的行程在背景執行；主 App 端 (AppShortcuts.swift) 有同名實作。
+// MARK: - 複製動作（保留舊有常用速貼）
 struct CopyQuickItemIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "複製常用項目"
     static var openAppWhenRun: Bool = false
@@ -17,7 +16,6 @@ struct CopyQuickItemIntent: LiveActivityIntent {
     var label: String
 
     init() {}
-
     init(text: String, label: String) {
         self.text = text
         self.label = label
@@ -45,18 +43,88 @@ private enum QuickCopyStyle {
 
 private struct IslandSecondsClock: View {
     var body: some View {
+        // 以系統當下時間每秒重新格式化，顯示本地時區的 依系統格式顯示時、分、秒。
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
-                .font(.system(size: 15, weight: .bold, design: .monospaced))
+            Text(context.date, format: .dateTime.hour().minute().second())
+                .font(.system(size: 14, weight: .bold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundColor(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.75)
+                .frame(width: 84, alignment: .leading)
+                .accessibilityLabel(context.date.formatted(date: .omitted, time: .standard))
         }
     }
 }
 
-// 兩排、每排五格的可複製項目（最多 10 個）
+// Live Activity 內開啟本 App 的阿鵝管家入口：以 App Group 傳遞目的地，避免自訂 URL scheme 的系統確認視窗。
+@available(iOS 16.2, *)
+private struct OpenGooseAppIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "開啟阿鵝管家"
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")?
+            .set("open-goose", forKey: "pendingLauncherAction")
+        return .result()
+    }
+}
+
+// MARK: - App 啟動器：兩排五欄，點擊直接交給 iOS 開啟目標 App
+private struct AppLauncherGrid: View {
+    let items: [LauncherItemData]
+    let iconSize: CGFloat
+    let labelSize: CGFloat
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(minimum: 0), spacing: 3), count: 5)
+    }
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .center, spacing: 7) {
+            ForEach(Array(items.prefix(10)), id: \.id) { item in
+                launcherCell(item)
+            }
+        }
+        .padding(.horizontal, 3)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func launcherCell(_ item: LauncherItemData) -> some View {
+        let tile = VStack(spacing: 2) {
+            Image(item.iconAsset)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .clipShape(RoundedRectangle(cornerRadius: max(5, iconSize * 0.2), style: .continuous))
+            Text(item.label)
+                .font(.system(size: labelSize, weight: .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+                .allowsTightening(true)
+                .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity, minHeight: iconSize + labelSize + 5)
+        .contentShape(Rectangle())
+
+        if item.id == "goose" {
+            Button(intent: OpenGooseAppIntent()) { tile }
+                .buttonStyle(.plain)
+                .accessibilityLabel("開啟阿鵝管家")
+        } else if !item.url.isEmpty, let destination = URL(string: item.url) {
+            Link(destination: destination) { tile }
+                .buttonStyle(.plain)
+                .accessibilityLabel("開啟\(item.label)")
+        } else {
+            tile.opacity(0.58)
+                .accessibilityLabel("\(item.label)，尚待確認啟動方式")
+        }
+    }
+}
+
+// 兩排五格的舊有常用速貼（保留原功能）
 private struct QuickCopyGrid: View {
     let items: [QuickCopyItemData]
     let chipHeight: CGFloat
@@ -74,8 +142,9 @@ private struct QuickCopyGrid: View {
                 HStack(spacing: 4) {
                     ForEach(rows[r], id: \.id) { item in
                         Button(intent: CopyQuickItemIntent(text: item.text, label: item.label)) {
+                            let symbolName: String = item.isLink ? "link" : "doc.on.clipboard.fill"
                             HStack(spacing: 4) {
-                                Image(systemName: item.isLink ? "link" : "doc.on.clipboard.fill")
+                                Image(systemName: symbolName)
                                     .font(.system(size: 9))
                                     .foregroundColor(item.isLink ? QuickCopyStyle.gold : QuickCopyStyle.teal)
                                 Text(item.label)
@@ -91,7 +160,6 @@ private struct QuickCopyGrid: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    // 不足五格時補空位，讓每格寬度一致
                     ForEach(0..<(QuickCopyStyle.columns - rows[r].count), id: \.self) { _ in
                         Color.clear.frame(maxWidth: .infinity, minHeight: 1, maxHeight: 1)
                     }
@@ -104,73 +172,93 @@ private struct QuickCopyGrid: View {
 struct QuickCopyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: QuickCopyAttributes.self) { context in
-            // Lock Screen 鎖定螢幕橫幅
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: "doc.on.doc.fill")
-                        .foregroundColor(QuickCopyStyle.teal)
-                        .font(.system(size: 13))
-                    Text("Super Dashboard · 常用項目")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                    Spacer()
-                    if let copied = context.state.lastCopiedText {
-                        Text("已複製「\(copied.prefix(8))」")
-                            .font(.system(size: 10, weight: .semibold))
+            if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
+                VStack(spacing: 10) {
+                    HStack {
+                        Image(systemName: "square.grid.3x3.fill")
+                            .foregroundColor(QuickCopyStyle.teal)
+                            .font(.system(size: 13))
+                        Text("App 快速啟動器")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.white)
+                        Spacer()
+                        Image(systemName: "rocket.fill")
+                            .font(.system(size: 13))
                             .foregroundColor(QuickCopyStyle.gold)
                     }
+                    AppLauncherGrid(items: launcherItems, iconSize: 36, labelSize: 10)
                 }
-                QuickCopyGrid(items: context.state.items, chipHeight: 30)
+                .padding(14)
+                .background(QuickCopyStyle.cardBg)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: "doc.on.doc.fill")
+                            .foregroundColor(QuickCopyStyle.teal)
+                            .font(.system(size: 13))
+                        Text("Super Dashboard · 常用項目")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.white)
+                        Spacer()
+                        if let copied = context.state.lastCopiedText {
+                            Text("已複製「\(copied.prefix(8))」")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(QuickCopyStyle.gold)
+                        }
+                    }
+                    QuickCopyGrid(items: context.state.items, chipHeight: 30)
+                }
+                .padding(14)
+                .background(QuickCopyStyle.cardBg)
             }
-            .padding(14)
-            .background(QuickCopyStyle.cardBg)
-            .widgetURL(URL(string: "superdashboard://dashboard"))
         } dynamicIsland: { context in
             DynamicIsland {
-                // 展開態 Expanded
                 DynamicIslandExpandedRegion(.leading) {
                     IslandSecondsClock()
                         .padding(.leading, 7)
                         .padding(.top, 2)
                 }
-
                 DynamicIslandExpandedRegion(.trailing) {
-                    Image("DinosaurMark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 25, height: 25)
-                        .clipShape(Circle())
+                    Image(systemName: "rocket.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(QuickCopyStyle.gold)
+                        .frame(width: 26, height: 26)
                         .padding(.trailing, 7)
                         .padding(.top, 1)
                 }
-
                 DynamicIslandExpandedRegion(.bottom) {
-                    QuickCopyGrid(items: context.state.items, chipHeight: 29)
-                        .padding(.horizontal, 5)
-                        .padding(.top, 3)
-                        .padding(.bottom, 4)
-                        .frame(maxWidth: .infinity)
+                    if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
+                        AppLauncherGrid(items: launcherItems, iconSize: 36, labelSize: 9)
+                            .padding(.horizontal, 3)
+                            .padding(.top, 2)
+                            .padding(.bottom, 4)
+                    } else {
+                        QuickCopyGrid(items: context.state.items, chipHeight: 29)
+                            .padding(.horizontal, 5)
+                            .padding(.top, 3)
+                            .padding(.bottom, 4)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             } compactLeading: {
                 HStack(spacing: 3) {
-                    Image(systemName: "doc.on.doc.fill")
+                    Image(systemName: context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill")
                         .font(.system(size: 10))
                         .foregroundColor(QuickCopyStyle.teal)
-                    Text("速貼")
+                    Text(context.state.mode == "launcher" ? "APP" : "速貼")
                         .font(.system(size: 10, weight: .heavy))
                         .foregroundColor(.white)
                 }
                 .padding(.leading, 4)
             } compactTrailing: {
-                Text("\(min(context.state.items.count, QuickCopyStyle.maxItems))項")
+                Text(context.state.mode == "launcher" ? "10" : "\(min(context.state.items.count, QuickCopyStyle.maxItems))項")
                     .font(.system(size: 10, weight: .heavy, design: .monospaced))
                     .foregroundColor(QuickCopyStyle.gold)
                     .padding(.trailing, 4)
             } minimal: {
-                Image(systemName: "doc.on.doc.fill")
+                Image(systemName: context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill")
                     .foregroundColor(QuickCopyStyle.teal)
             }
-            .widgetURL(URL(string: "superdashboard://dashboard"))
             .keylineTint(QuickCopyStyle.teal)
         }
     }
