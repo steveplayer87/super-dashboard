@@ -1079,7 +1079,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     makeBox(0.10, 2.52, 0.10, elevDarkMetalMat, 12.90, 1.26, 13.18, false),
     makeBox(1.45, 0.12, 3.10, elevDarkMetalMat, 13.62, 2.58, 11.90, false),
     // Lobby ceiling & warm ceiling recessed light
-    makeBox(6.0, 0.12, 7.15, planCeilingMat, 9.92, 3.22, 13.525, false),
+    makeBox(6.0, 0.12, 7.15, planWallMat, 9.92, 3.22, 13.525, false),
     makeBox(1.8, 0.04, 1.8, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.65 }), 9.9, 3.14, 12.0, false),
     // 1F Reception Table — clean wood base + solid cream stone tabletop (positioned south of doorway so path to fountain is wide open!)
     makeBox(0.75, 1.05, 2.2, darkWoodFurnMat, 11.6, 0.525, 15.2, false),
