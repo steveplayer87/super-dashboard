@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=65';
+import { buildRoom, COMPASS } from './room.js?v=68';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=67';
+import { createZhongliNeighborhood } from './neighborhood.js?v=68';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -20,9 +20,9 @@ preloadGuitarSamples();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.FogExp2(0x0b0e14, 0.0011);
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.00042);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 2600);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 3400);
 camera.position.set(0.4, 4.7, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -55,12 +55,62 @@ controls.touches = {
   TWO: THREE.TOUCH.DOLLY_PAN
 };
 controls.maxPolarAngle = Math.PI * 0.96;
-controls.minDistance = 0.08;
-controls.maxDistance = 620;
-controls.zoomToCursor = true;
-controls.zoomSpeed = 1.25;
+controls.minDistance = 0.06;
+controls.maxDistance = 2400;
+controls.zoomToCursor = false;
+controls.zoomSpeed = 3.6;
 controls.target.set(0, 0.7, -0.1);
 renderer.domElement.style.touchAction = 'none';
+
+const _zoomVec = new THREE.Vector3();
+function applyCameraZoom(scaleFactor) {
+  if (isPlayer2Mode) return;
+  camTween = null;
+  _zoomVec.copy(camera.position).sub(controls.target);
+  const curDist = _zoomVec.length();
+  if (curDist < 1e-4) return;
+  const nextDist = THREE.MathUtils.clamp(curDist * scaleFactor, controls.minDistance, controls.maxDistance);
+  _zoomVec.multiplyScalar(nextDist / curDist);
+  camera.position.copy(controls.target).add(_zoomVec);
+}
+
+// Prevent Safari macOS/iOS native page pinch-zoom from hijacking 3D zoom
+renderer.domElement.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+renderer.domElement.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
+// Direct high-response 2-finger touchscreen pinch zoom (massive zoom per pinch, never stuck!)
+let _pinchDist = 0;
+renderer.domElement.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      _pinchDist = Math.hypot(dx, dy);
+    }
+  },
+  { passive: true }
+);
+renderer.domElement.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length === 2 && _pinchDist > 8) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const next = Math.hypot(dx, dy);
+      if (next > 8) {
+        const ratio = _pinchDist / next;
+        // Boost pinch dramatically (exponential 2.0x boost on top of OrbitControls)
+        if (Math.abs(ratio - 1) > 0.002) {
+          applyCameraZoom(Math.pow(ratio, 2.0));
+        }
+        _pinchDist = next;
+      }
+    }
+  },
+  { passive: true }
+);
+renderer.domElement.addEventListener('touchend', () => { _pinchDist = 0; }, { passive: true });
 
 // Double-click any object/wall/shelf to focus camera target right on it for close-up inspection!
 renderer.domElement.addEventListener('dblclick', (e) => {
@@ -87,30 +137,46 @@ renderer.domElement.addEventListener('dblclick', (e) => {
   }
 });
 
-// Two-finger macOS trackpad pan (Ctrl+wheel pinch still zooms normally via OrbitControls)
+// Two-finger macOS trackpad pan + Ultra-responsive Trackpad Pinch & Mouse Wheel Zoom
 const _panRight = new THREE.Vector3();
 const _panUp = new THREE.Vector3();
 const _panOffset = new THREE.Vector3();
 renderer.domElement.addEventListener(
   'wheel',
   (e) => {
-    if (e.ctrlKey) return; // Trackpad pinch-zoom -> let OrbitControls handle
-    // Treat trackpad two-finger slide (deltaX != 0 or smooth pixel-mode deltaY) as camera pan
-    const isTrackpadPan = Math.abs(e.deltaX) > 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 60);
-    if (!isTrackpadPan) return;
+    if (isPlayer2Mode) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     camTween = null;
-    const dist = camera.position.distanceTo(controls.target);
-    const factor = dist * 0.0018;
-    _panRight.setFromMatrixColumn(camera.matrix, 0);
-    _panUp.setFromMatrixColumn(camera.matrix, 1);
-    _panOffset
-      .copy(_panRight)
-      .multiplyScalar(e.deltaX * factor)
-      .addScaledVector(_panUp, -e.deltaY * factor);
-    camera.position.add(_panOffset);
-    controls.target.add(_panOffset);
+
+    // 1) Trackpad pinch-zoom (macOS sets e.ctrlKey = true): bold exponential zoom!
+    if (e.ctrlKey) {
+      const dy = THREE.MathUtils.clamp(e.deltaY, -30, 30);
+      applyCameraZoom(Math.exp(dy * 0.058));
+      return;
+    }
+
+    // 2) Trackpad two-finger slide -> smooth camera pan
+    const isTrackpadPan = Math.abs(e.deltaX) > 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 55);
+    if (isTrackpadPan) {
+      const dist = camera.position.distanceTo(controls.target);
+      const factor = dist * 0.0018;
+      _panRight.setFromMatrixColumn(camera.matrix, 0);
+      _panUp.setFromMatrixColumn(camera.matrix, 1);
+      _panOffset
+        .copy(_panRight)
+        .multiplyScalar(e.deltaX * factor)
+        .addScaledVector(_panUp, -e.deltaY * factor);
+      camera.position.add(_panOffset);
+      controls.target.add(_panOffset);
+      return;
+    }
+
+    // 3) Mouse scroll wheel -> bold exponential zoom per tick
+    const dir = Math.sign(e.deltaY);
+    if (dir !== 0) {
+      applyCameraZoom(Math.exp(dir * 0.44));
+    }
   },
   { passive: false, capture: true }
 );
@@ -2402,8 +2468,8 @@ room.setElevatorRideHandler?.((targetFloor) => {
   elevRiding = true;
   room.setElevButtonActive?.(targetFloor, true);
   const isGoingDown = targetFloor === '1F';
-  const startY = isGoingDown ? 0 : -11.5;
-  const endY = isGoingDown ? -11.5 : 0;
+  const startY = isGoingDown ? 0 : -27.8;
+  const endY = isGoingDown ? -27.8 : 0;
   const seq = isGoingDown
     ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F']
     : ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F'];
@@ -3144,7 +3210,7 @@ function animate() {
   room.update(dt);
   chars.update(dt, elapsed);
   xmas.update(dt, elapsed);
-  neighborhood.update(dt, elapsed);
+  neighborhood.update(dt, elapsed, camera);
   if (activePickupAnim) {
     activePickupAnim.t += dt;
     const u = Math.min(1, activePickupAnim.t / activePickupAnim.dur);

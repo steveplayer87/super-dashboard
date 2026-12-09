@@ -893,8 +893,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       if (includeWestOwnBuilding) {
         const sid = `courtyard_bench_${bi}`;
         seatMap.set(sid, {
-          seatPos: new THREE.Vector3(bx, -11.5, bz),
-          seatY: -11.5 + 0.48,
+          seatPos: new THREE.Vector3(bx, -27.8, bz),
+          seatY: -27.8 + 0.48,
           facingY: ry,
           label
         });
@@ -912,8 +912,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     return grp;
   }
 
-  // Unified 1F courtyard now lives inside lobbyGroup at y = -11.5 (visible from 10F AND God View with zero duplicate geometry!)
-  const FLOOR_1F_Y = -11.5;
+  // Unified 1F courtyard now lives inside lobbyGroup at y = -27.8 (true 10F height: 9 full floors below our 10F apartment!)
+  const FLOOR_1F_Y = -27.8;
 
   // Vertical Glass & Steel Elevator Shaft connecting 10F (y = 0) down to 1F Lobby (y = -11.5), always visible in God View!
   const elevShaftGroup = new THREE.Group();
@@ -5890,9 +5890,9 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     canMoveFirstPerson,
     isOverSolidFloor,
     getCourtyardGroundY: (x, z) => {
-      // On 10F, courtyard10F sits below at y = -11.5 across x: 11.2..25.4, z: -9.8..24.8
+      // On 10F, courtyard10F sits below at y = -27.8 across x: 11.2..25.4, z: -9.8..24.8
       if (currentFloor === '10F' && x >= 11.2 && x <= 25.4 && z >= -9.8 && z <= 24.8) {
-        return -11.5;
+        return FLOOR_1F_Y;
       }
       return null;
     },

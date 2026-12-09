@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const FLOOR_1F_Y = -11.5;
+const FLOOR_1F_Y = -27.8;
 
 // Exact Real-World Alignment, Rotation & Scale (mathematically calibrated to OSM Building #67!):
 // - Building #67 real OSM footprint is tilted by -14.59° relative to true North.
@@ -541,8 +541,30 @@ export function createZhongliNeighborhood(scene, register) {
     depthWrite: false,
     fog: false
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 20), skyMat);
-  skyDome.renderOrder = -100;
+function createLobbyTileTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e7dfd3';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = 'rgba(130, 118, 102, 0.35)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= 256; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 6);
+  return tex;
+}
+
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), skyMat);
+  skyDome.renderOrder = -1000;
+  skyDome.frustumCulled = false;
   scene.add(skyDome);
 
   let loadedData = null;
@@ -1093,14 +1115,14 @@ export function createZhongliNeighborhood(scene, register) {
       const isOurTower = (st.cx > 0 && st.cx < 9 && st.cz > 5 && st.cz < 20);
       if (isOurTower) {
         const baseGround = FLOOR_1F_Y - 0.16;
-        // Exact real south half (embedded directly beneath our 10F home, stops cleanly below 10F floor at y = -0.35!)
+        // Exact real south half (embedded directly beneath our 10F home, stops cleanly below 10F floor at y = -0.35 -> 9 full floors = 27.6m!)
         const southShape = new THREE.Shape();
         southShape.moveTo(-2.12, 2.35);
         southShape.lineTo(11.12, 2.28);
         southShape.lineTo(11.12, -14.42);
         southShape.lineTo(-2.12, -14.42);
         southShape.closePath();
-        addMinquanTower(southShape, { cx: 4.5, cz: 6.0 }, baseGround, 11.15);
+        addMinquanTower(southShape, { cx: 4.5, cz: 6.0 }, baseGround, 27.60);
 
         // Exact real north half (neighbor's unit, z: 14.45..27.98): rises full 15F + 15F-16F windowless crown + water tower!
         const northShape = new THREE.Shape();
@@ -1121,6 +1143,134 @@ export function createZhongliNeighborhood(scene, register) {
         shape.moveTo(rawPts[0][0], -rawPts[0][1]);
         for (let i = 1; i < rawPts.length; i++) shape.lineTo(rawPts[i][0], -rawPts[i][1]);
         shape.closePath();
+
+        // Building #132 (South Wing between 光輝二街 and 民權經典中庭):
+        // Carve a 2-story-tall (6.4m) Main Lobby through-opening + ceramic tiles + wrought-iron gate + square rain canopy arch!
+        const isMainLobbyBuilding = (st.cx > 15 && st.cx < 28 && st.cz > -24 && st.cz < -10);
+        if (isMainLobbyBuilding) {
+          const baseGround = FLOOR_1F_Y - 0.16;
+          const embed = 4.0;
+          const lobbyH = 6.4; // 2 full stories tall!
+
+          // Split 1F-2F stone podium into East wing (x: -11..27.2) & West wing (x: 38.4..55.4), leaving open 2-story lobby hall (x: 27.2..38.4)!
+          const eastPodium = new THREE.Shape();
+          eastPodium.moveTo(-10.97, 6.29);
+          eastPodium.lineTo(27.2, 6.20);
+          eastPodium.lineTo(27.2, 26.0);
+          eastPodium.lineTo(23.5, 26.0);
+          eastPodium.lineTo(23.5, 19.8);
+          eastPodium.lineTo(-10.9, 20.02);
+          eastPodium.closePath();
+          const gEast = new THREE.ExtrudeGeometry(eastPodium, { depth: lobbyH + embed, bevelEnabled: false, curveSegments: 1 });
+          gEast.rotateX(-Math.PI / 2);
+          gEast.translate(0, baseGround - embed, 0);
+          mqBaseGeos.push(prepForMerge(gEast));
+
+          const westPodium = new THREE.Shape();
+          westPodium.moveTo(38.4, 6.17);
+          westPodium.lineTo(55.38, 6.14);
+          westPodium.lineTo(55.31, 19.79);
+          westPodium.lineTo(42.84, 19.91);
+          westPodium.lineTo(42.98, 25.75);
+          westPodium.lineTo(38.4, 25.75);
+          westPodium.closePath();
+          const gWest = new THREE.ExtrudeGeometry(westPodium, { depth: lobbyH + embed, bevelEnabled: false, curveSegments: 1 });
+          gWest.rotateX(-Math.PI / 2);
+          gWest.translate(0, baseGround - embed, 0);
+          mqBaseGeos.push(prepForMerge(gWest));
+
+          // 3F-15F + 15F-16F windowless crown + rooftop water tower bridge cleanly overhead!
+          const midH = 45.5 - lobbyH;
+          const gMid = new THREE.ExtrudeGeometry(shape, { depth: midH, bevelEnabled: false, curveSegments: 1 });
+          gMid.rotateX(-Math.PI / 2);
+          gMid.translate(0, baseGround + lobbyH, 0);
+          mqMidGeos.push(prepForMerge(gMid, true));
+
+          const gCrown = new THREE.ExtrudeGeometry(shape, { depth: 3.2, bevelEnabled: false, curveSegments: 1 });
+          gCrown.rotateX(-Math.PI / 2);
+          gCrown.translate(0, baseGround + 45.5, 0);
+          mqCrownGeos.push(prepForMerge(gCrown));
+
+          const mech = new THREE.BoxGeometry(5.0, 3.2, 5.0);
+          mech.translate(st.cx, baseGround + 48.7 + 1.6, st.cz);
+          mqRoofGeos.push(prepForMerge(mech));
+          const tank = new THREE.CylinderGeometry(1.3, 1.3, 2.4, 10);
+          tank.translate(st.cx + 2.2, baseGround + 48.7 + 4.0, st.cz - 1.2);
+          mqRoofGeos.push(prepForMerge(tank));
+
+          // ── Inside the 2-Story Main Lobby (x: 27.2..38.4, z: -29.3..-6.1) ──
+          const lobbyGrp = new THREE.Group();
+          const tileTex = createLobbyTileTexture();
+          const tileMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.35, metalness: 0.08 });
+          const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.42, metalness: 0.78 });
+          const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.85 });
+          const archStoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4642, roughness: 0.72, metalness: 0.12 });
+          const warmGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffd98a, emissiveIntensity: 1.1 });
+
+          // Polished ceramic tile floor from 光輝二街 curb straight into courtyard
+          const lobbyFloor = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 28.6), tileMat);
+          lobbyFloor.position.set(32.8, baseGround + 0.30, -19.8);
+          lobbyGrp.add(lobbyFloor);
+
+          // Interior tiled left & right 2-story walls + bright lobby ceiling
+          const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), tileMat);
+          wallL.position.set(27.32, baseGround + lobbyH * 0.5, -17.7);
+          const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), tileMat);
+          wallR.position.set(38.28, baseGround + lobbyH * 0.5, -17.7);
+          const ceiling = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.24, 23.4), new THREE.MeshStandardMaterial({ color: 0xf4eee4, roughness: 0.6 }));
+          ceiling.position.set(32.8, baseGround + lobbyH - 0.12, -17.7);
+          lobbyGrp.add(wallL, wallR, ceiling);
+
+          // 4 warm glowing ceiling light panels inside the 2-story lobby
+          for (const lz of [-25.5, -20.5, -15.5, -10.5]) {
+            const lamp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 1.4), warmGlowMat);
+            lamp.position.set(32.8, baseGround + lobbyH - 0.26, lz);
+            lobbyGrp.add(lamp);
+          }
+
+          // Wrought-Iron / Dark Steel Double Main Gate (鐵製大門) at z = -28.4
+          const gateZ = -28.4;
+          const gateH = 4.6;
+          // Outer steel frame + transom beam
+          const frameTop = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.35, 0.35), ironMat);
+          frameTop.position.set(32.8, baseGround + gateH, gateZ);
+          const frameMid = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.20, 0.22), ironMat);
+          frameMid.position.set(32.8, baseGround + gateH * 0.52, gateZ);
+          const frameBot = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.22, 0.24), ironMat);
+          frameBot.position.set(32.8, baseGround + 0.55, gateZ);
+          lobbyGrp.add(frameTop, frameMid, frameBot);
+          // Vertical wrought-iron bars across the gate
+          for (let gx = 27.6; gx <= 38.05; gx += 0.48) {
+            const isCenterPost = Math.abs(gx - 32.8) < 0.3;
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(isCenterPost ? 0.18 : 0.09, gateH - 0.4, isCenterPost ? 0.24 : 0.12), ironMat);
+            bar.position.set(gx, baseGround + 0.4 + (gateH - 0.4) * 0.5, gateZ);
+            lobbyGrp.add(bar);
+          }
+          // Brass double-door pull handles in the center
+          for (const hx of [32.38, 33.22]) {
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), brassMat);
+            handle.position.set(hx, baseGround + 1.85, gateZ - 0.18);
+            lobbyGrp.add(handle);
+          }
+
+          // ── Square Rain Canopy Arch / Porte-Cochère (方形頂拱，遮雨用的) between lobby exit & 光輝二街 ──
+          const archH = 5.8;
+          const colL = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH, 1.05), archStoneMat);
+          colL.position.set(27.2, baseGround + archH * 0.5, -33.2);
+          const colR = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH, 1.05), archStoneMat);
+          colR.position.set(38.4, baseGround + archH * 0.5, -33.2);
+          // Heavy square arch lintel + flat overhanging rain roof bridging z = -34.0..-28.5
+          const archRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.10, 5.6), archStoneMat);
+          archRoof.position.set(32.8, baseGround + archH + 0.35, -31.2);
+          const archTrim = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.24, 6.0), ironMat);
+          archTrim.position.set(32.8, baseGround + archH + 0.96, -31.2);
+          const archLight = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 3.2), warmGlowMat);
+          archLight.position.set(32.8, baseGround + archH - 0.22, -31.2);
+          lobbyGrp.add(colL, colR, archRoof, archTrim, archLight);
+
+          worldGroup.add(lobbyGrp);
+          continue;
+        }
 
         let maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
         for (const [px, pz] of rawPts) {
@@ -1408,7 +1558,10 @@ export function createZhongliNeighborhood(scene, register) {
     getGroundY(x, z) {
       return terrainQuery(x, z);
     },
-    update(dt, elapsed) {
+    update(dt, elapsed, cam) {
+      if (cam) {
+        skyDome.position.copy(cam.position);
+      }
       if (!loadedData || !dynamicEffectsEnabled) return;
       if (npcGroup.visible) {
         for (const v of movingVehicles) {
