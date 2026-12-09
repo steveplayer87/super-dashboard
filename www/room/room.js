@@ -808,23 +808,20 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       makeBox(2.2, 0.012, 28.0, courtyardWalkMat, 18.0, 0.008, 7.5, false)
     );
 
-    // Opposite Neighbor Apartment Building (x = 24.8, z: -9.5..24.5, 25m tall)
-    const oppBuilding = makeBox(0.5, 25.0, 34.4, facadeOppMat, 24.8, 12.5, 7.5, false);
-    // Rooftop penthouse / elevator stairwell towers
-    const oppTower1 = makeBox(2.2, 3.8, 3.0, roofTrimMat, 24.8, 26.8, 11.9, false);
-    const oppTower2 = makeBox(2.2, 3.4, 2.8, roofTrimMat, 24.8, 26.6, 1.5, false);
-    // Flanking North (z = -9.5) & South (z = 24.5) Neighbor Apartment Wings
-    const wingN = makeBox(15.2, 25.0, 0.5, facadeSideMat, 17.2, 12.5, -9.5, false);
-    const wingS = makeBox(15.2, 25.0, 0.5, facadeSideMat, 17.2, 12.5, 24.5, false);
-    grp.add(oppBuilding, oppTower1, oppTower2, wingN, wingS);
-
-    if (includeWestOwnBuilding) {
-      // Upper stories of our own apartment building cleanly ABOVE 1F lobby ceiling (y >= 3.35) and OUTSIDE z: 9.95..17.10 (zero overlap with 1F lobby!)
-      const ownUpper = makeBox(0.4, 21.6, 34.4, facadeSideMat, 12.90, 14.15, 7.5, false);
-      const ownNorthGround = makeBox(0.4, 3.35, 19.3, facadeSideMat, 12.90, 1.675, 0.15, false);
-      const ownSouthGround = makeBox(0.4, 3.35, 7.2, facadeSideMat, 12.90, 1.675, 20.85, false);
-      grp.add(ownUpper, ownNorthGround, ownSouthGround);
-    }
+    // Opposite Neighbor Apartment Building (West wing at x = 24.8, z: -9.5..24.5) with wide 1F Community Gate Archway (z: 9.2..14.8, height 4.2m) leading out to 民權路 & 光明公園!
+    const oppUpper = makeBox(0.5, 41.3, 34.4, facadeOppMat, 24.8, 24.85, 7.5, false);
+    const oppSouthGround = makeBox(0.5, 4.2, 18.7, facadeSideMat, 24.8, 2.1, -0.15, false);
+    const oppNorthGround = makeBox(0.5, 4.2, 9.7, facadeSideMat, 24.8, 2.1, 19.65, false);
+    // 15F-16F decorative windowless crown + rooftop water tower / penthouse
+    const oppCrown = makeBox(0.65, 3.2, 34.6, roofTrimMat, 24.8, 47.1, 7.5, false);
+    const oppTower1 = makeBox(2.2, 3.8, 3.0, roofTrimMat, 24.8, 50.6, 11.9, false);
+    const oppTower2 = makeBox(2.2, 3.4, 2.8, roofTrimMat, 24.8, 50.4, 1.5, false);
+    // Flanking South (z = -9.5) & North (z = 24.5) Neighbor Apartment Wings (only 3 wings — 4th wall removed!)
+    const wingN = makeBox(15.2, 45.5, 0.5, facadeSideMat, 17.2, 22.75, -9.5, false);
+    const wingNCrown = makeBox(15.4, 3.2, 0.65, roofTrimMat, 17.2, 47.1, -9.5, false);
+    const wingS = makeBox(15.2, 45.5, 0.5, facadeSideMat, 17.2, 22.75, 24.5, false);
+    const wingSCrown = makeBox(15.4, 3.2, 0.65, roofTrimMat, 17.2, 47.1, 24.5, false);
+    grp.add(oppUpper, oppSouthGround, oppNorthGround, oppCrown, oppTower1, oppTower2, wingN, wingNCrown, wingS, wingSCrown);
 
     // Sky is now shared globally via the world Sky Dome in neighborhood.js!
 
@@ -5692,12 +5689,17 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         }
         // 1F Lobby East wall (x = 12.90) with wide open courtyard doorway (z: 10.66..13.14)
         if (Math.abs(x - 12.90) < 0.12 + radius && (z < 10.66 + radius || z > 13.14 - radius)) return false;
-        // Unified 1F Community Courtyard boundaries & Central Fountain collision
-        if (x > 12.95) {
-          if (x > 24.45 - radius) return false; // Opposite neighbor building wall
-          if (z < -9.20 + radius || z > 24.20 - radius) return false; // North/South neighbor wing walls
+        // Unified 1F Community Courtyard boundaries & Central Fountain collision (West Community Gate open at z: 9.2..14.8 to walk out to 民權路 & 光明公園!)
+        if (x > 12.95 && x < 25.3 && z > -9.8 && z < 24.8) {
+          // Opposite West wing wall (x = 24.8) has open community archway at z: 9.2..14.8!
+          if (Math.abs(x - 24.8) < 0.35 + radius && (z < 9.2 + radius || z > 14.8 - radius)) return false;
+          if (z < -9.20 + radius || z > 24.20 - radius) return false; // South/North neighbor wing walls
           // Circular Central Courtyard Fountain rim (center 18.0, 11.9, radius 2.45)
           if (footY < 0.55 && Math.hypot(x - 18.0, z - 11.9) < 2.45 + radius) return false;
+        }
+        // Outside community courtyard: allow free exploration across the entire Zhongli world!
+        if (x >= 25.3 || z <= -9.8 || z >= 24.8) {
+          if (x < -820 || x > 480 || z < -520 || z > 480) return false;
         }
         continue;
       }

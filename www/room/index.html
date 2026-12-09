@@ -619,12 +619,35 @@
         <button id="btn-aerial-zhongli" class="btn" type="button" style="width:100%;justify-content:center;">
           <span>鳥瞰中壢（光明公園→SOGO）</span>
         </button>
-        <button id="btn-toggle-neighborhood" class="btn active" type="button" style="width:100%;justify-content:center;">
-          <span>中壢戶外街區：開啟中</span>
-        </button>
         <button id="btn-reset-room-state" class="btn" type="button" title="重置所有物品位置、燈光與門狀態" style="width:100%;justify-content:center;border-color:rgba(248,113,113,0.45);background:rgba(239,68,68,0.16);color:#fecaca;">
           <span>重置儲存狀態（物品／門／燈光）</span>
         </button>
+      </div>
+
+      <!-- Display Layers Card (顯示圖層卡片) -->
+      <div style="pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;">
+        <button id="btn-layer-card-toggle" class="btn" type="button" style="height:32px;padding:0 12px;font-size:12px;">
+          <span>顯示圖層</span>
+        </button>
+        <div id="layer-card" style="display:none;flex-direction:column;gap:7px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);min-width:210px;">
+          <div style="font-size:12px;font-weight:600;color:#e2e8f0;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.1);">世界顯示圖層</div>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+            <span>戶外街區建築與地形</span>
+            <input id="layer-world" type="checkbox" checked />
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+            <span>天空浮空地標名稱</span>
+            <input id="layer-labels" type="checkbox" checked />
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+            <span>車流／摩托車／行人 NPC</span>
+            <input id="layer-npc" type="checkbox" checked />
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+            <span>動態效果（紅綠燈／雪景／聖誕老人）</span>
+            <input id="layer-fx" type="checkbox" checked />
+          </label>
+        </div>
       </div>
 
       <div id="spotify-pill" class="spotify-pill">
@@ -906,7 +929,7 @@
     </div>
   </div>
 
-  <script type="module" src="./main.js?v=63"></script>
+  <script type="module" src="./main.js?v=64"></script>
 
   <div id="piano-overlay" class="piano-overlay">
     <div class="piano-panel">

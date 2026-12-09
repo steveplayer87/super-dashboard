@@ -348,7 +348,8 @@ export function createChristmasAndSnow(scene, register) {
 
   let santaFlightActive = false;
   let santaFlightT = 0;
-  let santaNextFlyTimer = 6.0; // First flyby 6s after load, then every ~26s!
+  let santaNextFlyTimer = 5.0; // First flyby 5s after load, then periodic loop over Home & 光明公園!
+  let dynamicFxEnabled = true;
 
   return {
     setTreeLights(enabled) {
@@ -356,6 +357,11 @@ export function createChristmasAndSnow(scene, register) {
     },
     getTreeModeName() {
       return TREE_MODES[treeMode];
+    },
+    setDynamicEffects(enabled) {
+      dynamicFxEnabled = Boolean(enabled);
+      if (!dynamicFxEnabled) santaSleighGroup.visible = false;
+      snow.points.visible = dynamicFxEnabled;
     },
     setIndoorSnow(enabled) {
       indoorSnow.points.visible = enabled;
@@ -370,7 +376,8 @@ export function createChristmasAndSnow(scene, register) {
       lobbySnow.points.visible = false;
     },
     update(dt, elapsed) {
-      // Santa Sleigh periodic sky flyby
+      // Santa Sleigh orbits exclusively around 民權經典 (Home) & 光明公園 (+X West)
+      if (!dynamicFxEnabled) return;
       if (!santaFlightActive) {
         santaNextFlyTimer -= dt;
         if (santaNextFlyTimer <= 0) {
@@ -379,18 +386,24 @@ export function createChristmasAndSnow(scene, register) {
           santaSleighGroup.visible = true;
         }
       } else {
-        santaFlightT += dt / 13.5; // 13.5s smooth cruise across the sky
+        santaFlightT += dt / 22.0; // 22s smooth scenic loop over Home + 光明公園
         if (santaFlightT >= 1) {
           santaFlightActive = false;
           santaSleighGroup.visible = false;
-          santaNextFlyTimer = 24.0 + Math.random() * 14.0;
+          santaNextFlyTimer = 18.0 + Math.random() * 12.0;
         } else {
-          const sx = THREE.MathUtils.lerp(-11.0, 26.0, santaFlightT);
-          const sz = 4.5 + Math.sin(santaFlightT * Math.PI * 1.5) * 4.5;
-          const sy = 7.2 + Math.sin(santaFlightT * Math.PI) * 2.1 + Math.sin(elapsed * 2.8) * 0.22;
+          const theta = santaFlightT * Math.PI * 2;
+          // Oval centered between 民權經典 (x=12, z=8) and 光明公園 (x=145, z=5)
+          const cx = 78.0;
+          const cz = 6.0;
+          const rx = 86.0;
+          const rz = 46.0;
+          const sx = cx - Math.cos(theta) * rx;
+          const sz = cz + Math.sin(theta) * rz;
+          const sy = 14.5 + Math.sin(theta * 2) * 3.2 + Math.sin(elapsed * 2.8) * 0.25;
           santaSleighGroup.position.set(sx, sy, sz);
-          const dx = 37.0 / 13.5;
-          const dz = (4.5 * Math.PI * 1.5 * Math.cos(santaFlightT * Math.PI * 1.5)) / 13.5;
+          const dx = Math.sin(theta) * rx;
+          const dz = Math.cos(theta) * rz;
           santaSleighGroup.rotation.y = Math.atan2(-dz, dx);
           sleighReindeers.forEach((d, idx) => {
             d.position.y = 0.25 + Math.sin(elapsed * 7.5 + idx * 1.2) * 0.14;

@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=63';
+import { buildRoom, COMPASS } from './room.js?v=64';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
-import { createChristmasAndSnow } from './christmas.js?v=60';
-import { createZhongliNeighborhood } from './neighborhood.js?v=63';
+import { createChristmasAndSnow } from './christmas.js?v=64';
+import { createZhongliNeighborhood } from './neighborhood.js?v=64';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -1906,28 +1906,41 @@ document.getElementById('btn-bgm-menu')?.addEventListener('click', (e) => {
   showInfo(playing ? '聖誕配樂播放中' : '已暫停配樂', playing ? '溫馨八音盒聖誕旋律陪伴你與阿鵝。' : '背景配樂已關閉。');
 });
 
-document.getElementById('btn-toggle-neighborhood')?.addEventListener('click', (e) => {
-  const next = !neighborhood.isVisible();
-  neighborhood.setVisible(next);
-  e.currentTarget.classList.toggle('active', next);
-  const lbl = e.currentTarget.querySelector('span');
-  if (lbl) lbl.textContent = next ? '中壢戶外街區：開啟中' : '中壢戶外街區：已隱藏';
-  showInfo(next ? '已開啟中壢戶外街區' : '已隱藏中壢戶外街區', next ? '民權經典周邊光明公園、老街溪、古華飯店與遠東 SOGO（含真實地形起伏）已顯示。' : '已隱藏戶外建築與地形。');
+// ── Display Layers Card (顯示圖層卡片) ──────────────────────────────────
+const btnLayerToggle = document.getElementById('btn-layer-card-toggle');
+const layerCard = document.getElementById('layer-card');
+btnLayerToggle?.addEventListener('click', () => {
+  if (!layerCard) return;
+  const open = layerCard.style.display === 'flex';
+  layerCard.style.display = open ? 'none' : 'flex';
+  btnLayerToggle.classList.toggle('active', !open);
+});
+document.getElementById('layer-world')?.addEventListener('change', (e) => {
+  neighborhood.setVisible(e.target.checked);
+});
+document.getElementById('layer-labels')?.addEventListener('change', (e) => {
+  neighborhood.setLabelsVisible(e.target.checked);
+});
+document.getElementById('layer-npc')?.addEventListener('change', (e) => {
+  neighborhood.setNpcVisible(e.target.checked);
+});
+document.getElementById('layer-fx')?.addEventListener('change', (e) => {
+  const on = e.target.checked;
+  neighborhood.setDynamicEffects(on);
+  xmas.setDynamicEffects?.(on);
 });
 
 document.getElementById('btn-aerial-zhongli')?.addEventListener('click', () => {
   if (isPlayer2Mode) exitPlayer2Mode?.();
   if (!neighborhood.isVisible()) {
     neighborhood.setVisible(true);
-    const tb = document.getElementById('btn-toggle-neighborhood');
-    tb?.classList.add('active');
-    const lbl = tb?.querySelector('span');
-    if (lbl) lbl.textContent = '中壢戶外街區：開啟中';
+    const lw = document.getElementById('layer-world');
+    if (lw) lw.checked = true;
   }
   if (roomTitleMenu) roomTitleMenu.classList.remove('open');
   camTween = {
     startPos: camera.position.clone(),
-    endPos: new THREE.Vector3(240, 235, -240),
+    endPos: new THREE.Vector3(260, 240, -250),
     startTarget: controls.target.clone(),
     endTarget: new THREE.Vector3(-120, -10, -20),
     t: 0
@@ -3131,6 +3144,7 @@ function animate() {
   room.update(dt);
   chars.update(dt, elapsed);
   xmas.update(dt, elapsed);
+  neighborhood.update(dt, elapsed);
   if (activePickupAnim) {
     activePickupAnim.t += dt;
     const u = Math.min(1, activePickupAnim.t / activePickupAnim.dur);
