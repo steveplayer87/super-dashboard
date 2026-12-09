@@ -196,11 +196,11 @@ function buildCurbedRibbonGeo(pts, width, yOffset, skirtDepth, getBankY, stepLen
   return geo;
 }
 
-// Dashed road center lane markings using IDENTICAL road crown sampling + clean +0.16m vertical lift -> ZERO z-fighting!
-function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY) {
+// Dashed or solid road lane markings at any lateral offset using IDENTICAL road crown sampling -> ZERO z-fighting!
+function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY, lateralOffset = 0, solid = false) {
   const positions = [];
-  const dashLen = 4.2;
-  const gapLen = 4.8;
+  const dashLen = solid ? 1000 : 4.2;
+  const gapLen = solid ? 0 : 4.8;
   const halfRoadW = roadW * 0.5;
   const lift = roadYOffset + 0.16;
   let accum = 0;
@@ -208,13 +208,33 @@ function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY) {
     const [ax, az] = pts[i - 1];
     const [bx, bz] = pts[i];
     const segLen = Math.hypot(bx - ax, bz - az);
-    if (segLen < 1) continue;
+    if (segLen < 0.8) continue;
     const ux = (bx - ax) / segLen;
     const uz = (bz - az) / segLen;
     const nxUnit = -uz;
     const nzUnit = ux;
+    const ox = nxUnit * lateralOffset;
+    const oz = nzUnit * lateralOffset;
     const nx = nxUnit * (dashW * 0.5);
     const nz = nzUnit * (dashW * 0.5);
+
+    if (solid) {
+      const steps = Math.max(1, Math.ceil(segLen / 6));
+      for (let s = 0; s < steps; s++) {
+        const t0 = s / steps, t1 = (s + 1) / steps;
+        const cx0 = ax + (bx - ax) * t0, cz0 = az + (bz - az) * t0;
+        const cx1 = ax + (bx - ax) * t1, cz1 = az + (bz - az) * t1;
+        const y0 = sampleRoadTopY(cx0, cz0, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+        const y1 = sampleRoadTopY(cx1, cz1, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+        const x0 = cx0 + ox, z0 = cz0 + oz;
+        const x1 = cx1 + ox, z1 = cz1 + oz;
+        positions.push(
+          x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz,
+          x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz
+        );
+      }
+      continue;
+    }
 
     let d = 0;
     while (d < segLen) {
@@ -222,10 +242,12 @@ function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY) {
       if (cyclePos < dashLen) {
         const take = Math.min(dashLen - cyclePos, segLen - d);
         if (take > 0.6) {
-          const x0 = ax + ux * d, z0 = az + uz * d;
-          const x1 = ax + ux * (d + take), z1 = az + uz * (d + take);
-          const y0 = sampleRoadTopY(x0, z0, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
-          const y1 = sampleRoadTopY(x1, z1, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+          const cx0 = ax + ux * d, cz0 = az + uz * d;
+          const cx1 = ax + ux * (d + take), cz1 = az + uz * (d + take);
+          const y0 = sampleRoadTopY(cx0, cz0, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+          const y1 = sampleRoadTopY(cx1, cz1, nxUnit, nzUnit, halfRoadW, getBankY) + lift;
+          const x0 = cx0 + ox, z0 = cz0 + oz;
+          const x1 = cx1 + ox, z1 = cz1 + oz;
           positions.push(
             x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz,
             x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz
@@ -243,6 +265,23 @@ function buildLaneDashGeo(pts, roadW, dashW, roadYOffset, getBankY) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.computeVertexNormals();
   return geo;
+}
+
+// Raised sidewalk ribbon offset to the left (+1) or right (-1) edge of a road
+function buildSidewalkGeo(pts, roadW, swW, roadYOffset, getBankY, side = 1) {
+  if (pts.length < 2) return null;
+  const offset = (roadW * 0.5 + swW * 0.5) * side;
+  const shifted = [];
+  for (let i = 0; i < pts.length; i++) {
+    const prev = pts[Math.max(0, i - 1)];
+    const next = pts[Math.min(pts.length - 1, i + 1)];
+    let dx = next[0] - prev[0], dz = next[1] - prev[1];
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len; dz /= len;
+    const nx = -dz, nz = dx;
+    shifted.push([pts[i][0] + nx * offset, pts[i][1] + nz * offset]);
+  }
+  return buildCurbedRibbonGeo(shifted, swW, roadYOffset + 0.16, 0.95, getBankY, 7);
 }
 
 // Procedural 民權經典 二丁掛 facade texture (warm champagne-beige / taupe tile + dark-framed windows & balcony bands)
@@ -503,7 +542,7 @@ export function createZhongliNeighborhood(scene, register) {
     depthWrite: false,
     fog: false
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 20), skyMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2400, 32, 20), skyMat);
   skyDome.renderOrder = -100;
   scene.add(skyDome);
 
@@ -568,17 +607,58 @@ export function createZhongliNeighborhood(scene, register) {
       return false;
     };
 
-    // Collect clipped river polylines
+    // Pre-transform school polygons (新明國小 etc.) for zero-flicker vertex-painted campus ground
+    const schoolPolys = [];
+    for (const sc of data.schools || []) {
+      if (!sc.p || sc.p.length < 3) continue;
+      const pts = sc.p.map(toWorldPt);
+      const st = polyStats(pts);
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [px, pz] of pts) {
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      schoolPolys.push({ pts, st, minX, maxX, minZ, maxZ, name: sc.n || '' });
+    }
+
+    const isInsideAnySchool = (vx, vz) => {
+      for (const s of schoolPolys) {
+        if (vx < s.minX || vx > s.maxX || vz < s.minZ || vz > s.maxZ) continue;
+        if (pointInPoly(vx, vz, s.pts)) return true;
+      }
+      return false;
+    };
+
+    // Collect ONLY the single main 老街溪 river channel (drop stray tiny ponds/polygons!) + O(1) bbox cull
     const riverSegs = [];
+    let rMinX = Infinity, rMaxX = -Infinity, rMinZ = Infinity, rMaxZ = -Infinity;
     for (const w of data.waters || []) {
+      if (w.wType !== 'river' && !(w.n && w.n.includes('老街溪'))) continue;
       const wPts = w.p.map(toWorldPt);
-      const segs = clipPolylineToBounds(wPts, bounds, 24);
+      const segs = clipPolylineToBounds(wPts, bounds, 30);
       for (const seg of segs) {
-        if (seg.length >= 2) riverSegs.push(seg);
+        if (seg.length < 2) continue;
+        // Simplify river polyline (keep points >= 10m apart) so terrain carving is ultra-fast (< 30ms)
+        const simp = [seg[0]];
+        for (let i = 1; i < seg.length - 1; i++) {
+          const prev = simp[simp.length - 1];
+          if (Math.hypot(seg[i][0] - prev[0], seg[i][1] - prev[1]) >= 10) simp.push(seg[i]);
+        }
+        simp.push(seg[seg.length - 1]);
+        riverSegs.push(simp);
+        for (const [rx, rz] of simp) {
+          if (rx < rMinX) rMinX = rx;
+          if (rx > rMaxX) rMaxX = rx;
+          if (rz < rMinZ) rMinZ = rz;
+          if (rz > rMaxZ) rMaxZ = rz;
+        }
       }
     }
 
     const distToRiver = (x, z) => {
+      if (x < rMinX - 24 || x > rMaxX + 24 || z < rMinZ - 24 || z > rMaxZ + 24) return 999;
       let best = Infinity;
       for (const seg of riverSegs) {
         for (let i = 1; i < seg.length; i++) {
@@ -630,11 +710,11 @@ export function createZhongliNeighborhood(scene, register) {
     };
     terrainQuery = getGroundY;
 
-    // ── 1. High-Res Undulating 3D Terrain Mesh (Park Turf Vertex-Painted Directly -> ZERO Flicker!) ──
+    // ── 1. Fast Undulating 3D Terrain Mesh (Park Turf & School Campus Vertex-Painted -> ZERO Flicker!) ──
     const widthX = bounds.xMax - bounds.xMin;
     const widthZ = bounds.zMax - bounds.zMin;
-    const segX = 160;
-    const segZ = 132;
+    const segX = 96;
+    const segZ = 80;
     const terrainGeo = new THREE.PlaneGeometry(widthX, widthZ, segX, segZ);
     terrainGeo.rotateX(-Math.PI / 2);
     const centerX = (bounds.xMin + bounds.xMax) * 0.5;
@@ -645,6 +725,7 @@ export function createZhongliNeighborhood(scene, register) {
     const colors = new Float32Array(posAttr.count * 3);
     const cBed = new THREE.Color(0x3a5260);
     const cPark = new THREE.Color(0x73ac62);
+    const cSchool = new THREE.Color(0xe5d7ba);
     const cLow = new THREE.Color(0xb7c9a8);
     const cMid = new THREE.Color(0xd5ccb9);
     const cHigh = new THREE.Color(0xe3d9c6);
@@ -661,6 +742,8 @@ export function createZhongliNeighborhood(scene, register) {
         tmpCol.copy(cBed).lerp(cLow, smoothstep(7, 14, dr));
       } else if (isInsideAnyPark(vx, vz)) {
         tmpCol.copy(cPark);
+      } else if (isInsideAnySchool(vx, vz)) {
+        tmpCol.copy(cSchool);
       } else {
         const rel = getRawRelElev(vx, vz);
         if (rel < 0) tmpCol.copy(cLow).lerp(cMid, Math.max(0, Math.min(1, (rel + 9) / 9)));
@@ -733,10 +816,10 @@ export function createZhongliNeighborhood(scene, register) {
       );
     }
 
-    // ── 3. 老街溪 (Deep Carved Channel + Translucent Water) ─────────────
+    // ── 3. 老街溪 (Single Clean Deep River Channel + Translucent Water) ──
     const waterGeos = [];
     for (const seg of riverSegs) {
-      const rGeo = buildCurbedRibbonGeo(seg, 18.5, -1.25, 0, getBankY, 8);
+      const rGeo = buildCurbedRibbonGeo(seg, 18.5, -1.25, 0, getBankY, 10);
       if (rGeo) waterGeos.push(prepForMerge(rGeo));
     }
     if (waterGeos.length > 0) {
@@ -745,64 +828,130 @@ export function createZhongliNeighborhood(scene, register) {
         roughness: 0.16,
         metalness: 0.22,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.84,
         emissive: 0x0b344d,
         emissiveIntensity: 0.24
       });
       worldGroup.add(new THREE.Mesh(mergeGeometries(waterGeos, false), waterMaterial));
     }
 
-    // ── 4. Roads + Zero-Flicker Lane Markings + Bridges with Guardrails ──
+    // ── 3B. 新明國小 操場紅土跑道與草地 (Open field at x: 355, z: -280) ──
+    {
+      const tx = 355, tz = -280;
+      const ty = getBankY(tx, tz) + 0.35;
+      const trackShape = new THREE.Shape();
+      trackShape.absellipse(0, 0, 44, 27, 0, Math.PI * 2, false, 0);
+      const trackGeo = new THREE.ShapeGeometry(trackShape, 28);
+      trackGeo.rotateX(-Math.PI / 2);
+      trackGeo.translate(tx, ty, tz);
+      worldGroup.add(new THREE.Mesh(trackGeo, new THREE.MeshStandardMaterial({
+        color: 0xc2543e, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      })));
+
+      const fieldShape = new THREE.Shape();
+      fieldShape.absellipse(0, 0, 34, 17, 0, Math.PI * 2, false, 0);
+      const fieldGeo = new THREE.ShapeGeometry(fieldShape, 24);
+      fieldGeo.rotateX(-Math.PI / 2);
+      fieldGeo.translate(tx, ty + 0.06, tz);
+      worldGroup.add(new THREE.Mesh(fieldGeo, new THREE.MeshStandardMaterial({
+        color: 0x629e52, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      })));
+    }
+
+    // ── 4. Roads (元化路 4 Lanes + Sidewalks, 光輝二街 Alley Sidewalks, ONLY ONE Bridge over 老街溪!) ──
     const majorRoadGeos = [];
     const minorRoadGeos = [];
+    const sidewalkGeos = [];
     const laneMarkGeos = [];
+    const yellowLineGeos = [];
     const bridgeRailGeos = [];
     const driveablePaths = [];
 
     for (const r of data.roads || []) {
       const rPts = r.p.map(toWorldPt);
-      const segs = clipPolylineToBounds(rPts, bounds, 10);
-      const isMajor = r.w >= 8.5;
-      const roadW = isMajor
-        ? Math.min(10.2, Math.max(5.8, r.w * 0.68))
-        : Math.min(4.8, Math.max(2.6, r.w * 0.64));
-      const roadYOff = isMajor ? 0.68 : 0.52;
+      const segs = clipPolylineToBounds(rPts, bounds, 12);
+      const rName = r.n || '';
+      const isBridge = rName.includes('新明橋');
+      const isYuanhua = isBridge || (/^元化路/.test(rName) && !rName.includes('巷'));
+      const isGuanghui2 = rName.includes('光輝二街') && !rName.includes('巷');
+      const isMajor = isYuanhua || r.w >= 8.5 || (rName.includes('新明路') && !rName.includes('巷'));
+      const roadW = isYuanhua
+        ? 14.4 // 4 full lanes (3.6m × 4)
+        : isMajor
+          ? Math.min(10.2, Math.max(6.4, r.w * 0.72))
+          : Math.min(4.8, Math.max(2.6, r.w * 0.64));
+      const roadYOff = isYuanhua ? 0.74 : isMajor ? 0.66 : 0.50;
 
       for (const seg of segs) {
-        const g = buildCurbedRibbonGeo(seg, roadW, roadYOff, 0.90, getBankY, 6);
-        if (!g) continue;
-        if (isMajor) {
-          majorRoadGeos.push(prepForMerge(g));
-          const lm = buildLaneDashGeo(seg, roadW, 0.30, roadYOff, getBankY);
-          if (lm) laneMarkGeos.push(prepForMerge(lm));
-          if (seg.length >= 3) driveablePaths.push({ pts: seg, name: r.n || '' });
-        } else {
-          minorRoadGeos.push(prepForMerge(g));
+        // Prevent stray minor footways / parallel service roads from creating duplicate bridges over 老街溪
+        if (!isBridge && !isYuanhua) {
+          let crossesRiver = false;
+          for (const [px, pz] of seg) {
+            if (distToRiver(px, pz) < 14.5) { crossesRiver = true; break; }
+          }
+          if (crossesRiver && !isMajor) continue;
         }
 
-        // Bridges over 老街溪 with white concrete guardrails (護欄)
-        for (let i = 1; i < seg.length; i++) {
-          const [ax, az] = seg[i - 1];
-          const [bx, bz] = seg[i];
-          const mx = (ax + bx) * 0.5;
-          const mz = (az + bz) * 0.5;
-          if (distToRiver(mx, mz) < 15.5) {
-            const dx = bx - ax, dz = bz - az;
-            const len = Math.hypot(dx, dz);
-            if (len < 1.5) continue;
-            const ux = dx / len, uz = dz / len;
-            const nx = -uz, nz = ux;
-            const halfW = roadW * 0.5 + 0.35;
-            const baseY = Math.max(getBankY(ax, az), getBankY(bx, bz)) + roadYOff;
-            const yaw = Math.atan2(dx, dz);
-            for (const side of [-1, 1]) {
-              const rx = mx + nx * halfW * side;
-              const rz = mz + nz * halfW * side;
-              const rail = new THREE.BoxGeometry(0.32, 1.05, len + 0.4);
-              rail.rotateY(yaw);
-              rail.translate(rx, baseY + 0.52, rz);
-              bridgeRailGeos.push(prepForMerge(rail));
+        const g = buildCurbedRibbonGeo(seg, roadW, roadYOff, 0.95, getBankY, 7);
+        if (!g) continue;
+
+        if (isYuanhua) {
+          majorRoadGeos.push(prepForMerge(g));
+          // Double-yellow solid centerline
+          const yl1 = buildLaneDashGeo(seg, roadW, 0.16, roadYOff, getBankY, 0.22, true);
+          const yl2 = buildLaneDashGeo(seg, roadW, 0.16, roadYOff, getBankY, -0.22, true);
+          if (yl1) yellowLineGeos.push(prepForMerge(yl1));
+          if (yl2) yellowLineGeos.push(prepForMerge(yl2));
+          // 2 dashed white lane dividers -> 4 lanes!
+          const wl1 = buildLaneDashGeo(seg, roadW, 0.24, roadYOff, getBankY, 3.6, false);
+          const wl2 = buildLaneDashGeo(seg, roadW, 0.24, roadYOff, getBankY, -3.6, false);
+          if (wl1) laneMarkGeos.push(prepForMerge(wl1));
+          if (wl2) laneMarkGeos.push(prepForMerge(wl2));
+          // Sidewalks (人行道) on BOTH sides of 元化路 & 新明橋
+          const swW = 2.2;
+          const swL = buildSidewalkGeo(seg, roadW, swW, roadYOff, getBankY, 1);
+          const swR = buildSidewalkGeo(seg, roadW, swW, roadYOff, getBankY, -1);
+          if (swL) sidewalkGeos.push(prepForMerge(swL));
+          if (swR) sidewalkGeos.push(prepForMerge(swR));
+          if (seg.length >= 2) driveablePaths.push({ pts: seg, name: rName });
+
+          // ONLY ONE bridge with white concrete guardrails (新明橋 over 老街溪)
+          if (isBridge) {
+            for (let i = 1; i < seg.length; i++) {
+              const [ax, az] = seg[i - 1];
+              const [bx, bz] = seg[i];
+              const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+              const dx = bx - ax, dz = bz - az;
+              const len = Math.hypot(dx, dz);
+              if (len < 1.5) continue;
+              const ux = dx / len, uz = dz / len;
+              const nx = -uz, nz = ux;
+              const halfW = roadW * 0.5 + swW + 0.22;
+              const baseY = Math.max(getBankY(ax, az), getBankY(bx, bz)) + roadYOff + 0.16;
+              const yaw = Math.atan2(dx, dz);
+              for (const side of [-1, 1]) {
+                const rx = mx + nx * halfW * side;
+                const rz = mz + nz * halfW * side;
+                const rail = new THREE.BoxGeometry(0.36, 1.12, len + 0.5);
+                rail.rotateY(yaw);
+                rail.translate(rx, baseY + 0.56, rz);
+                bridgeRailGeos.push(prepForMerge(rail));
+              }
             }
+          }
+        } else if (isMajor) {
+          majorRoadGeos.push(prepForMerge(g));
+          const lm = buildLaneDashGeo(seg, roadW, 0.28, roadYOff, getBankY, 0, false);
+          if (lm) laneMarkGeos.push(prepForMerge(lm));
+          if (seg.length >= 3) driveablePaths.push({ pts: seg, name: rName });
+        } else {
+          minorRoadGeos.push(prepForMerge(g));
+          // Alley sidewalks (人行道) along 光輝二街 between our two community blocks!
+          if (isGuanghui2) {
+            const swL = buildSidewalkGeo(seg, roadW, 1.5, roadYOff, getBankY, 1);
+            const swR = buildSidewalkGeo(seg, roadW, 1.5, roadYOff, getBankY, -1);
+            if (swL) sidewalkGeos.push(prepForMerge(swL));
+            if (swR) sidewalkGeos.push(prepForMerge(swR));
           }
         }
       }
@@ -811,7 +960,7 @@ export function createZhongliNeighborhood(scene, register) {
     if (majorRoadGeos.length > 0) {
       const majorMesh = new THREE.Mesh(
         mergeGeometries(majorRoadGeos, false),
-        new THREE.MeshStandardMaterial({ color: 0x5c6573, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+        new THREE.MeshStandardMaterial({ color: 0x565f6d, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
       );
       majorMesh.receiveShadow = true;
       worldGroup.add(majorMesh);
@@ -822,10 +971,22 @@ export function createZhongliNeighborhood(scene, register) {
         new THREE.MeshStandardMaterial({ color: 0x868d96, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
       ));
     }
+    if (sidewalkGeos.length > 0) {
+      worldGroup.add(new THREE.Mesh(
+        mergeGeometries(sidewalkGeos, false),
+        new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+      ));
+    }
     if (laneMarkGeos.length > 0) {
       worldGroup.add(new THREE.Mesh(
         mergeGeometries(laneMarkGeos, false),
         new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
+      ));
+    }
+    if (yellowLineGeos.length > 0) {
+      worldGroup.add(new THREE.Mesh(
+        mergeGeometries(yellowLineGeos, false),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })
       ));
     }
     if (bridgeRailGeos.length > 0) {
@@ -847,19 +1008,53 @@ export function createZhongliNeighborhood(scene, register) {
     const sogoGeos = [];
     const hotelGeos = [];
     const civicGeos = [];
+    const schoolBldgGeos = [];
 
     const mqBaseGeos = [];
     const mqMidGeos = [];
     const mqCrownGeos = [];
     const mqRoofGeos = [];
+    const arcadeFloorGeos = [];
 
-    const addMinquanTower = (shape, st, baseGround, capHeight = null) => {
+    const addMinquanTower = (shape, st, baseGround, capHeight = null, arcadeOpts = null) => {
       const embed = 4.0;
       const baseH = 6.4; // 1F-2F stone podium
-      const g1 = new THREE.ExtrudeGeometry(shape, { depth: baseH + embed, bevelEnabled: false, curveSegments: 1 });
-      g1.rotateX(-Math.PI / 2);
-      g1.translate(0, baseGround - embed, 0);
-      mqBaseGeos.push(prepForMerge(g1));
+      if (arcadeOpts && arcadeOpts.recessedShape) {
+        // 1F (0..3.6m): recessed inward by 3.2m on park-facing West side (+X) -> TRUE 3D 騎樓!
+        const arcadeH = 3.6;
+        const g1a = new THREE.ExtrudeGeometry(arcadeOpts.recessedShape, { depth: arcadeH + embed, bevelEnabled: false, curveSegments: 1 });
+        g1a.rotateX(-Math.PI / 2);
+        g1a.translate(0, baseGround - embed, 0);
+        mqBaseGeos.push(prepForMerge(g1a));
+
+        // 2F (3.6..6.4m): overhangs back out to full West facade!
+        const g1b = new THREE.ExtrudeGeometry(shape, { depth: baseH - arcadeH, bevelEnabled: false, curveSegments: 1 });
+        g1b.rotateX(-Math.PI / 2);
+        g1b.translate(0, baseGround + arcadeH, 0);
+        mqBaseGeos.push(prepForMerge(g1b));
+
+        // Colonnade stone pillars along park-facing West edge (x = arcadeOpts.westX - 0.36)
+        const px = arcadeOpts.westX - 0.36;
+        const zStart = arcadeOpts.zMin + 1.2;
+        const zEnd = arcadeOpts.zMax - 1.2;
+        const span = Math.max(1, zEnd - zStart);
+        const count = Math.max(2, Math.round(span / 5.5));
+        for (let k = 0; k <= count; k++) {
+          const pz = zStart + (k / count) * span;
+          const col = new THREE.BoxGeometry(0.68, arcadeH + 0.4, 0.68);
+          col.translate(px, baseGround + arcadeH * 0.5, pz);
+          mqBaseGeos.push(prepForMerge(col));
+        }
+        // Light-gray arcade tile paving beneath the 騎樓
+        const fl = new THREE.BoxGeometry(3.6, 0.36, span + 2.4);
+        fl.translate(arcadeOpts.westX - 1.7, baseGround + 0.32, (zStart + zEnd) * 0.5);
+        arcadeFloorGeos.push(prepForMerge(fl));
+      } else {
+        const g1 = new THREE.ExtrudeGeometry(shape, { depth: baseH + embed, bevelEnabled: false, curveSegments: 1 });
+        g1.rotateX(-Math.PI / 2);
+        g1.translate(0, baseGround - embed, 0);
+        mqBaseGeos.push(prepForMerge(g1));
+      }
 
       if (capHeight !== null && capHeight <= baseH) return;
 
@@ -895,8 +1090,9 @@ export function createZhongliNeighborhood(scene, register) {
       const st = polyStats(rawPts);
       if (st.cx < bounds.xMin - 30 || st.cx > bounds.xMax + 30 || st.cz < bounds.zMin - 30 || st.cz > bounds.zMax + 30) continue;
 
-      // Building #67 IS OUR EXACT RECTANGULAR TOWER (x: -2.12..11.12, z: -2.35..27.98)!
-      if (bi === 67) {
+      // Identify Our Tower spatially (cx: 4.5, cz: 12.8, x: [-2.12, 11.12], z: [-2.35, 27.98])
+      const isOurTower = (st.cx > 0 && st.cx < 9 && st.cz > 5 && st.cz < 20);
+      if (isOurTower) {
         const baseGround = FLOOR_1F_Y - 0.16;
         // Exact real south half (embedded directly beneath our 10F home, stops cleanly below 10F floor at y = -0.35!)
         const southShape = new THREE.Shape();
@@ -918,20 +1114,39 @@ export function createZhongliNeighborhood(scene, register) {
         continue;
       }
 
-      // All surrounding 民權經典 community towers (#64 U-wing, #66 south wing, #68 east back neighbor, #59, #60):
-      // KEEP 100% ORIGINAL OSM POLYGON SHAPES + apply unified 15F 民權經典 skin!
-      const isMinquanCommunity = (bi === 64 || bi === 66 || bi === 68 || bi === 59 || bi === 60);
+      // BOTH 民權經典 AND South Block (民權極景, between 光輝二街 & 元化路二段, east of 民權路):
+      // Unified 15F 麗源建設 community towers! Plus true 1F 騎樓 on park-facing West wings (maxX > 72.5)!
+      const isMinquanCommunity = (st.cx > -42 && st.cx < 78 && st.cz > -128 && st.cz < 58);
       if (isMinquanCommunity) {
         const shape = new THREE.Shape();
         shape.moveTo(rawPts[0][0], -rawPts[0][1]);
         for (let i = 1; i < rawPts.length; i++) shape.lineTo(rawPts[i][0], -rawPts[i][1]);
         shape.closePath();
-        addMinquanTower(shape, st, getBankY(st.cx, st.cz), null);
+
+        let maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const [px, pz] of rawPts) {
+          if (px > maxX) maxX = px;
+          if (pz < minZ) minZ = pz;
+          if (pz > maxZ) maxZ = pz;
+        }
+
+        let arcadeOpts = null;
+        if (maxX > 72.5) {
+          // Carve 3.2m recessed 1F 騎樓 along the park-facing West edge (+X, facing 民權路 & 光明公園)
+          const cutX = maxX - 3.2;
+          const rShape = new THREE.Shape();
+          rShape.moveTo(Math.min(rawPts[0][0], cutX), -rawPts[0][1]);
+          for (let i = 1; i < rawPts.length; i++) rShape.lineTo(Math.min(rawPts[i][0], cutX), -rawPts[i][1]);
+          rShape.closePath();
+          arcadeOpts = { recessedShape: rShape, westX: maxX, zMin: minZ, zMax: maxZ };
+        }
+
+        addMinquanTower(shape, st, getBankY(st.cx, st.cz), null, arcadeOpts);
         continue;
       }
 
       // Normal neighborhood buildings with 騎樓 / sidewalk setback
-      const insetFactor = (b.k === 'sogo' || b.k === 'hotel') ? 0.97 : 0.91;
+      const insetFactor = (b.k === 'sogo' || b.k === 'hotel' || b.k === 'school') ? 0.97 : 0.91;
       const pts = rawPts.map(([px, pz]) => [
         st.cx + (px - st.cx) * insetFactor,
         st.cz + (pz - st.cz) * insetFactor
@@ -958,6 +1173,7 @@ export function createZhongliNeighborhood(scene, register) {
 
       if (b.k === 'sogo') sogoGeos.push(clean);
       else if (b.k === 'hotel') hotelGeos.push(clean);
+      else if (b.k === 'school' || isInsideAnySchool(st.cx, st.cz)) schoolBldgGeos.push(clean);
       else if (b.n && /運動中心|老街溪站|區公所/.test(b.n)) civicGeos.push(clean);
       else {
         const idx = Math.abs(Math.floor(st.cx * 13 + st.cz * 7)) % buckets.length;
@@ -969,6 +1185,12 @@ export function createZhongliNeighborhood(scene, register) {
     if (mqMidGeos.length > 0) worldGroup.add(new THREE.Mesh(mergeGeometries(mqMidGeos, false), minquanFacadeMat));
     if (mqCrownGeos.length > 0) worldGroup.add(new THREE.Mesh(mergeGeometries(mqCrownGeos, false), minquanCrownMat));
     if (mqRoofGeos.length > 0) worldGroup.add(new THREE.Mesh(mergeGeometries(mqRoofGeos, false), minquanRoofMat));
+    if (arcadeFloorGeos.length > 0) {
+      worldGroup.add(new THREE.Mesh(mergeGeometries(arcadeFloorGeos, false), new THREE.MeshStandardMaterial({ color: 0xd4d1cb, roughness: 0.85 })));
+    }
+    if (schoolBldgGeos.length > 0) {
+      worldGroup.add(new THREE.Mesh(mergeGeometries(schoolBldgGeos, false), new THREE.MeshStandardMaterial({ color: 0xf0dfc4, roughness: 0.78 })));
+    }
 
     buckets.forEach((arr, idx) => {
       if (arr.length === 0) return;
@@ -1100,11 +1322,14 @@ export function createZhongliNeighborhood(scene, register) {
     // ── 8. Floating Landmark Labels (Transformed via toWorldPt!) ────────
     const pinDefs = [
       { label: '民權經典（住家）', pos: [4.5, 12], h: 58, bg: '#1e293b', ac: '#f5c542', raw: true },
+      { label: '民權極景（南側社區）', pos: [42, -82], h: 58, bg: '#1e293b', ac: '#e2e8f0', raw: true },
       { label: '光明公園', pos: [15, 130], h: 18, bg: '#14532d', ac: '#86efac' },
+      { label: '新明國小', pos: [355, -280], h: 24, bg: '#7c2d12', ac: '#fdba74', raw: true },
       { label: '老街溪', pos: [10, -135], h: 16, bg: '#0c4a6e', ac: '#7dd3fc' },
       { label: '古華花園飯店', pos: [-165, 50], h: 52, bg: '#451a03', ac: '#fbbf24' },
       { label: 'A22 老街溪站', pos: [245, -145], h: 26, bg: '#3b0764', ac: '#d8b4fe' },
       { label: '遠東 SOGO 中壢店', pos: [92, -595], h: 60, bg: '#7f1d1d', ac: '#fca5a5' },
+      { label: '元化路267巷', pos: [-960, -420], h: 24, bg: '#1e3a8a', ac: '#93c5fd', raw: true },
       { label: '中壢國民運動中心', pos: [-55, 225], h: 24, bg: '#134e4a', ac: '#5eead4' }
     ];
     for (const pin of pinDefs) {
@@ -1135,13 +1360,19 @@ export function createZhongliNeighborhood(scene, register) {
     return { x: path.pts[0][0], z: path.pts[0][1], ux: 1, uz: 0 };
   }
 
-  fetch('./assets/zhongli_neighborhood.json?v=65')
+  fetch('./assets/zhongli_neighborhood.json?v=66')
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     })
     .then((data) => {
-      buildFromData(data);
+      setTimeout(() => {
+        try {
+          buildFromData(data);
+        } catch (err) {
+          console.error('[ZhongliNeighborhood] Failed to build scene:', err);
+        }
+      }, 80);
     })
     .catch((err) => {
       console.warn('[ZhongliNeighborhood] Failed to load map data:', err);

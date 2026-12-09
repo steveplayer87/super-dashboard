@@ -10,7 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=65';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=60';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=65';
+import { createZhongliNeighborhood } from './neighborhood.js?v=66';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -20,9 +20,9 @@ preloadGuitarSamples();
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.FogExp2(0x0b0e14, 0.0014);
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.0011);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 1600);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 2600);
 camera.position.set(0.4, 4.7, 5.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
