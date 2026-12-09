@@ -5709,7 +5709,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v47 · 3D 虛擬房間首頁與 Spotify 橋接</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v48 · 廣角第一人稱、水晶吊燈橘燈與 Spotify 原生 SDK</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,7 +6692,7 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v47</h2>
+    <h2 id="updateNotesTitle">已更新至 v48</h2>
     <div class="update-notes-list">
       <div class="update-notes-group"><strong>新增（v46）</strong><ul><li>鍵盤交通標誌新增「路牌」分頁，支援向量化國道、省道、快速公路與市縣道自訂數字與甲乙丙丁支線，內嵌美規公路字體（FHWA Series D）</li></ul></div>
       <div class="update-notes-group"><strong>修正（v45）</strong><ul><li>補上鍵盤延伸目標的 Resources 建置階段，修正交通標誌分頁找不到圖檔的問題</li></ul></div>
@@ -8852,7 +8852,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v47';
+  var APP_VERSION = 'v48';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -15528,7 +15528,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     box-shadow: 0 6px 20px rgba(0,0,0,0.35);
     cursor: pointer;
   }
-  body.vr-home-active #vrQuickToggleBtn { display: inline-flex; }
+  body.vr-home-active #vrQuickToggleBtn { display: none !important; }
   #vrQuickDrawerBackdrop {
     display: none;
     position: fixed;
@@ -15638,6 +15638,12 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     };
     window.switchTab = window.switchPage;
   }
+
+  window.addEventListener('message', function(e) {
+    if (e && e.data && e.data.type === 'open-quick-drawer') {
+      setDrawerOpen(true);
+    }
+  });
 
   window.onSpotifyRemoteState = function(payload) {
     try {

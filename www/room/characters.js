@@ -9,32 +9,39 @@ export const OUTFITS = [
 ];
 
 const MOOD_LINES = [
-  '今天房間的聖誕燈好溫馨…',
-  '阿鵝不要再踩我的零食地毯了',
-  '想彈一段 Stratocaster 電吉他！',
-  '窗外對面大樓也在下雪嗎？',
-  '該打開電腦看看專案伺服器了',
-  '這條聖誕圍巾暖呼呼的～',
-  '等等去前陽台幫阿鵝換戲水盆的水',
-  '水藍色的電吉他越看越帥',
-  '今天要穿衣架上哪一件出門好呢？',
-  '床加長之後翻身超舒服的',
-  '好想去客廳沙發癱著看電視',
-  '書架上的星戰樂高盒積灰塵了沒？',
-  '去餐廳倒杯水順便看看冰箱有什麼',
-  '鋼琴書房那台直立鋼琴好像該調音了',
-  '阿鵝剛剛是不是又偷偷跑去陽台看花？',
-  '這組 6 圓洞櫃真的超能裝東西',
-  '肚子有點餓，晚上叫外送還是自己煮？',
-  '羅馬簾拉起來看夜景超有氣氛',
-  '寫程式寫累了來彈一段和弦放鬆一下',
-  '洗衣籃滿了，等等拿到工作陽台洗衣服',
-  '卡比跟廚師企鵝今天看起來也很有精神',
-  '海豹抱枕跟綠龍寶寶今天感情不錯喔',
-  '冷氣吹起來剛剛好，不想離開房間了',
-  '等等打開手機看一下 Railmap 路線圖',
-  '前陽台那排盆栽長得越來越茂盛了',
-  '偶爾把其他房間外牆打開巡邏一下也挺有趣'
+  { icon: 'sparkle', text: '今天房間的聖誕燈好溫馨...' },
+  { icon: 'duck', text: '阿鵝不要再踩我的零食地毯了...' },
+  { icon: 'music', text: '想彈一段 Stratocaster 電吉他...' },
+  { icon: 'snow', text: '窗外對面大樓也在下雪嗎...' },
+  { icon: 'coffee', text: '該打開電腦看看專案伺服器了...' },
+  { icon: 'heart', text: '這條聖誕圍巾暖呼呼的...' },
+  { icon: 'duck', text: '等等去前陽台幫阿鵝換戲水盆的水...' },
+  { icon: 'music', text: '水藍色的電吉他越看越帥...' },
+  { icon: 'star', text: '今天要穿衣架上哪一件出門好呢...' },
+  { icon: 'sleep', text: '床加長之後翻身超舒服的...' },
+  { icon: 'coffee', text: '好想去客廳沙發癱著看電視...' },
+  { icon: 'star', text: '書架上的星戰樂高盒積灰塵了沒...' },
+  { icon: 'coffee', text: '去餐廳倒杯水順便看看冰箱有什麼...' },
+  { icon: 'music', text: '鋼琴書房那台直立鋼琴好像該調音了...' },
+  { icon: 'duck', text: '阿鵝剛剛是不是又偷偷跑去陽台看花...' },
+  { icon: 'sparkle', text: '這組 6 圓洞櫃真的超能裝東西...' },
+  { icon: 'coffee', text: '肚子有點餓，晚上叫外送還是自己煮...' },
+  { icon: 'snow', text: '羅馬簾拉起來看夜景超有氣氛...' },
+  { icon: 'music', text: '寫程式寫累了來彈一段和弦放鬆一下...' },
+  { icon: 'star', text: '洗衣籃滿了，等等拿到工作陽台洗衣服...' },
+  { icon: 'heart', text: '卡比跟廚師企鵝今天看起來也很有精神...' },
+  { icon: 'heart', text: '海豹抱枕跟綠龍寶寶今天感情不錯喔...' },
+  { icon: 'sleep', text: '冷氣吹起來剛剛好，不想離開房間了...' },
+  { icon: 'star', text: '等等打開手機看一下超級儀表板...' },
+  { icon: 'sparkle', text: '前陽台那排盆栽長得越來越茂盛了...' },
+  { icon: 'sparkle', text: '偶爾搭電梯去樓下散散步也挺有趣...' }
+];
+
+const GOOSE_LINES = [
+  '呱呱呱...',
+  '呱呱...',
+  '呱呱呱呱...',
+  '呱... 呱呱...'
 ];
 
 export function createCharacters(scene, register, onMood = () => {}) {
@@ -148,10 +155,15 @@ export function createCharacters(scene, register, onMood = () => {}) {
   cupR.position.set(0.135, 0, 0);
 
   headGroup.add(head, hair, pEyeL, pEyeR, band, cupL, cupR);
-  // Hand carry anchor in front of player for picked-up objects
+  // Hand carry anchor attached directly to RIGHT HAND (shoulderR) so held items sit cleanly in the right hand!
   const carryAnchor = new THREE.Group();
-  carryAnchor.position.set(0, 0.36, 0.24);
-  playerBody.add(hipL, hipR, torso, shoulderL, shoulderR, scarfGroup, headGroup, carryAnchor);
+  carryAnchor.position.set(0.03, -0.22, 0.08);
+  shoulderR.add(carryAnchor);
+  let isHoldingItem = false;
+  function setHoldingItem(holding) {
+    isHoldingItem = !!holding;
+  }
+  playerBody.add(hipL, hipR, torso, shoulderL, shoulderR, scarfGroup, headGroup);
   playerBody.scale.setScalar(1.8);
   playerGroup.position.set(0.18, 0, -0.55);
   scene.add(playerGroup);
@@ -395,9 +407,12 @@ export function createCharacters(scene, register, onMood = () => {}) {
   let gooseTarget = new THREE.Vector3(-0.1, 0.032, 0.15);
   let gooseWait = 2.0;
   let gooseExcited = 0;
+  let gooseMoodCooldown = 9.5;
 
-  register(gooseRoot, 'goose', '阿鵝（聖誕特別版）', '嘎嘎！阿鵝正在房間裡散步，點擊可以摸摸牠！', () => {
+  register(gooseRoot, 'goose', '阿鵝（聖誕特別版）', '呱呱呱！阿鵝正在房間裡散步，點擊可以摸摸牠！', () => {
     gooseExcited = 1.2;
+    const quack = GOOSE_LINES[Math.floor(Math.random() * GOOSE_LINES.length)];
+    onMood({ icon: 'duck', speaker: '阿鵝', text: quack });
   });
 
   const gltfLoader = new GLTFLoader();
@@ -677,6 +692,19 @@ export function createCharacters(scene, register, onMood = () => {}) {
           playerGroup.position.y += Math.abs(Math.sin(p * Math.PI * 2)) * 0.18;
         }
       }
+      // Keep right arm naturally raised forward when holding an object so it never clips into body!
+      if (isHoldingItem && playerState !== 'phone') {
+        shoulderR.rotation.x = THREE.MathUtils.lerp(shoulderR.rotation.x, -0.72, Math.min(1, dt * 10));
+        shoulderR.rotation.z = THREE.MathUtils.lerp(shoulderR.rotation.z, 0.12, Math.min(1, dt * 10));
+      }
+    }
+
+    // Periodic 阿鵝 speech ("呱呱呱...")
+    gooseMoodCooldown -= dt;
+    if (gooseMoodCooldown <= 0) {
+      gooseMoodCooldown = 14.0 + Math.random() * 10.0;
+      const quack = GOOSE_LINES[Math.floor(Math.random() * GOOSE_LINES.length)];
+      onMood({ icon: 'duck', speaker: '阿鵝', text: quack });
     }
 
     // Goose autonomous waddle (lifts feet cleanly without floor clipping!)
@@ -760,6 +788,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
     setCollisionChecker,
     setExternalPosition,
     carryAnchor,
+    setHoldingItem,
     gooseRoot,
     setPlayerTarget,
     setPlayerPath,

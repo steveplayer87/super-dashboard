@@ -910,7 +910,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       tvCtx.fillStyle = '#fef08a';
       tvCtx.font = 'bold 14px sans-serif';
       const scrollX = 320 - ((t * 55) % 480);
-      tvCtx.fillText('今日桃園中壢多雲涼爽，聖誕跨年活動陸續點燈中！', scrollX, 165);
+      tvCtx.fillText('今日中壢多雲涼爽，聖誕跨年活動陸續點燈中！', scrollX, 165);
       tvScreenMat.emissiveIntensity = 0.95;
       tvLight.color.setHex(0x60a5fa);
       tvLight.intensity = 0.55;
@@ -2620,7 +2620,27 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     '大門木櫃右側的復古座鐘！',
     otherRoomsGroup
   );
-  // Crystal Chandelier hanging directly above the round dining table & gingerbread house
+  // Crystal Chandelier hanging directly above the round dining table & gingerbread house (toggleable warm orange light!)
+  const chandelierLight = new THREE.PointLight(0xff8c2b, 0, 7.5, 1.5);
+  chandelierLight.position.set(1.85, 2.02, 8.45);
+  const chandelierGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffd29d,
+    emissive: 0xff7b1a,
+    emissiveIntensity: 0,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.85
+  });
+  const chandelierGlowCore = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), chandelierGlowMat);
+  chandelierGlowCore.position.set(1.85, 2.08, 8.45);
+  otherRoomsGroup.add(chandelierLight, chandelierGlowCore);
+  let chandelierLightOn = false;
+  function toggleChandelierLight() {
+    chandelierLightOn = !chandelierLightOn;
+    chandelierLight.intensity = chandelierLightOn ? 2.4 : 0;
+    chandelierGlowMat.emissiveIntensity = chandelierLightOn ? 2.2 : 0;
+    return chandelierLightOn;
+  }
   loadAssetGLB(
     './crystal_chandelier.glb',
     0.66,
@@ -2628,7 +2648,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     0,
     'dining_chandelier',
     '餐廳水晶吊燈',
-    '懸掛在圓形餐桌與薑餅屋正上方的華麗水晶吊燈！',
+    '點擊可開關暖橘色吊燈光源！',
     otherRoomsGroup
   );
   roomGroup.add(makeBox(0.16, 0.22, 0.14, new THREE.MeshStandardMaterial({ color: 0x9c6644 }), 0.44, 2.05, -2.08));
@@ -4000,6 +4020,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     getCurrentFloor: () => currentFloor,
     fanBlades,
     fanBulbMat,
+    toggleChandelierLight,
     interactables,
     stickerTargets,
     register,

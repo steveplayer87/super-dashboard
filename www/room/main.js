@@ -152,10 +152,33 @@ function showInfo(title, desc) {
   infoTimer = setTimeout(() => infoCard.classList.remove('visible'), 3600);
 }
 
+const PIXEL_ICONS = {
+  sparkle:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="3" y="0" width="2" height="2" fill="#fde047"/><rect x="3" y="6" width="2" height="2" fill="#fde047"/><rect x="0" y="3" width="2" height="2" fill="#fde047"/><rect x="6" y="3" width="2" height="2" fill="#fde047"/><rect x="2" y="2" width="4" height="4" fill="#fef08a"/></svg>',
+  duck:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="2" y="1" width="3" height="3" fill="#ffffff"/><rect x="5" y="2" width="2" height="1" fill="#f97316"/><rect x="4" y="2" width="1" height="1" fill="#0f172a"/><rect x="1" y="4" width="5" height="2" fill="#ffffff"/><rect x="2" y="6" width="1" height="1" fill="#f97316"/><rect x="4" y="6" width="1" height="1" fill="#f97316"/></svg>',
+  music:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="3" y="1" width="4" height="1" fill="#38bdf8"/><rect x="3" y="2" width="1" height="4" fill="#38bdf8"/><rect x="6" y="2" width="1" height="3" fill="#38bdf8"/><rect x="1" y="5" width="3" height="2" fill="#7dd3fc"/><rect x="4" y="4" width="3" height="2" fill="#7dd3fc"/></svg>',
+  snow:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="3" y="0" width="2" height="8" fill="#bae6fd"/><rect x="0" y="3" width="8" height="2" fill="#bae6fd"/><rect x="1" y="1" width="2" height="2" fill="#e0f2fe"/><rect x="5" y="5" width="2" height="2" fill="#e0f2fe"/><rect x="5" y="1" width="2" height="2" fill="#e0f2fe"/><rect x="1" y="5" width="2" height="2" fill="#e0f2fe"/></svg>',
+  coffee:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="2" y="0" width="1" height="2" fill="#cbd5e1"/><rect x="4" y="0" width="1" height="2" fill="#cbd5e1"/><rect x="1" y="3" width="5" height="4" fill="#d97706"/><rect x="6" y="4" width="1" height="2" fill="#d97706"/><rect x="2" y="3" width="3" height="1" fill="#fef3c7"/></svg>',
+  heart:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="1" y="1" width="2" height="2" fill="#fb7185"/><rect x="5" y="1" width="2" height="2" fill="#fb7185"/><rect x="0" y="2" width="8" height="2" fill="#f43f5e"/><rect x="1" y="4" width="6" height="1" fill="#f43f5e"/><rect x="2" y="5" width="4" height="1" fill="#e11d48"/><rect x="3" y="6" width="2" height="1" fill="#e11d48"/></svg>',
+  sleep:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="1" y="1" width="4" height="1" fill="#a5b4fc"/><rect x="3" y="2" width="1" height="1" fill="#a5b4fc"/><rect x="2" y="3" width="1" height="1" fill="#a5b4fc"/><rect x="1" y="4" width="4" height="1" fill="#a5b4fc"/><rect x="5" y="4" width="2" height="1" fill="#c7d2fe"/><rect x="5" y="6" width="2" height="1" fill="#c7d2fe"/></svg>',
+  star:
+    '<svg class="pixel-emoji" viewBox="0 0 8 8"><rect x="3" y="0" width="2" height="2" fill="#facc15"/><rect x="1" y="2" width="6" height="2" fill="#facc15"/><rect x="2" y="4" width="4" height="2" fill="#eab308"/><rect x="1" y="6" width="2" height="1" fill="#eab308"/><rect x="5" y="6" width="2" height="1" fill="#eab308"/></svg>'
+};
+
 const moodBubble = document.getElementById('mood-bubble');
 let moodTimer = null;
-function showMood(text) {
-  moodBubble.textContent = text;
+function showMood(input) {
+  const item = typeof input === 'string' ? { icon: 'sparkle', text: input } : (input || { icon: 'sparkle', text: '' });
+  const iconSvg = PIXEL_ICONS[item.icon] || PIXEL_ICONS.sparkle;
+  const label = item.speaker ? `${item.speaker}：${item.text}` : item.text;
+  moodBubble.innerHTML = `${iconSvg}<span></span>`;
+  moodBubble.querySelector('span').textContent = label;
   moodBubble.classList.add('visible');
   clearTimeout(moodTimer);
   moodTimer = setTimeout(() => moodBubble.classList.remove('visible'), 3800);
@@ -577,6 +600,7 @@ function cancelPlacementPreview() {
     if (heldItem.isNewGlb) {
       heldItem.obj.parent?.remove(heldItem.obj);
       heldItem = null;
+    chars.setHoldingItem?.(false);
     } else {
       heldItem.obj.visible = true;
     }
@@ -696,9 +720,19 @@ function tryPickUpAtRay(rc) {
     const origParent = target.parent;
     const origScale = target.scale.clone();
 
-    // Keep exact 1:1 original size in hand (NO Minecraft-style flattening or shrinking!)
+    // Attach cleanly to the character's right hand palm (zero floating, zero body clipping!)
+    chars.setHoldingItem?.(true);
     chars.carryAnchor.attach(target);
-    target.position.set(0, 0, 0.14);
+    target.rotation.set(0, 0, 0);
+    target.position.set(0, 0, 0);
+    target.updateMatrixWorld(true);
+    const localBox = new THREE.Box3().setFromObject(target);
+    const size = localBox.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 0.08);
+    // Keep handheld size natural if object is large, and offset cleanly outward from right palm
+    const handFit = maxDim > 0.34 ? 0.34 / maxDim : 1.0;
+    if (handFit < 1.0) target.scale.multiplyScalar(handFit);
+    target.position.set(0.03, -0.02, Math.min(0.11, (size.z * handFit) * 0.42 + 0.03));
     const title = target.userData?.title || '房間物件';
     heldItem = { obj: target, origParent, origScale, title };
     if (dropItemLabel) dropItemLabel.textContent = `預覽放下：${title}`;
@@ -1023,6 +1057,14 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           return;
         }
         SFX.flush();
+      } else if (interactId === 'dining_chandelier') {
+        const isOn = room.toggleChandelierLight?.();
+        SFX.click();
+        showInfo(
+          isOn ? '餐廳水晶吊燈（暖橘燈已開啟）' : '餐廳水晶吊燈（暖橘燈已關閉）',
+          isOn ? '餐桌與薑餅屋被溫暖的橘色燈光照亮了！' : '已關閉水晶吊燈暖橘光源。'
+        );
+        return;
       } else if (interactId === 'desk_setup') {
         SFX.tablet();
         camTween = {
@@ -1302,14 +1344,14 @@ cabGlbInput.addEventListener('change', (e) => {
       const t = Math.round(Number(cur.temperature_2m));
       iconEl.innerHTML = info.svg;
       tempEl.textContent = `${t}°C`;
-      badgeEl.title = `桃園中壢目前天氣：${info.label} ${t}°C`;
+      badgeEl.title = `中壢目前天氣：${info.label} ${t}°C`;
       return;
     }
   } catch {
     const info = mapWmo(2);
     iconEl.innerHTML = info.svg;
     tempEl.textContent = '20°C';
-    badgeEl.title = '桃園中壢天氣：多雲 20°C（離線預設）';
+    badgeEl.title = '中壢天氣：多雲 20°C（離線預設）';
   }
 })();
 
@@ -1344,6 +1386,89 @@ window.addEventListener('resize', () => {
 // ── Touch & Mobile Viewport Adaptation ────────────────────────────────
 renderer.domElement.style.touchAction = 'none';
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// Separate Two-Finger Pan vs Pinch-to-Zoom so panning never accidentally zooms!
+let twoFingerMode = null; // null | 'pan' | 'zoom'
+let tfInitDist = 0;
+let tfInitMidX = 0;
+let tfInitMidY = 0;
+renderer.domElement.addEventListener('touchstart', (e) => {
+  if (isPlayer2Mode) return;
+  if (e.touches.length === 2) {
+    const t0 = e.touches[0], t1 = e.touches[1];
+    tfInitDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    tfInitMidX = (t0.clientX + t1.clientX) * 0.5;
+    tfInitMidY = (t0.clientY + t1.clientY) * 0.5;
+    twoFingerMode = null;
+    // Start biased toward pan until a clear pinch spread/contract is detected
+    controls.enableZoom = false;
+    controls.enablePan = true;
+  }
+}, { capture: true, passive: true });
+renderer.domElement.addEventListener('touchmove', (e) => {
+  if (isPlayer2Mode || e.touches.length !== 2) return;
+  const t0 = e.touches[0], t1 = e.touches[1];
+  const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+  const midX = (t0.clientX + t1.clientX) * 0.5;
+  const midY = (t0.clientY + t1.clientY) * 0.5;
+  const dDist = Math.abs(dist - tfInitDist);
+  const dMid = Math.hypot(midX - tfInitMidX, midY - tfInitMidY);
+  if (!twoFingerMode && (dDist > 12 || dMid > 10)) {
+    if (dDist > 22 && dDist > dMid * 1.25) {
+      twoFingerMode = 'zoom';
+      controls.enableZoom = true;
+      controls.enablePan = false;
+    } else if (dMid > 10) {
+      twoFingerMode = 'pan';
+      controls.enablePan = true;
+      controls.enableZoom = false;
+    }
+  }
+}, { capture: true, passive: true });
+const resetTwoFinger = (e) => {
+  if (!e.touches || e.touches.length < 2) {
+    twoFingerMode = null;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+  }
+};
+renderer.domElement.addEventListener('touchend', resetTwoFinger, { capture: true, passive: true });
+renderer.domElement.addEventListener('touchcancel', resetTwoFinger, { capture: true, passive: true });
+
+// Room Title Card ("我的房間箱庭") expandable menu -> integrates Super Dashboard Quick Drawer!
+const roomTitlePill = document.getElementById('room-title-pill');
+const roomTitleMenu = document.getElementById('room-title-menu');
+const btnOpenSuperQuick = document.getElementById('btn-open-super-quick');
+if (isHostedInSuperDashboard && btnOpenSuperQuick) {
+  btnOpenSuperQuick.style.display = 'inline-flex';
+}
+roomTitlePill?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!isHostedInSuperDashboard) return;
+  roomTitleMenu?.classList.toggle('open');
+});
+btnOpenSuperQuick?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  roomTitleMenu?.classList.remove('open');
+  try {
+    window.parent?.postMessage({ type: 'open-quick-drawer' }, '*');
+  } catch {}
+});
+window.addEventListener('click', (e) => {
+  if (roomTitleMenu?.classList.contains('open') && !roomTitlePill?.contains(e.target) && !roomTitleMenu.contains(e.target)) {
+    roomTitleMenu.classList.remove('open');
+  }
+});
+
+// Collapsible Bottom Floating Dock Control Bar
+const dockWrapEl = document.getElementById('dock-wrap');
+const btnDockCollapse = document.getElementById('btn-dock-collapse');
+btnDockCollapse?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const collapsed = dockWrapEl?.classList.toggle('collapsed');
+  btnDockCollapse.textContent = collapsed ? '展開控制列' : '收合控制列';
+  if (collapsed) document.getElementById('control-popover')?.classList.remove('open');
+});
 
 // ── Independent First-Person Player 2 Mode (Shortcut V) ───────────────
 // Player 2 is a completely separate visitor character; clay character keeps living its own life!
@@ -1652,6 +1777,8 @@ function togglePlayer2Mode(force = null) {
     camTween = null;
     controls.enabled = false;
     // Independent visitor camera — NEVER takes over or hides the clay character!
+    camera.fov = 76;
+    camera.updateProjectionMatrix();
     camera.position.copy(p2Pos);
     p2Pitch = -0.05;
     camera.rotation.order = 'YXZ';
@@ -1672,6 +1799,8 @@ function togglePlayer2Mode(force = null) {
     fpJoyWrap.style.display = 'none';
     fpJumpBtn.style.display = 'none';
     resetJoystick();
+    camera.fov = 45;
+    camera.updateProjectionMatrix();
     controls.enabled = true;
     camera.rotation.order = 'XYZ';
     p2Keys.clear();

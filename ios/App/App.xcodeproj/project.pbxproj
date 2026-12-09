@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
+		SP0000000000000000000002 /* SpotifyiOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = SP0000000000000000000001 /* SpotifyiOS.xcframework */; };
+		SP0000000000000000000003 /* SpotifyiOS.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = SP0000000000000000000001 /* SpotifyiOS.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC39A1FED79650016851F /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3991FED79650016851F /* AppShortcuts.swift */; };
@@ -65,6 +67,7 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F00000000000000000000007 /* Embed Watch Content */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (F00000000000000000000006 /* SuperDashboardWatch.app in Embed Watch Content */, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
+		SP0000000000000000000004 /* Embed Frameworks */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (SP0000000000000000000003 /* SpotifyiOS.xcframework in Embed Frameworks */, ); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -88,6 +91,7 @@
 		A10000000000000000000002 /* SuperDashboardMessages.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SuperDashboardMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D10000000000000000000003 /* SuperDashboardFileProvider.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SuperDashboardFileProvider.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000008 /* SuperDashboardWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperDashboardWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		SP0000000000000000000001 /* SpotifyiOS.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SpotifyiOS.xcframework; path = Frameworks/SpotifyiOS.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -127,6 +131,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				SP0000000000000000000002 /* SpotifyiOS.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -220,6 +225,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				504EC3021FED79650016851F /* Resources */,
 				E5C718D8306D4A0000A673DB /* Embed Foundation Extensions */,
 				F00000000000000000000007 /* Embed Watch Content */,
+				SP0000000000000000000004 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -555,7 +561,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = ( AppIcon-AerospaceTitanium, AppIcon-CosmicTeal, AppIcon-DinosaurClassic, AppIcon-GuardianCrest, AppIcon-HeritageAmber, AppIcon-ObsidianGold, AppIcon-StealthBlack, );
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
@@ -565,7 +571,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -581,7 +587,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = ( AppIcon-AerospaceTitanium, AppIcon-CosmicTeal, AppIcon-DinosaurClassic, AppIcon-GuardianCrest, AppIcon-HeritageAmber, AppIcon-ObsidianGold, AppIcon-StealthBlack, );
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
@@ -591,7 +597,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -613,7 +619,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_ENTITLEMENTS = SuperDashboardWidget/Widget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -628,7 +634,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.SuperDashboardWidget;
@@ -657,7 +663,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CODE_SIGN_ENTITLEMENTS = SuperDashboardWidget/Widget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -672,7 +678,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.SuperDashboardWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -697,7 +703,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -712,7 +718,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.SuperDashboardShare;
@@ -737,7 +743,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEVELOPMENT_TEAM = KVQ2KCRGLG;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
@@ -752,7 +758,7 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 47;
+				MARKETING_VERSION = 48;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.SuperDashboardShare;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -764,15 +770,15 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 			};
 			name = Release;
 		};
-		A10000000000000000000017 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardMessages/Messages.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_FILE = SuperDashboardMessages/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		A10000000000000000000018 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardMessages/Messages.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_FILE = SuperDashboardMessages/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A10000000000000000000017 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardMessages/Messages.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_FILE = SuperDashboardMessages/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A10000000000000000000018 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardMessages/Messages.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_FILE = SuperDashboardMessages/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.messages; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 		A10000000000000000000012 /* Build configuration list for PBXNativeTarget "SuperDashboardMessagesExtension" */ = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000017 /* Debug */, A10000000000000000000018 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		D1000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = SuperDashboardFileProvider/FileProvider.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardFileProvider/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.FileProvider; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		D1000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = SuperDashboardFileProvider/FileProvider.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardFileProvider/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.FileProvider; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		D1000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = SuperDashboardFileProvider/FileProvider.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardFileProvider/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.FileProvider; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		D1000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = SuperDashboardFileProvider/FileProvider.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardFileProvider/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.FileProvider; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 /* End XCBuildConfiguration section */
 
-006FEA066C1F4F70A9E0F33D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardKeyboard/Keyboard.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardKeyboard/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.keyboard; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-51858C49FA184E25B3187F6E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardKeyboard/Keyboard.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardKeyboard/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.keyboard; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+006FEA066C1F4F70A9E0F33D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardKeyboard/Keyboard.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardKeyboard/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.keyboard; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+51858C49FA184E25B3187F6E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = SuperDashboardKeyboard/Keyboard.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = SuperDashboardKeyboard/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 15.0; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.keyboard; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 67C6CA7935BF485DAEC6F391 /* Build configuration list for PBXNativeTarget "SuperDashboardKeyboard" */ = {isa = XCConfigurationList; buildConfigurations = (006FEA066C1F4F70A9E0F33D /* Debug */, 51858C49FA184E25B3187F6E /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* Begin XCConfigurationList section */
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
@@ -812,8 +818,8 @@ A568068DC5074A67AF4AE708 /* SuperDashboardKeyboard */ = {isa = PBXFileSystemSync
 			defaultConfigurationName = Release;
 		};
 		D1000000000000000000000A /* Build configuration list for PBXNativeTarget "SuperDashboardFileProvider" */ = {isa = XCConfigurationList; buildConfigurations = (D1000000000000000000000B /* Debug */, D1000000000000000000000C /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		F0000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.steveplayer87.superdashboard; INFOPLIST_KEY_WKWatchKitApp = YES; INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.watchkitapp; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = NO; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Debug; };
-		F0000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 41; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.steveplayer87.superdashboard; INFOPLIST_KEY_WKWatchKitApp = YES; INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO; MARKETING_VERSION = 47; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.watchkitapp; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = NO; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
+		F0000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.steveplayer87.superdashboard; INFOPLIST_KEY_WKWatchKitApp = YES; INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.watchkitapp; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = NO; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Debug; };
+		F0000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 42; DEVELOPMENT_TEAM = KVQ2KCRGLG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Super Dashboard"; INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.steveplayer87.superdashboard; INFOPLIST_KEY_WKWatchKitApp = YES; INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO; MARKETING_VERSION = 48; PRODUCT_BUNDLE_IDENTIFIER = com.steveplayer87.superdashboard.watchkitapp; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = watchos; SKIP_INSTALL = NO; SUPPORTED_PLATFORMS = "watchos watchsimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 10.0; }; name = Release; };
 		F0000000000000000000000D /* Build configuration list for SuperDashboardWatch */ = {isa = XCConfigurationList; buildConfigurations = (F0000000000000000000000B /* Debug */, F0000000000000000000000C /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
