@@ -219,3 +219,13 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 本輪另更新本文件與 AI_RECENT.md，只記錄 Git 同步事實；未修改 App 程式碼，未執行 iOS build／安裝／功能驗收。
 - 推送狀態以本輪最後 git push 結果及 git ls-remote origin refs/heads/main 核對為準。
 - 原始工作目錄仍保留在舊 main checkout，因有未提交變更而未直接快轉；後續需在不覆蓋這些變更的前提下再同步其工作目錄。
+
+
+## 16. v45 修正鍵盤交通標誌資源未打包（2026-12-09）
+
+- 最後更新：2026-12-09T13:20:00+08:00（Asia/Taipei）
+- 裝置與工作區：N2 `MacBook-Pro-M2.local`，隔離 worktree `/private/tmp/superdashboard-v45-fix`（分支 `fix/keyboard-traffic-signs-resources`，基於 `origin/main` `b28127a`）；原工作目錄未追蹤檔案均保留未更動。
+- 根因：`ios/App/App.xcodeproj/project.pbxproj` 中 `SuperDashboardKeyboard` target 僅有 `Sources` 與 `Frameworks` 兩個 build phases，缺少 `PBXResourcesBuildPhase`（`Resources`），導致雖然 `TrafficSigns/` 在 Synchronized Root Group 內，Xcode 建置時仍不會把 `traffic_signs.json` 與 334 張 PNG 複製進 `SuperDashboardKeyboard.appex`。
+- 修正：為 `SuperDashboardKeyboard` 補上 `PBXResourcesBuildPhase`（`F1EE135158F749F9BAF881B8`）；同步將 Web／Marketing Version 升至 `v45`、所有 Xcode targets `CURRENT_PROJECT_VERSION` 升至 `39`，並執行 `npx cap sync ios`（`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `54ea95286ac0b08a767edf39f169b498243b6173fb79d84d6ed3747151567093`）。
+- 驗證與建置：`plutil -lint`、`git diff --check` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` 執行 `xcodebuild` 成功，`codesign --verify --deep --strict` 通過；實際檢查產物 `App.app/PlugIns/SuperDashboardKeyboard.appex` 已包含 `traffic_signs.json` 與全部 334 張 `tw_sign_*.png`。
+- 安裝與驗收：已透過 `xcrun devicectl device install app` 安裝 v45／Build 39 至 iPhone 17 Pro「阿鵝五號」（未自動啟動 App）；尚待使用者於手機鍵盤切換至交通標誌分頁實機驗收。
