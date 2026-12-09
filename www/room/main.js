@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=68';
+import { buildRoom, COMPASS } from './room.js?v=70';
 window.ROOM_COMPASS = COMPASS;
-import { createCharacters } from './characters.js?v=60';
+import { createCharacters } from './characters.js?v=70';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=69';
+import { createZhongliNeighborhood } from './neighborhood.js?v=70';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -62,16 +62,54 @@ controls.zoomSpeed = 3.6;
 controls.target.set(0, 0.7, -0.1);
 renderer.domElement.style.touchAction = 'none';
 
+const _zoomRaycaster = new THREE.Raycaster();
+const _zoomCenterNdc = new THREE.Vector2(0, 0);
+const _zoomRayDir = new THREE.Vector3();
+const _zoomPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 27.8); // y = -27.8 (1F/world ground plane)
+const _zoomHitPt = new THREE.Vector3();
 const _zoomVec = new THREE.Vector3();
+
 function applyCameraZoom(scaleFactor) {
   if (isPlayer2Mode) return;
   camTween = null;
-  _zoomVec.copy(camera.position).sub(controls.target);
-  const curDist = _zoomVec.length();
-  if (curDist < 1e-4) return;
-  const nextDist = THREE.MathUtils.clamp(curDist * scaleFactor, controls.minDistance, controls.maxDistance);
-  _zoomVec.multiplyScalar(nextDist / curDist);
-  camera.position.copy(controls.target).add(_zoomVec);
+
+  // Measure the TRUE visual distance to whatever is currently at screen center
+  // so identical finger/wheel gestures produce identical screen-size scaling ANYWHERE in the world!
+  _zoomRaycaster.setFromCamera(_zoomCenterNdc, camera);
+  _zoomRayDir.copy(_zoomRaycaster.ray.direction).normalize();
+
+  let visualDist = null;
+  const targets = [];
+  if (typeof room !== 'undefined' && room?.roomGroup) targets.push(room.roomGroup);
+  if (typeof neighborhood !== 'undefined' && neighborhood?.group && neighborhood.isVisible?.()) {
+    targets.push(neighborhood.group);
+  }
+  if (targets.length > 0) {
+    const hits = _zoomRaycaster.intersectObjects(targets, true);
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      if (h.distance > 0.25 && h.distance < 3500 && h.object?.visible !== false && !h.object?.userData?.isSkyDome) {
+        visualDist = h.distance;
+        break;
+      }
+    }
+  }
+  if (visualDist === null) {
+    // Fallback: intersect horizontal ground plane at y = -27.8 in front of camera
+    if (_zoomRaycaster.ray.intersectPlane(_zoomPlane, _zoomHitPt)) {
+      const d = camera.position.distanceTo(_zoomHitPt);
+      if (d > 0.5 && d < 3500) visualDist = d;
+    }
+  }
+  if (visualDist === null) {
+    visualDist = Math.max(camera.position.distanceTo(controls.target), 12);
+  }
+
+  // Re-anchor controls.target directly at the current screen-center focal point so it never stays stuck at home!
+  controls.target.copy(camera.position).addScaledVector(_zoomRayDir, visualDist);
+
+  const nextDist = THREE.MathUtils.clamp(visualDist * scaleFactor, 0.25, 2600);
+  camera.position.copy(controls.target).addScaledVector(_zoomRayDir, -nextDist);
 }
 
 // Prevent Safari macOS/iOS native page pinch-zoom from hijacking 3D zoom
@@ -307,7 +345,7 @@ btnGooseFollow?.addEventListener('click', () => {
 });
 
 const xmas = createChristmasAndSnow(scene, room.register);
-const neighborhood = createZhongliNeighborhood(scene, room.register);
+const neighborhood = createZhongliNeighborhood(scene, room.register, room.walkableFloors);
 const stickers = createStickerSystem(scene, room.stickerTargets, showInfo);
 
 setTimeout(() => {
@@ -1504,6 +1542,14 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         document.getElementById('living-art-input')?.click();
         showInfo(title, '請選擇一張照片來替換這幅客廳掛畫！');
         return;
+      } else if (interactId === 'main_lobby_iron_gate') {
+        const opened = neighborhood.toggleMainLobbyGate?.();
+        SFX.door();
+        showInfo(
+          opened ? '社區大廳鐵閘門已開啟' : '社區大廳鐵閘門已關閉',
+          opened ? '現在可以直接走出社區大廳到光輝二街人行道！' : '大門已上鎖關閉，再次點擊可重新開啟。'
+        );
+        return;
       } else if (interactId && interactId.startsWith('santa_gift_')) {
         // Click a placed Santa gift box to open it (revealing its unique 3D mini toy + Christmas blessing!)
         const root = obj;
@@ -2615,7 +2661,7 @@ function triggerVoidDeath(title = '你掉進虛空了', subtitle = '即將自動
 // Elevator Ride Transition + Continuous Vertical Shaft Glide (10F y=0 <-> 1F y=-11.5)
 let elevRiding = false;
 let elevRiderIsClay = false;
-let elevGlide = null; // { startY, endY, elapsed, duration, moveFpv, moveClay }
+let elevGlide = null; // { startY, endY, elapsed, duration, moveFpv, moveClay, moveGoose }
 
 function updateElevGlide(dt) {
   if (!elevGlide) return;
@@ -2631,6 +2677,9 @@ function updateElevGlide(dt) {
   }
   if (elevGlide.moveClay) {
     chars.setFloorBaseY?.(curY);
+  }
+  if (elevGlide.moveGoose) {
+    chars.setGooseFloorBaseY?.(curY);
   }
   if (u >= 1) elevGlide = null;
 }
@@ -2649,13 +2698,22 @@ room.setElevatorRideHandler?.((targetFloor) => {
   const clayPos = chars.playerGroup.position;
   const clayInCabin = elevRiderIsClay || (clayPos.x >= 5.35 && clayPos.x <= 7.05 && clayPos.z >= 11.15 && clayPos.z <= 12.85);
   const fpvInCabin = isPlayer2Mode && (p2Pos.x >= 5.35 && p2Pos.x <= 7.05 && p2Pos.z >= 11.15 && p2Pos.z <= 12.85);
+  const gPos = chars.gooseRoot?.position;
+  const gooseNearOrFollowing = gPos && (
+    (gPos.x >= 5.2 && gPos.x <= 7.2 && gPos.z >= 11.0 && gPos.z <= 13.0) ||
+    (chars.isGooseFollowing?.() && Math.abs(gPos.y - startY) < 2.5)
+  );
+  if (gooseNearOrFollowing) {
+    chars.bringGooseTo?.(6.08, startY, 11.72);
+  }
   elevGlide = {
     startY,
     endY,
     elapsed: 0,
     duration: totalDurSec,
     moveFpv: fpvInCabin,
-    moveClay: clayInCabin
+    moveClay: clayInCabin,
+    moveGoose: Boolean(gooseNearOrFollowing)
   };
   let idx = 0;
   const tick = () => {
@@ -2677,6 +2735,9 @@ room.setElevatorRideHandler?.((targetFloor) => {
       room.setElevButtonActive?.(targetFloor, false);
       if (clayInCabin) {
         chars.setFloorBaseY?.(endY);
+      }
+      if (gooseNearOrFollowing) {
+        chars.setGooseFloorBaseY?.(endY);
       }
       if (isPlayer2Mode) {
         p2VelY = 0;

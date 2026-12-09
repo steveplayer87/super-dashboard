@@ -523,7 +523,7 @@ function makeTrafficLightMesh() {
   return g;
 }
 
-export function createZhongliNeighborhood(scene, register) {
+export function createZhongliNeighborhood(scene, register, walkableFloors) {
   const group = new THREE.Group();
   group.name = 'zhongli_neighborhood';
   scene.add(group);
@@ -565,6 +565,7 @@ function createLobbyTileTexture() {
   const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), skyMat);
   skyDome.renderOrder = -1000;
   skyDome.frustumCulled = false;
+  skyDome.userData.isSkyDome = true;
   scene.add(skyDome);
 
   let loadedData = null;
@@ -572,6 +573,11 @@ function createLobbyTileTexture() {
   let dynamicEffectsEnabled = true;
   let worldBounds = null;
   let terrainQuery = () => FLOOR_1F_Y - 0.16;
+  let mainLobbyGatePivotL = null;
+  let mainLobbyGatePivotR = null;
+  let mainLobbyGateOpen = false;
+  let mainLobbyGateAngle = 0;
+  window._mainLobbyGateOpen = false;
 
   const movingVehicles = [];
   const movingPeople = [];
@@ -1116,23 +1122,73 @@ function createLobbyTileTexture() {
       const isOurTower = (st.cx > 0 && st.cx < 9 && st.cz > 5 && st.cz < 20);
       if (isOurTower) {
         const baseGround = FLOOR_1F_Y - 0.16;
-        // Exact south half (1F-9F beneath our 10F apartment + elevator lobby, flush with main walls x: -1.91..9.73, stops cleanly below 10F floor!)
+        const embed = 4.0;
+        const lobbyOpenH = 3.6;
+        // 1F (0..3.6m): leave z: 9.4..14.42 COMPLETELY OPEN so our 1F elevator lobby & concierge (x: 5.5..12.9, z: 9.9..17.1) are never walled in!
+        const south1FShape = new THREE.Shape();
+        south1FShape.moveTo(-1.91, 2.35);
+        south1FShape.lineTo(9.73, 2.35);
+        south1FShape.lineTo(9.73, -9.40);
+        south1FShape.lineTo(-1.91, -9.40);
+        south1FShape.closePath();
+        const gS1 = new THREE.ExtrudeGeometry(south1FShape, { depth: lobbyOpenH + embed, bevelEnabled: false, curveSegments: 1 });
+        gS1.rotateX(-Math.PI / 2);
+        gS1.translate(0, baseGround - embed, 0);
+        mqBaseGeos.push(prepForMerge(gS1));
+
+        // 2F-9F (3.6..27.6m): full south half beneath our 10F apartment + elevator lobby, flush with main walls x: -1.91..9.73
         const southShape = new THREE.Shape();
         southShape.moveTo(-1.91, 2.35);
         southShape.lineTo(9.73, 2.35);
         southShape.lineTo(9.73, -14.42);
         southShape.lineTo(-1.91, -14.42);
         southShape.closePath();
-        addMinquanTower(southShape, { cx: 3.9, cz: 6.0 }, baseGround, 27.60);
+        const gS2Base = new THREE.ExtrudeGeometry(southShape, { depth: 6.4 - lobbyOpenH, bevelEnabled: false, curveSegments: 1 });
+        gS2Base.rotateX(-Math.PI / 2);
+        gS2Base.translate(0, baseGround + lobbyOpenH, 0);
+        mqBaseGeos.push(prepForMerge(gS2Base));
+        const gS2Mid = new THREE.ExtrudeGeometry(southShape, { depth: 27.60 - 6.4, bevelEnabled: false, curveSegments: 1 });
+        gS2Mid.rotateX(-Math.PI / 2);
+        gS2Mid.translate(0, baseGround + 6.4, 0);
+        mqMidGeos.push(prepForMerge(gS2Mid, true));
 
-        // Exact north half (neighbor's unit, z: 14.45..27.98, same flush width x: -1.91..9.73): rises full 15F + 15F-16F windowless crown + water tower!
+        // Exact north half (neighbor's unit, z: 14.45..27.98, same flush width x: -1.91..9.73):
+        // Leave 1F (0..3.6m) recessed past z = 17.4 so our 1F elevator lobby & concierge (z: 9.9..17.1) are completely clear!
+        const north1FShape = new THREE.Shape();
+        north1FShape.moveTo(-1.91, -17.40);
+        north1FShape.lineTo(9.73, -17.40);
+        north1FShape.lineTo(9.73, -27.98);
+        north1FShape.lineTo(-1.91, -27.91);
+        north1FShape.closePath();
+        const gN1 = new THREE.ExtrudeGeometry(north1FShape, { depth: lobbyOpenH + embed, bevelEnabled: false, curveSegments: 1 });
+        gN1.rotateX(-Math.PI / 2);
+        gN1.translate(0, baseGround - embed, 0);
+        mqBaseGeos.push(prepForMerge(gN1));
+
         const northShape = new THREE.Shape();
         northShape.moveTo(-1.91, -14.45);
         northShape.lineTo(9.73, -14.45);
         northShape.lineTo(9.73, -27.98);
         northShape.lineTo(-1.91, -27.91);
         northShape.closePath();
-        addMinquanTower(northShape, { cx: 3.9, cz: 21.2 }, baseGround, null);
+        const gN2Base = new THREE.ExtrudeGeometry(northShape, { depth: 6.4 - lobbyOpenH, bevelEnabled: false, curveSegments: 1 });
+        gN2Base.rotateX(-Math.PI / 2);
+        gN2Base.translate(0, baseGround + lobbyOpenH, 0);
+        mqBaseGeos.push(prepForMerge(gN2Base));
+        const gN2Mid = new THREE.ExtrudeGeometry(northShape, { depth: 45.5 - 6.4, bevelEnabled: false, curveSegments: 1 });
+        gN2Mid.rotateX(-Math.PI / 2);
+        gN2Mid.translate(0, baseGround + 6.4, 0);
+        mqMidGeos.push(prepForMerge(gN2Mid, true));
+        const gN3 = new THREE.ExtrudeGeometry(northShape, { depth: 3.2, bevelEnabled: false, curveSegments: 1 });
+        gN3.rotateX(-Math.PI / 2);
+        gN3.translate(0, baseGround + 45.5, 0);
+        mqCrownGeos.push(prepForMerge(gN3));
+        const nMech = new THREE.BoxGeometry(5.0, 3.2, 5.0);
+        nMech.translate(3.9, baseGround + 48.7 + 1.6, 21.2);
+        mqRoofGeos.push(prepForMerge(nMech));
+        const nTank = new THREE.CylinderGeometry(1.3, 1.3, 2.4, 10);
+        nTank.translate(6.1, baseGround + 48.7 + 4.0, 20.0);
+        mqRoofGeos.push(prepForMerge(nTank));
         continue;
       }
 
@@ -1229,45 +1285,106 @@ function createLobbyTileTexture() {
             lobbyGrp.add(lamp);
           }
 
-          // Wrought-Iron / Dark Steel Double Main Gate (鐵製大門) at z = -28.4
-          const gateZ = -28.4;
-          const gateH = 4.6;
-          // Outer steel frame + transom beam
-          const frameTop = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.35, 0.35), ironMat);
-          frameTop.position.set(32.8, baseGround + gateH, gateZ);
-          const frameMid = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.20, 0.22), ironMat);
-          frameMid.position.set(32.8, baseGround + gateH * 0.52, gateZ);
-          const frameBot = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.22, 0.24), ironMat);
-          frameBot.position.set(32.8, baseGround + 0.55, gateZ);
-          lobbyGrp.add(frameTop, frameMid, frameBot);
-          // Vertical wrought-iron bars across the gate
-          for (let gx = 27.6; gx <= 38.05; gx += 0.48) {
-            const isCenterPost = Math.abs(gx - 32.8) < 0.3;
-            const bar = new THREE.Mesh(new THREE.BoxGeometry(isCenterPost ? 0.18 : 0.09, gateH - 0.4, isCenterPost ? 0.24 : 0.12), ironMat);
-            bar.position.set(gx, baseGround + 0.4 + (gateH - 0.4) * 0.5, gateZ);
-            lobbyGrp.add(bar);
+          // Normal-sized Clickable Double Wrought-Iron Gate (鐵製大門: 3.2m wide × 2.6m tall) at z = -28.6
+          // Flanked by dark-framed architectural glass & stone sidelights + upper transom window!
+          const gateZ = -28.6;
+          const gateH = 2.65;
+          const gateLeafW = 1.56;
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ec5dc, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.42 });
+
+          // Fixed stone/glass sidelights left (x: 27.3..31.2) and right (x: 34.4..38.3) + transom above 2.65..6.4m
+          for (const [sx0, sx1] of [[27.35, 31.18], [34.42, 38.25]]) {
+            const sw = sx1 - sx0;
+            const scx = (sx0 + sx1) * 0.5;
+            const lowWall = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.95, 0.26), archStoneMat);
+            lowWall.position.set(scx, baseGround + 0.475, gateZ);
+            const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(sw - 0.14, lobbyH - 1.15, 0.08), glassMat);
+            sideGlass.position.set(scx, baseGround + 0.95 + (lobbyH - 1.15) * 0.5, gateZ);
+            const sidePost = new THREE.Mesh(new THREE.BoxGeometry(0.14, lobbyH, 0.22), ironMat);
+            sidePost.position.set(sx0 < 32 ? sx1 : sx0, baseGround + lobbyH * 0.5, gateZ);
+            lobbyGrp.add(lowWall, sideGlass, sidePost);
           }
-          // Brass double-door pull handles in the center
-          for (const hx of [32.38, 33.22]) {
-            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), brassMat);
-            handle.position.set(hx, baseGround + 1.85, gateZ - 0.18);
-            lobbyGrp.add(handle);
+          // Upper transom beam & glass above the 2.65m doorway (x: 31.18..34.42)
+          const transomBeam = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.20, 0.24), ironMat);
+          transomBeam.position.set(32.8, baseGround + gateH + 0.10, gateZ);
+          const transomGlass = new THREE.Mesh(new THREE.BoxGeometry(3.24, lobbyH - gateH - 0.25, 0.08), glassMat);
+          transomGlass.position.set(32.8, baseGround + gateH + 0.20 + (lobbyH - gateH - 0.25) * 0.5, gateZ);
+          lobbyGrp.add(transomBeam, transomGlass);
+
+          // Interactive Double Wrought-Iron Gate Leaves (hinged at x=31.22 & x=34.38, swings open 90° on click!)
+          const gateInteractRoot = new THREE.Group();
+          const buildGateLeaf = (isLeft) => {
+            const pivot = new THREE.Group();
+            const dir = isLeft ? 1 : -1;
+            pivot.position.set(isLeft ? 31.22 : 34.38, baseGround + 0.16, gateZ);
+            const topBar = new THREE.Mesh(new THREE.BoxGeometry(gateLeafW, 0.10, 0.09), ironMat);
+            topBar.position.set(dir * gateLeafW * 0.5, gateH - 0.18, 0);
+            const midBar = new THREE.Mesh(new THREE.BoxGeometry(gateLeafW, 0.08, 0.08), ironMat);
+            midBar.position.set(dir * gateLeafW * 0.5, gateH * 0.48, 0);
+            const botBar = new THREE.Mesh(new THREE.BoxGeometry(gateLeafW, 0.12, 0.09), ironMat);
+            botBar.position.set(dir * gateLeafW * 0.5, 0.10, 0);
+            const outerStile = new THREE.Mesh(new THREE.BoxGeometry(0.08, gateH - 0.16, 0.09), ironMat);
+            outerStile.position.set(dir * 0.04, (gateH - 0.16) * 0.5, 0);
+            const innerStile = new THREE.Mesh(new THREE.BoxGeometry(0.08, gateH - 0.16, 0.09), ironMat);
+            innerStile.position.set(dir * (gateLeafW - 0.04), (gateH - 0.16) * 0.5, 0);
+            pivot.add(topBar, midBar, botBar, outerStile, innerStile);
+            for (let k = 1; k <= 6; k++) {
+              const bx = dir * (k * (gateLeafW / 7));
+              const picket = new THREE.Mesh(new THREE.BoxGeometry(0.045, gateH - 0.24, 0.05), ironMat);
+              picket.position.set(bx, (gateH - 0.16) * 0.5, 0);
+              pivot.add(picket);
+            }
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), brassMat);
+            handle.position.set(dir * (gateLeafW - 0.18), 1.08, -0.07);
+            const handleBack = handle.clone();
+            handleBack.position.z = 0.07;
+            pivot.add(handle, handleBack);
+            // Invisible click hitbox covering the entire door leaf for effortless clicking
+            const hitMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(gateLeafW, gateH, 0.26),
+              new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+            );
+            hitMesh.position.set(dir * gateLeafW * 0.5, gateH * 0.5, 0);
+            pivot.add(hitMesh);
+            return pivot;
+          };
+          mainLobbyGatePivotL = buildGateLeaf(true);
+          mainLobbyGatePivotR = buildGateLeaf(false);
+          gateInteractRoot.add(mainLobbyGatePivotL, mainLobbyGatePivotR);
+          lobbyGrp.add(gateInteractRoot);
+          if (typeof register === 'function') {
+            register(gateInteractRoot, {
+              interactId: 'main_lobby_iron_gate',
+              title: '社區大廳鐵製大門',
+              desc: '點擊可開啟或關閉社區大廳雙開鐵閘門，開啟後可直接走到光輝二街人行道！'
+            });
           }
 
-          // ── Square Rain Canopy Arch / Porte-Cochère (方形頂拱，遮雨用的) between lobby exit & 光輝二街 ──
-          const archH = 5.8;
-          const colL = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH, 1.05), archStoneMat);
-          colL.position.set(27.2, baseGround + archH * 0.5, -33.2);
-          const colR = new THREE.Mesh(new THREE.BoxGeometry(1.05, archH, 1.05), archStoneMat);
-          colR.position.set(38.4, baseGround + archH * 0.5, -33.2);
-          // Heavy square arch lintel + flat overhanging rain roof bridging z = -34.0..-28.5
-          const archRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.10, 5.6), archStoneMat);
-          archRoof.position.set(32.8, baseGround + archH + 0.35, -31.2);
-          const archTrim = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.24, 6.0), ironMat);
-          archTrim.position.set(32.8, baseGround + archH + 0.96, -31.2);
-          const archLight = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 3.2), warmGlowMat);
-          archLight.position.set(32.8, baseGround + archH - 0.22, -31.2);
+          // ── Compact Square Rain Canopy Arch (方形頂拱，遮雨用) strictly over sidewalk (z: -31.8..-29.2, NOT onto road!) ──
+          const archH = 4.05;
+          const colL = new THREE.Mesh(new THREE.BoxGeometry(0.56, archH, 0.56), archStoneMat);
+          colL.position.set(29.85, baseGround + archH * 0.5, -31.55);
+          const colR = new THREE.Mesh(new THREE.BoxGeometry(0.56, archH, 0.56), archStoneMat);
+          colR.position.set(35.75, baseGround + archH * 0.5, -31.55);
+          const archRoof = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.58, 2.75), archStoneMat);
+          archRoof.position.set(32.8, baseGround + archH + 0.18, -30.52);
+          const archTrim = new THREE.Mesh(new THREE.BoxGeometry(6.85, 0.14, 2.95), ironMat);
+          archTrim.position.set(32.8, baseGround + archH + 0.52, -30.52);
+          const archLight = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.06, 1.35), warmGlowMat);
+          archLight.position.set(32.8, baseGround + archH - 0.12, -30.52);
           lobbyGrp.add(colL, colR, archRoof, archTrim, archLight);
+
+          // ── Raised Ground Sidewalk (地面人行道) along community south frontage (x: -11..75.4, z: -32.2..-29.0) ──
+          const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.85, metalness: 0.03 });
+          const curbMat = new THREE.MeshStandardMaterial({ color: 0x9e9a92, roughness: 0.88 });
+          const frontageSidewalk = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.28, 3.2), sidewalkMat);
+          frontageSidewalk.position.set(32.2, baseGround + 0.22, -30.6);
+          const frontageCurb = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.30, 0.22), curbMat);
+          frontageCurb.position.set(32.2, baseGround + 0.23, -32.22);
+          lobbyGrp.add(frontageSidewalk, frontageCurb);
+          if (Array.isArray(walkableFloors)) {
+            walkableFloors.push(lobbyFloor, frontageSidewalk);
+          }
 
           worldGroup.add(lobbyGrp);
           continue;
@@ -1559,9 +1676,24 @@ function createLobbyTileTexture() {
     getGroundY(x, z) {
       return terrainQuery(x, z);
     },
+    toggleMainLobbyGate() {
+      mainLobbyGateOpen = !mainLobbyGateOpen;
+      window._mainLobbyGateOpen = mainLobbyGateOpen;
+      return mainLobbyGateOpen;
+    },
+    isMainLobbyGateOpen() {
+      return mainLobbyGateOpen;
+    },
     update(dt, elapsed, cam) {
       if (cam) {
         skyDome.position.copy(cam.position);
+      }
+      if (mainLobbyGatePivotL && mainLobbyGatePivotR) {
+        const targetAngle = mainLobbyGateOpen ? Math.PI * 0.5 : 0;
+        mainLobbyGateAngle = THREE.MathUtils.lerp(mainLobbyGateAngle, targetAngle, Math.min(1, dt * 8));
+        // Swing outward toward lobby interior (+Z) cleanly 90 degrees
+        mainLobbyGatePivotL.rotation.y = -mainLobbyGateAngle;
+        mainLobbyGatePivotR.rotation.y = mainLobbyGateAngle;
       }
       if (!loadedData || !dynamicEffectsEnabled) return;
       if (npcGroup.visible) {

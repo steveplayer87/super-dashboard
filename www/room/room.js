@@ -786,16 +786,19 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     grp.position.y = baseY;
 
     // Courtyard ground plaza (starts cleanly at x = 13.02 so ZERO overlap/flicker with 1F lobbyFloor x: 6.92..12.92!)
-    const plaza = makeBox(12.2, 0.16, 34.4, courtyardPaverMat, 19.12, -0.08, 7.5, false);
+    // Full enclosed community courtyard plaza filling the entire interior block (x: 9.8..62.0, z: -6.2..39.0)
+    const plaza = makeBox(52.2, 0.16, 45.2, courtyardPaverMat, 35.9, -0.08, 16.4, false);
     plaza.name = 'walkable_floor';
     grp.add(plaza);
-    // Warm stone central circular promenade & walkways (clean vertical separation y = 0.012 / 0.016 — zero z-fighting!)
+    // Warm stone central circular promenade & walkways connecting 1F elevator lobby, fountain & south 2-story Main Lobby!
     const centralRing = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.016, 32), courtyardWalkMat);
     centralRing.position.set(18.0, 0.014, 11.9);
     grp.add(
       centralRing,
-      makeBox(5.1, 0.014, 2.8, courtyardWalkMat, 15.55, 0.010, 11.9, false),
-      makeBox(2.2, 0.012, 28.0, courtyardWalkMat, 18.0, 0.008, 7.5, false)
+      makeBox(5.6, 0.014, 2.8, courtyardWalkMat, 15.6, 0.010, 11.9, false),
+      makeBox(2.4, 0.012, 40.0, courtyardWalkMat, 18.0, 0.008, 16.0, false),
+      makeBox(36.0, 0.012, 3.0, courtyardWalkMat, 36.0, 0.009, 11.9, false),
+      makeBox(4.8, 0.014, 22.0, courtyardWalkMat, 32.8, 0.010, 4.8, false)
     );
 
     // All fake decorative courtyard walls removed — the real solid OSM 民權經典 community buildings (#64, #66, #67, #68) in neighborhood.js directly surround the courtyard!
@@ -937,13 +940,18 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     makeBox(1.34, shaftH, 0.03, shaftGlassMat, 6.21, shaftMidY, 11.34, false),
     makeBox(1.34, shaftH, 0.03, shaftGlassMat, 6.21, shaftMidY, 12.66, false),
     makeBox(0.03, shaftH - 2.35, 1.32, shaftGlassMat, 6.88, shaftMidY + 1.175, 12.0, false),
-    // Steel guide rails & hoist cables inside shaft
-    makeBox(0.04, shaftH, 0.05, chromeMat, 5.62, shaftMidY, 11.42, false),
-    makeBox(0.04, shaftH, 0.05, chromeMat, 5.62, shaftMidY, 12.58, false),
-    makeBox(0.015, shaftH + 2.2, 0.015, chromeMat, 6.18, shaftMidY + 1.1, 11.92, false),
-    makeBox(0.015, shaftH + 2.2, 0.015, chromeMat, 6.18, shaftMidY + 1.1, 12.08, false)
+    // Steel guide rails mounted cleanly along the back shaft wall (never piercing cab interior!)
+    makeBox(0.04, shaftH, 0.05, chromeMat, 5.56, shaftMidY, 11.42, false),
+    makeBox(0.04, shaftH, 0.05, chromeMat, 5.56, shaftMidY, 12.58, false)
   );
-  // Floor marker beams along the shaft every ~1.28m (9F..2F)
+  // Dynamic hoist cables anchored at top of shaft (y = 2.65) ending cleanly at the cab ROOF (never piercing inside cab!)
+  const elevCableL = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), chromeMat);
+  const elevCableR = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), chromeMat);
+  elevCableL.position.set(6.18, 2.5, 11.90);
+  elevCableR.position.set(6.18, 2.5, 12.10);
+  elevShaftGroup.add(elevCableL, elevCableR);
+
+  // Floor marker beams along the shaft (9F..2F)
   for (let fi = 1; fi <= 8; fi++) {
     const fy = -fi * (shaftH / 9);
     elevShaftGroup.add(
@@ -951,22 +959,45 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       makeBox(1.36, 0.06, 0.06, elevDarkMetalMat, 6.21, fy, 12.66, false)
     );
   }
-  // Moving visible elevator car inside the shaft (glides between y=0 and y=-11.5 during rides!)
+  // REAL hollow 3D moving elevator cabin (floor + 3 interior walls + ceiling light + front closed doors) that glides WITH the rider!
   const shaftCabMesh = new THREE.Group();
+  const cabWallMat = new THREE.MeshStandardMaterial({ color: 0x3b4758, roughness: 0.38, metalness: 0.55 });
+  const cabFloorMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.65 });
+  const cabLightMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 1.0 });
   shaftCabMesh.add(
-    makeBox(1.22, 2.30, 1.26, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 }), 6.18, 1.15, 12.0, false),
-    makeBox(1.12, 0.06, 1.14, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.9 }), 6.18, 2.32, 12.0, false)
+    makeBox(1.26, 0.08, 1.28, cabFloorMat, 6.18, -0.02, 12.0, false),        // Solid cabin floor you stand on!
+    makeBox(0.05, 2.34, 1.28, cabWallMat, 5.58, 1.17, 12.0, false),          // Back wall
+    makeBox(1.24, 2.34, 0.05, cabWallMat, 6.18, 1.17, 11.38, false),         // South side wall
+    makeBox(1.24, 2.34, 0.05, cabWallMat, 6.18, 1.17, 12.62, false),         // North side wall
+    makeBox(0.05, 2.34, 1.26, cabWallMat, 6.79, 1.17, 12.0, false),          // Closed front cabin door during ride
+    makeBox(1.26, 0.08, 1.28, elevDarkMetalMat, 6.18, 2.36, 12.0, false),    // Roof cap
+    makeBox(0.92, 0.04, 0.92, cabLightMat, 6.18, 2.30, 12.0, false)          // Interior ceiling light
   );
   shaftCabMesh.visible = false;
   elevShaftGroup.add(shaftCabMesh);
   elevShaftGroup.traverse((o) => { o.userData.nonPickable = true; });
   scene.add(elevShaftGroup);
+
+  function updateElevCables(cabY) {
+    const shaftTopY = 2.65;
+    const roofY = Math.min(shaftTopY - 0.05, cabY + 2.38);
+    const len = Math.max(0.08, shaftTopY - roofY);
+    const midY = (shaftTopY + roofY) * 0.5;
+    elevCableL.scale.set(1, len, 1);
+    elevCableL.position.y = midY;
+    elevCableR.scale.set(1, len, 1);
+    elevCableR.position.y = midY;
+  }
+  updateElevCables(0);
+
   function setShaftCabY(y) {
     if (y === null || y === undefined) {
       shaftCabMesh.visible = false;
+      updateElevCables(currentFloor === '1F' ? FLOOR_1F_Y : 0);
     } else {
       shaftCabMesh.visible = true;
       shaftCabMesh.position.y = y;
+      updateElevCables(y);
     }
   }
 
@@ -3083,16 +3114,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   otherRoomsGroup.visible = true;
   roomGroup.add(otherRoomsGroup);
 
-  // Entryway Wall Coat Hooks + Jackets + Guitar Bag (moved to small entryway north wall to clear SW corner for wardrobe)
-  roomGroup.add(makeBox(0.76, 0.1, 0.04, woodMat, 2.32, 1.55, 1.63));
-  [0x1b2028, 0x1b4965, 0x3a4f41, 0x222222].forEach((c, idx) => {
-    roomGroup.add(makeBox(0.16, 0.72, 0.14, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }), 2.02 + idx * 0.19, 1.15, 1.7));
-  });
-  const gigBag = makeBox(0.34, 0.95, 0.14, matteBlackMat, 2.12, 0.48, 1.72);
-  gigBag.rotation.x = 0.14;
-  roomGroup.add(gigBag);
-
-  // Entryway Door (Rotated 90° at the east end of small entryway, x = +2.78, hinged at south-east corner z = +2.52)
+  // Entryway Door (Rotated 90° at the east end of small entryway, x = +2.74, hinged at z = +2.48 so 90° swing clears westPartitionW with ZERO clipping!)
   const doorCutawayMat = new THREE.MeshStandardMaterial({
     color: 0x4a3525,
     roughness: 0.55,
@@ -3100,7 +3122,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     opacity: 0.74
   });
   const doorPivot = new THREE.Group();
-  doorPivot.position.set(2.78, 0, 2.52);
+  doorPivot.position.set(2.74, 0, 2.48);
   const doorPanel = makeBox(0.06, 2.15, 0.92, doorCutawayMat, 0, 1.08, -0.46, true);
   const plateIn = makeBox(0.015, 0.16, 0.05, chromeMat, -0.036, 1.02, -0.8, false);
   const leverIn = makeBox(0.035, 0.022, 0.11, chromeMat, -0.055, 1.04, -0.75, false);
@@ -3182,8 +3204,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const entryDoorState = { id: 'door', title: '玄關房門', pivot: doorPivot, panel: doorPanel, width: 0.92, isOpen: () => Math.abs(doorOpenTarget) > 0.05 };
   doorStateMap.set('door', entryDoorState);
   collisionDoorMeshes.push(doorPanel);
-  register(doorPivot, 'door', '玄關房門', '位於小玄關轉 90 度處，點擊門板或門把可向內推開／關上房門！', () => {
-    doorOpenTarget = doorOpenTarget === 0 ? Math.PI * 0.42 : 0;
+  register(doorPivot, 'door', '玄關房門', '位於小玄關轉 90 度處，點擊門板或門把可向內推開 90 度／關上房門！', () => {
+    doorOpenTarget = doorOpenTarget === 0 ? Math.PI * 0.5 : 0;
   });
 
   // ── 3. BEDROOM WINDOW (SHRUNK 10% EACH SIDE: z: -1.24..+1.24, WIDTH 2.48m) + ROMAN SHADE ──
@@ -5621,8 +5643,9 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
 
   function isOverSolidFloor(x, z) {
     if (currentFloor === '1F') {
-      if (x >= 6.88 && x <= 12.95 && z >= 9.9 && z <= 17.15) return true; // 1F Lobby (west wall flush at 6.91)
-      if (x >= 12.85 && x <= 24.6 && z >= -9.3 && z <= 24.3) return true; // Unified 1F Community Courtyard
+      if (x >= 6.88 && x <= 12.95 && z >= 9.9 && z <= 17.15) return true; // 1F Elevator Lobby
+      if (x >= 9.8 && x <= 62.0 && z >= -6.2 && z <= 39.0) return true;  // Full Enclosed 1F Community Courtyard
+      if (x >= 27.2 && x <= 38.4 && z >= -34.0 && z <= -6.0) return true; // 2-Story Main Lobby + Sidewalk
       if (x >= 5.54 && x <= 6.95 && z >= 11.34 && z <= 12.66) return true; // 1F Elevator cabin
       return false;
     }
@@ -5631,7 +5654,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     if (x >= 9.65 && x <= 11.08 && z >= 6.22 && z <= 10.68) return true; // Front balcony
     if (x >= -2.08 && x <= -0.52 && z >= 6.22 && z <= 10.68) return true; // Work balcony
     if (x >= -2.08 && x <= 1.68 && z >= 10.62 && z <= 12.78) return true; // Kitchen
-    if (x >= 6.88 && x <= 10.22 && z >= 10.62 && z <= 14.42) return true; // 10F Elevator hallway (extended south for 2.5x neighbor gap!)
+    if (x >= 6.88 && x <= 10.22 && z >= 10.62 && z <= 14.42) return true; // 10F Elevator hallway
     if (x >= 5.54 && x <= 6.95 && z >= 11.34 && z <= 12.66) return true; // 10F Elevator cabin
     return false;
   }
@@ -5645,40 +5668,45 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       const z = THREE.MathUtils.lerp(fromPos.z, toPos.z, t);
 
       if (currentFloor === '1F') {
-        const inElev1Z = z > 11.36 - radius && z < 12.64 + radius;
-        // 1F Elevator sliding door & cabin walls
-        if (inElev1Z && Math.abs(x - 6.82) < 0.08 + radius && elev1Progress < 0.55) return false;
-        if (x < 6.86) {
-          // Inside elevator shaft: only allowed inside cabin bounds!
+        const inElev1Z = z > 11.40 && z < 12.60;
+        // 1F Elevator sliding door & cabin walls (clean smooth doorway entry for player & 阿鵝!)
+        if (inElev1Z && Math.abs(x - 6.82) < 0.06 + radius && elev1Progress < 0.45) return false;
+        if (x < 6.84 && z > 11.2 && z < 12.8) {
           if (!inElev1Z) return false;
-          if (x < 5.58 + radius) return false; // Cabin back wall
-          if (Math.abs(z - 11.36) < 0.06 + radius || Math.abs(z - 12.64) < 0.06 + radius) return false;
+          if (x < 5.62 + radius) return false; // Cabin back wall
+          if (z < 11.40 + radius || z > 12.60 - radius) return false;
           continue;
         }
-        // Flush West Wall of 1F Lobby (x = 6.91, blocks everywhere outside elevator doorway z: 11.36..12.64)
-        if (x < 6.96 + radius && (z < 11.38 || z > 12.62)) return false;
-        // 1F Lobby North & South walls (x: 6.91..12.90)
-        if (x < 12.95) {
-          if (z < 10.03 + radius) return false; // Lobby north wall
-          if (z > 17.02 - radius) return false; // Lobby south wall
-          // 1F Reception desk facing EAST (-Z) at x: 8.66..11.14, z: 14.94..16.45
+        // Flush West Wall of 1F Elevator Lobby (x = 6.91, blocks ONLY within lobby Z range outside elevator doorway)
+        if (x > 6.6 && x < 6.96 + radius && z >= 9.9 && z <= 17.1 && !inElev1Z) return false;
+        // 1F Elevator Lobby North & South walls (x: 6.91..12.90)
+        if (x >= 6.85 && x < 12.95 && z >= 9.7 && z <= 17.3) {
+          if (z < 10.03 + radius) return false;
+          if (z > 17.02 - radius) return false;
+          // 1F Reception desk at x: 8.66..11.14, z: 14.94..16.45
           if (x > 8.66 - radius && x < 11.14 + radius && z > 14.94 - radius && z < 16.45 + radius && footY < 1.12) return false;
         }
-        // 1F Lobby East wall (x = 12.90) with wide open courtyard doorway (z: 10.66..13.14)
-        if (Math.abs(x - 12.90) < 0.12 + radius && (z < 10.66 + radius || z > 13.14 - radius)) return false;
-        // Central Courtyard Fountain rim collision (fake courtyard walls removed so walking out to 民權路 & 光明公園 is completely open!)
+        // 1F Elevator Lobby East wall (x = 12.90, z: 10.0..17.0) with wide open courtyard doorway (z: 10.66..13.14)
+        if (Math.abs(x - 12.90) < 0.12 + radius && z >= 10.0 && z <= 17.0 && (z < 10.66 + radius || z > 13.14 - radius)) return false;
+        // Central Courtyard Fountain rim collision
         if (footY < 0.55 && Math.hypot(x - 18.0, z - 11.9) < 2.45 + radius) return false;
+        // 2-Story Main Lobby Glass Sidelights & Openable Iron Gate at z = -28.6 (doorway x: 31.2..34.4)
+        if (Math.abs(z - (-28.6)) < 0.16 + radius && x >= 27.1 && x <= 38.5) {
+          const inGateOpening = x > 31.2 + radius && x < 34.4 - radius;
+          if (!inGateOpening || !window._mainLobbyGateOpen) return false;
+        }
         // World bounds for free 1F outdoor exploration
-        if (x < -900 || x > 560 || z < -580 || z > 540) return false;
+        if (x < -1180 || x > 620 || z < -620 || z > 620) return false;
         continue;
       }
 
-      // 10F Elevator sliding doors & cabin walls
-      const inElev5Z = z > 11.36 - radius && z < 12.64 + radius;
-      if (inElev5Z && Math.abs(x - 6.82) < 0.08 + radius && elev5Progress < 0.55) return false;
-      if (x < 6.86 && x > 5.4 && z > 11.2 && z < 12.8) {
-        if (x < 5.58 + radius) return false;
-        if (Math.abs(z - 11.36) < 0.06 + radius || Math.abs(z - 12.64) < 0.06 + radius) return false;
+      // 10F Elevator sliding doors & cabin walls (clean smooth doorway entry for player & 阿鵝!)
+      const inElev5Z = z > 11.40 && z < 12.60;
+      if (inElev5Z && Math.abs(x - 6.82) < 0.06 + radius && elev5Progress < 0.45) return false;
+      if (x < 6.84 && x > 5.4 && z > 11.2 && z < 12.8) {
+        if (x < 5.62 + radius) return false;
+        if (z < 11.40 + radius || z > 12.60 - radius) return false;
+        continue;
       }
 
       for (const wall of collisionWalls) {
@@ -5779,7 +5807,13 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       const z = zone1F(p.x, p.z);
       if (z === 'elev') return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 5.8, 6.75), y, THREE.MathUtils.clamp(p.z, 11.55, 12.45));
       if (z === 'lobby') return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 7.25, 12.60), y, THREE.MathUtils.clamp(p.z, 10.45, 16.65));
-      return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 13.30, 24.10), y, THREE.MathUtils.clamp(p.z, -8.8, 23.8));
+      // 2-Story Main Lobby corridor & outside frontage (x: 27.5..38.1, z: -33.5..-6.0)
+      if (p.z < -6.0) {
+        const minZ = window._mainLobbyGateOpen ? -33.5 : -27.9;
+        return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 27.6, 38.0), y, THREE.MathUtils.clamp(p.z, minZ, -6.0));
+      }
+      // Full enclosed 民權經典 community courtyard (x: 13.2..61.4, z: -5.9..38.4)
+      return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 13.20, 61.40), y, THREE.MathUtils.clamp(p.z, -5.9, 38.4));
     };
     const dst = clamp1F(toPos);
     const sz = zone1F(fromPos.x, fromPos.z);

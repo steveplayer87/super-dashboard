@@ -602,10 +602,31 @@ export function createCharacters(scene, register, onMood = () => {}) {
   }
 
   let floorBaseY = 0;
+  let gooseFloorBaseY = 0;
 
   function setFloorBaseY(y) {
     floorBaseY = Number(y) || 0;
     playerGroup.position.y = getFloorOffset(playerGroup.position.x, playerGroup.position.z);
+  }
+
+  function setGooseFloorBaseY(y) {
+    gooseFloorBaseY = Number(y) || 0;
+    gooseRoot.position.y = getGooseFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
+  }
+
+  function bringGooseTo(x, y, z) {
+    gooseFloorBaseY = Number(y) || 0;
+    gooseWaypoints = [];
+    gooseCageMode = null;
+    gooseRoot.position.set(x, getGooseFloorOffset(x, z), z);
+    gooseTarget.set(x, gooseFloorBaseY, z);
+  }
+
+  function getGooseFloorOffset(x, z) {
+    if (Math.abs(gooseFloorBaseY) > 0.5) return gooseFloorBaseY + 0.005;
+    if (x > -0.65 && x < 0.61 && z > -0.81 && z < 1.05) return 0.034;
+    if (x > 3.70 && x < 7.05 && z > 2.25 && z < 4.55) return 0.018;
+    return 0.005;
   }
 
   function setPlayerTarget(point) {
@@ -915,9 +936,10 @@ export function createCharacters(scene, register, onMood = () => {}) {
     // Goose autonomous waddle (2x faster walking, strict wall collision, head-down rapid beak eating/drinking!)
     const gDist = Math.hypot(gooseRoot.position.x - gooseTarget.x, gooseRoot.position.z - gooseTarget.z);
     const inCageBounds =
+      Math.abs(gooseFloorBaseY) < 0.5 &&
       gooseRoot.position.x >= 4.82 && gooseRoot.position.x <= 5.88 &&
       gooseRoot.position.z >= 9.15 && gooseRoot.position.z <= 9.89;
-    const gFloor = inCageBounds ? 0.068 : getFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
+    const gFloor = inCageBounds ? 0.068 : getGooseFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
     if (gDist > 0.04) {
       const gDir = new THREE.Vector3(gooseTarget.x - gooseRoot.position.x, 0, gooseTarget.z - gooseRoot.position.z).normalize();
       const stepDist = Math.min(dt * 1.16, gDist);
@@ -925,22 +947,22 @@ export function createCharacters(scene, register, onMood = () => {}) {
       const bypassWallForCage = inCageBounds || gooseCageMode === 'exiting' ||
         (gooseCageMode === 'walking' && Math.hypot(gooseRoot.position.x - 5.35, gooseRoot.position.z - 9.52) < 0.95);
       let moved = false;
-      if (bypassWallForCage || !canMoveChecker || canMoveChecker(gooseRoot.position, nextPos, 0.15, 0)) {
+      if (bypassWallForCage || !canMoveChecker || canMoveChecker(gooseRoot.position, nextPos, 0.15, gooseFloorBaseY)) {
         gooseRoot.position.x = nextPos.x;
         gooseRoot.position.z = nextPos.z;
         moved = true;
       } else {
         const tryX = new THREE.Vector3(nextPos.x, gooseRoot.position.y, gooseRoot.position.z);
         const tryZ = new THREE.Vector3(gooseRoot.position.x, gooseRoot.position.y, nextPos.z);
-        if (canMoveChecker(gooseRoot.position, tryX, 0.15, 0)) {
+        if (canMoveChecker(gooseRoot.position, tryX, 0.15, gooseFloorBaseY)) {
           gooseRoot.position.x = tryX.x;
           moved = true;
-        } else if (canMoveChecker(gooseRoot.position, tryZ, 0.15, 0)) {
+        } else if (canMoveChecker(gooseRoot.position, tryZ, 0.15, gooseFloorBaseY)) {
           gooseRoot.position.z = tryZ.z;
           moved = true;
         } else {
           gooseWaypoints = [];
-          gooseTarget.set(gooseRoot.position.x, 0, gooseRoot.position.z);
+          gooseTarget.set(gooseRoot.position.x, gooseFloorBaseY, gooseRoot.position.z);
           if (gooseCageMode === null && !gooseFollowMode) gooseWait = 0.6;
         }
       }
@@ -1033,7 +1055,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
                 0,
                 gooseRoot.position.z + THREE.MathUtils.lerp(-1.1, 1.1, Math.random())
               );
-              if (!canMoveChecker || canMoveChecker(gooseRoot.position, cand, 0.16, 0)) {
+              if (!canMoveChecker || canMoveChecker(gooseRoot.position, cand, 0.16, gooseFloorBaseY)) {
                 gooseTarget.copy(cand);
                 break;
               }
@@ -1073,7 +1095,10 @@ export function createCharacters(scene, register, onMood = () => {}) {
 
   return {
     playerGroup,
+    gooseRoot,
     setFloorBaseY,
+    setGooseFloorBaseY,
+    bringGooseTo,
     getFloorBaseY: () => floorBaseY,
     setCollisionChecker,
     setGoosePathFinder,
