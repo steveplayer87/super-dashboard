@@ -275,6 +275,81 @@ export function createChristmasAndSnow(scene, register) {
     sys.geo.attributes.position.needsUpdate = true;
   }
 
+  // ── 4. FLYING SANTA CLAUS SLEIGH & REINDEER IN THE SKY ──
+  const santaSleighGroup = new THREE.Group();
+  const sleighRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42 });
+  const sleighGoldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.65 });
+  const santaSkinMat = new THREE.MeshStandardMaterial({ color: 0xf5d0b5, roughness: 0.68 });
+  const santaWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+  const deerBrownMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.78 });
+
+  // Sleigh body & golden runners
+  const sleighBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.45, 0.68), sleighRedMat);
+  sleighBody.position.set(0, 0.28, 0);
+  const sleighBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.68), sleighRedMat);
+  sleighBack.position.set(-0.52, 0.52, 0);
+  santaSleighGroup.add(sleighBody, sleighBack);
+  [-0.28, 0.28].forEach((rz) => {
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 0.05), sleighGoldMat);
+    runner.position.set(0.05, 0.02, rz);
+    santaSleighGroup.add(runner);
+  });
+  // Santa Claus sitting in sleigh + gift sack
+  const santaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.38, 12), sleighRedMat);
+  santaTorso.position.set(-0.08, 0.66, 0);
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), santaSkinMat);
+  santaHead.position.set(-0.08, 0.96, 0);
+  const santaBeard = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.20, 10), santaWhiteMat);
+  santaBeard.rotation.x = Math.PI;
+  santaBeard.position.set(-0.02, 0.87, 0);
+  const santaHat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 10), sleighRedMat);
+  santaHat.position.set(-0.10, 1.15, 0);
+  santaHat.rotation.z = 0.22;
+  const giftSack = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 }));
+  giftSack.scale.set(1.1, 1.2, 0.95);
+  giftSack.position.set(-0.34, 0.68, 0);
+  santaSleighGroup.add(santaTorso, santaHead, santaBeard, santaHat, giftSack);
+
+  // Two Reindeer pulling ahead (+X direction) with glowing red Rudolph nose!
+  const sleighReindeers = [];
+  [1.45, 2.35].forEach((dx, di) => {
+    const deer = new THREE.Group();
+    deer.position.set(dx, 0.25, 0);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 0.24), deerBrownMat);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.14), deerBrownMat);
+    neck.position.set(0.22, 0.20, 0);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.16), deerBrownMat);
+    head.position.set(0.32, 0.34, 0);
+    deer.add(body, neck, head);
+    if (di === 1) {
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff2a2a })
+      );
+      nose.position.set(0.45, 0.34, 0);
+      deer.add(nose);
+    }
+    santaSleighGroup.add(deer);
+    sleighReindeers.push(deer);
+  });
+  // Generous invisible hitbox so clicking the flying sleigh is easy!
+  const santaHit = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 1.8, 1.6),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  santaHit.position.set(0.8, 0.6, 0);
+  santaSleighGroup.add(santaHit);
+  const santaLight = new THREE.PointLight(0xfef08a, 1.4, 9.0);
+  santaLight.position.set(0.6, 0.6, 0);
+  santaSleighGroup.add(santaLight);
+  santaSleighGroup.visible = false;
+  scene.add(santaSleighGroup);
+  register(santaSleighGroup, 'santa_sleigh', '聖誕老公公雪橇', '天上的聖誕老公公雪橇！連續點擊 3 次可以拿到聖誕禮物喔！');
+
+  let santaFlightActive = false;
+  let santaFlightT = 0;
+  let santaNextFlyTimer = 6.0; // First flyby 6s after load, then every ~26s!
+
   return {
     setTreeLights(enabled) {
       applyTreeMode(enabled ? (treeMode === 3 ? 0 : treeMode) : 3);
@@ -295,6 +370,34 @@ export function createChristmasAndSnow(scene, register) {
       lobbySnow.points.visible = false;
     },
     update(dt, elapsed) {
+      // Santa Sleigh periodic sky flyby
+      if (!santaFlightActive) {
+        santaNextFlyTimer -= dt;
+        if (santaNextFlyTimer <= 0) {
+          santaFlightActive = true;
+          santaFlightT = 0;
+          santaSleighGroup.visible = true;
+        }
+      } else {
+        santaFlightT += dt / 13.5; // 13.5s smooth cruise across the sky
+        if (santaFlightT >= 1) {
+          santaFlightActive = false;
+          santaSleighGroup.visible = false;
+          santaNextFlyTimer = 24.0 + Math.random() * 14.0;
+        } else {
+          const sx = THREE.MathUtils.lerp(-11.0, 26.0, santaFlightT);
+          const sz = 4.5 + Math.sin(santaFlightT * Math.PI * 1.5) * 4.5;
+          const sy = 7.2 + Math.sin(santaFlightT * Math.PI) * 2.1 + Math.sin(elapsed * 2.8) * 0.22;
+          santaSleighGroup.position.set(sx, sy, sz);
+          const dx = 37.0 / 13.5;
+          const dz = (4.5 * Math.PI * 1.5 * Math.cos(santaFlightT * Math.PI * 1.5)) / 13.5;
+          santaSleighGroup.rotation.y = Math.atan2(-dz, dx);
+          sleighReindeers.forEach((d, idx) => {
+            d.position.y = 0.25 + Math.sin(elapsed * 7.5 + idx * 1.2) * 0.14;
+            d.rotation.z = Math.sin(elapsed * 7.5 + idx * 1.2) * 0.12;
+          });
+        }
+      }
       star.rotation.y = elapsed * 0.8;
       if (lightsOn) {
         // Dynamic neon tree ambient glow tint

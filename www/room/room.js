@@ -376,7 +376,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   otherFloorTileTex.needsUpdate = true;
   otherFloorTileTex.wrapS = THREE.RepeatWrapping;
   otherFloorTileTex.wrapT = THREE.RepeatWrapping;
-  otherFloorTileTex.repeat.set(14, 14);
+  otherFloorTileTex.repeat.set(4, 4);
   const planFloorMat = new THREE.MeshStandardMaterial({
     map: otherFloorTileTex,
     color: 0xffffff,
@@ -426,7 +426,17 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     if (h >= 0.75) collisionWalls.push(mesh);
   };
   const addPlanFloor = (x1, z1, x2, z2, mat = planFloorMat) => {
-    const mesh = makeBox(x2 - x1, 0.12, z2 - z1, mat, (x1 + x2) / 2, -0.08, (z1 + z2) / 2, false);
+    const w = x2 - x1;
+    const d = z2 - z1;
+    // Scale tile texture repeat proportionally so every room & kitchen has large, uniform floor tiles!
+    const slabTex = tex.floorTileTex.clone();
+    slabTex.needsUpdate = true;
+    slabTex.wrapS = THREE.RepeatWrapping;
+    slabTex.wrapT = THREE.RepeatWrapping;
+    slabTex.repeat.set(Math.max(1, w / 2.2), Math.max(1, d / 2.2));
+    const slabMat = mat.clone();
+    slabMat.map = slabTex;
+    const mesh = makeBox(w, 0.12, d, slabMat, (x1 + x2) / 2, -0.08, (z1 + z2) / 2, false);
     mesh.userData.nonPickable = true;
     otherRoomsGroup.add(mesh);
     walkableFloors.push(mesh);
@@ -1403,6 +1413,93 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const elev1CallUp = makeBox(0.014, 0.095, 0.09, makeElevBtnMat('▲', '#e2e8f0', '#0f172a'), 7.002, 1.25, 12.78, false);
   const elev1CallDown = makeBox(0.014, 0.095, 0.09, makeElevBtnMat('▼', '#e2e8f0', '#0f172a'), 7.002, 1.12, 12.78, false);
   lobbyGroup.add(elev1CallUp, elev1CallDown);
+
+  // ── 1F Lobby & Courtyard Christmas Trees + Festive Decorations ──
+  const lobbyXmasBulbs = [];
+  const buildLobbyXmasTree = (tx, tz, scale = 1.0, id, title) => {
+    const tGrp = new THREE.Group();
+    tGrp.position.set(tx, 0, tz);
+    tGrp.scale.setScalar(scale);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.34, 10), new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 }));
+    trunk.position.y = 0.17;
+    tGrp.add(trunk);
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x164e2e, roughness: 0.85 });
+    [
+      { r: 0.52, h: 0.68, y: 0.62 },
+      { r: 0.40, h: 0.58, y: 1.06 },
+      { r: 0.29, h: 0.48, y: 1.44 },
+      { r: 0.17, h: 0.36, y: 1.76 }
+    ].forEach((tier) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 14), pineMat);
+      cone.position.y = tier.y;
+      tGrp.add(cone);
+    });
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 2.0, roughness: 0.2 })
+    );
+    star.position.y = 2.04;
+    tGrp.add(star);
+    const bulbCols = [0xff2a6d, 0xfacc15, 0x38bdf8, 0x4ade80];
+    for (let i = 0; i < 20; i++) {
+      const hr = i / 19;
+      const by = 0.40 + hr * 1.42;
+      const br = 0.49 * (1 - hr * 0.72);
+      const ang = i * 2.4;
+      const bMat = new THREE.MeshStandardMaterial({
+        color: bulbCols[i % bulbCols.length],
+        emissive: bulbCols[i % bulbCols.length],
+        emissiveIntensity: 1.9,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), bMat);
+      bulb.position.set(Math.cos(ang) * br, by, Math.sin(ang) * br);
+      tGrp.add(bulb);
+      lobbyXmasBulbs.push({ mat: bMat, phase: i * 0.6 });
+    }
+    // Wrapped gifts under tree
+    [
+      { x: -0.28, z: 0.22, s: [0.22, 0.18, 0.22], c: 0xdc2626 },
+      { x: 0.26, z: 0.24, s: [0.18, 0.22, 0.18], c: 0x0d9488 },
+      { x: 0.02, z: 0.34, s: [0.16, 0.14, 0.16], c: 0xeab308 }
+    ].forEach((g) => {
+      tGrp.add(makeBox(g.s[0], g.s[1], g.s[2], new THREE.MeshStandardMaterial({ color: g.c, roughness: 0.55 }), g.x, g.s[1] / 2, g.z, false));
+    });
+    lobbyGroup.add(tGrp);
+    register(tGrp, id, title, '一樓社區的節慶聖誕樹與禮物盒，散發溫暖節日氣氛！');
+    return tGrp;
+  };
+  buildLobbyXmasTree(7.72, 15.85, 0.95, 'lobby_xmas_tree', '一樓大廳聖誕樹');
+  buildLobbyXmasTree(15.20, 8.20, 1.35, 'courtyard_xmas_tree', '社區中庭大型聖誕樹');
+
+  // Festive evergreen garland + glowing bulbs over 1F Lobby East Glass Entrance (x = 12.82, z: 10.6..13.2)
+  const lobbyGarlandCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(12.82, 2.55, 10.65),
+    new THREE.Vector3(12.82, 2.34, 11.28),
+    new THREE.Vector3(12.82, 2.48, 11.90),
+    new THREE.Vector3(12.82, 2.34, 12.52),
+    new THREE.Vector3(12.82, 2.55, 13.15)
+  ]);
+  lobbyGroup.add(new THREE.Mesh(
+    new THREE.TubeGeometry(lobbyGarlandCurve, 28, 0.042, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0x165b33, roughness: 0.85 })
+  ));
+  const lobbyArchBulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.7 });
+  for (let i = 0; i < 16; i++) {
+    const pt = lobbyGarlandCurve.getPoint(i / 15);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), lobbyArchBulbMat);
+    b.position.copy(pt);
+    b.position.y -= 0.05;
+    lobbyGroup.add(b);
+  }
+  // Mini poinsettia / red-gold wreath on 1F reception counter front
+  const lobbyWreath = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.055, 8, 18),
+    new THREE.MeshStandardMaterial({ color: 0x165b33, roughness: 0.82 })
+  );
+  lobbyWreath.position.set(9.90, 0.62, 14.92);
+  lobbyGroup.add(lobbyWreath);
+
   scene.add(lobbyGroup);
 
   // Elevator state & door animation controller (10F <-> 1F separate dimension, doors CLOSED by default, auto-close in 5s!)
@@ -1906,13 +2003,48 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     drawTvFrame(performance.now() * 0.001);
   });
   const seatMap = new Map();
-  // L-shaped Cream Sofa facing TV (clickable to sit!)
+  // L-shaped Cream Sofa facing TV (clickable to sit!) with sculpted plump throw pillows!
   const sofaGroup = new THREE.Group();
   sofaGroup.add(makeBox(2.7, 0.42, 0.92, creamSofaMat, 6.4, 0.21, 7.15, false));
   sofaGroup.add(makeBox(2.7, 0.45, 0.2, creamSofaMat, 6.4, 0.62, 6.76, false));
   sofaGroup.add(makeBox(0.92, 0.42, 1.65, creamSofaMat, 7.95, 0.21, 7.52, false));
-  [5.45, 6.4, 7.35].forEach((cx) => {
-    sofaGroup.add(makeBox(0.38, 0.34, 0.14, redFabricMat, cx, 0.58, 6.95, false));
+  const createPlumpPillow = (w, h, d, mat) => {
+    const geo = new THREE.BoxGeometry(w, h, d, 8, 8, 6);
+    const pos = geo.attributes.position;
+    const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const nx = x / hw, ny = y / hh, nz = z / hd;
+      // Puff center outward & taper edges/corners like a real stuffed throw pillow
+      const centerPuff = Math.max(0, 1 - (nx * nx * 0.68 + ny * ny * 0.68));
+      const edgePinch = 1 - 0.16 * (nx * nx * ny * ny);
+      z *= (1 + centerPuff * 0.55) * edgePinch;
+      x *= 1 - 0.06 * (ny * ny);
+      y *= 1 - 0.06 * (nx * nx);
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    const pGrp = new THREE.Group();
+    pGrp.add(new THREE.Mesh(geo, mat));
+    // Stitched piping seam around pillow perimeter
+    const seamMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(Math.min(w, h) * 0.47, 0.008, 6, 20), seamMat);
+    seam.scale.set((w / Math.min(w, h)) * 0.96, (h / Math.min(w, h)) * 0.96, 1);
+    pGrp.add(seam);
+    return pGrp;
+  };
+  const creamPillowMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.85 });
+  const mustardPillowMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.82 });
+  [
+    { x: 5.45, z: 6.97, rotX: -0.22, rotY: 0.08, rotZ: 0.06, mat: redFabricMat },
+    { x: 6.40, z: 6.97, rotX: -0.20, rotY: 0.0, rotZ: -0.04, mat: creamPillowMat },
+    { x: 7.35, z: 6.97, rotX: -0.22, rotY: -0.08, rotZ: 0.05, mat: redFabricMat },
+    { x: 7.95, z: 7.04, rotX: -0.24, rotY: -0.35, rotZ: -0.06, mat: mustardPillowMat }
+  ].forEach((p) => {
+    const pil = createPlumpPillow(0.40, 0.36, 0.13, p.mat);
+    pil.position.set(p.x, 0.58, p.z);
+    pil.rotation.set(p.rotX, p.rotY, p.rotZ);
+    sofaGroup.add(pil);
   });
   otherRoomsGroup.add(sofaGroup);
   seatMap.set('living_sofa', {
@@ -2361,30 +2493,43 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     kfHandle.rotation.z = kFaucetState.on ? 0.42 : 0;
   });
 
-  // 2-Burner Interactive Gas Stove with grates, control knobs, glowing blue flames & stainless soup pot
+  // 2-Burner Interactive Gas Stove with grates, control knobs, realistic multi-tongue flames & stainless soup pot
   const stoveGrp = new THREE.Group();
   stoveGrp.position.set(0.10, 0.905, 12.34);
   stoveGrp.add(makeBox(0.74, 0.036, 0.46, matteBlackMat, 0, 0.018, 0, false));
   const burnerFlames = [];
+  const flameTongues = [];
+  const outerFlameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
+  const tipFlameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false });
   [-0.18, 0.18].forEach((bx) => {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 8, 18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.4 }));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(bx, 0.044, -0.02);
     const burnerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.018, 14), chromeMat);
     burnerCap.position.set(bx, 0.042, -0.02);
-    const flameRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.062, 0.012, 8, 18),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
-    );
-    flameRing.rotation.x = Math.PI / 2;
-    flameRing.position.set(bx, 0.052, -0.02);
-    flameRing.visible = false;
-    burnerFlames.push(flameRing);
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(bx, 0.046, -0.02);
+    const flameBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.008, 8, 20), outerFlameMat);
+    flameBaseRing.rotation.x = Math.PI / 2;
+    flameGroup.add(flameBaseRing);
+    for (let tIdx = 0; tIdx < 14; tIdx++) {
+      const ang = (tIdx / 14) * Math.PI * 2;
+      const tongue = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.034, 6), outerFlameMat);
+      tongue.position.set(Math.cos(ang) * 0.056, 0.014, Math.sin(ang) * 0.056);
+      tongue.rotation.z = -Math.cos(ang) * 0.22;
+      tongue.rotation.x = Math.sin(ang) * 0.22;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.018, 5), tipFlameMat);
+      tip.position.set(Math.cos(ang) * 0.060, 0.024, Math.sin(ang) * 0.060);
+      flameGroup.add(tongue, tip);
+      flameTongues.push({ tongue, tip, phase: tIdx * 0.73 + bx * 5 });
+    }
+    flameGroup.visible = false;
+    burnerFlames.push(flameGroup);
     // Front rotary knob
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 12), chromeMat);
     knob.rotation.x = Math.PI / 2;
     knob.position.set(bx, 0.018, -0.24);
-    stoveGrp.add(ring, burnerCap, flameRing, knob);
+    stoveGrp.add(ring, burnerCap, flameGroup, knob);
   });
   // Soup pot on right burner
   const soupPotBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.098, 0.12, 18), steelMat);
@@ -2394,7 +2539,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const soupPotKnob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), matteBlackMat);
   soupPotKnob.position.set(0.18, 0.194, -0.02);
   stoveGrp.add(soupPotBody, soupPotLid, soupPotKnob);
-  const stoveLight = new THREE.PointLight(0x38bdf8, 0, 1.8);
+  const stoveLight = new THREE.PointLight(0x38bdf8, 0, 2.2);
   stoveLight.position.set(0, 0.16, -0.02);
   stoveGrp.add(stoveLight);
   otherRoomsGroup.add(stoveGrp);
@@ -2402,28 +2547,80 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   register(stoveGrp, 'kitchen_stove', '廚房雙口瓦斯爐', '點擊點燃或關閉雙口藍色瓦斯爐火（右爐正燉煮熱湯）！', () => {
     stoveOn = !stoveOn;
     burnerFlames.forEach((f) => { f.visible = stoveOn; });
-    stoveLight.intensity = stoveOn ? 0.65 : 0;
+    stoveLight.intensity = stoveOn ? 0.75 : 0;
   });
 
   // Upper kitchen cabinets + range hood
   addFurn(2.4, 0.65, 0.36, ceramicWhiteMat, -0.55, 1.92, 12.48);
   const hood = makeBox(0.76, 0.16, 0.44, steelMat, 0.10, 1.56, 12.38, false);
   otherRoomsGroup.add(hood);
-  // Clickable Stainless Refrigerator
+  // Clickable Openable Stainless Double-Door Refrigerator with shelves & food inside!
   const fridgeGrp = new THREE.Group();
   fridgeGrp.position.set(1.22, 0.91, 12.22);
-  fridgeGrp.add(makeBox(0.72, 1.82, 0.72, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.45 }), 0, 0, 0, false));
-  fridgeGrp.add(makeBox(0.68, 0.015, 0.02, matteBlackMat, 0, 0.22, -0.365, false));
-  fridgeGrp.add(makeBox(0.022, 0.32, 0.03, chromeMat, -0.28, 0.48, -0.375, false));
-  fridgeGrp.add(makeBox(0.022, 0.36, 0.03, chromeMat, -0.28, -0.08, -0.375, false));
-  const fridgeLed = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.05, 0.015),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  const fridgeOuterMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.45 });
+  const fridgeInnerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+  const fridgeShelfMat = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.6, roughness: 0.1 });
+  // Hollow cabinet shell (back, left, right, top, bottom, freezer divider)
+  fridgeGrp.add(makeBox(0.72, 1.82, 0.04, fridgeOuterMat, 0, 0, 0.34, false));      // Back
+  fridgeGrp.add(makeBox(0.04, 1.82, 0.68, fridgeOuterMat, -0.34, 0, 0, false));     // Left
+  fridgeGrp.add(makeBox(0.04, 1.82, 0.68, fridgeOuterMat, 0.34, 0, 0, false));      // Right
+  fridgeGrp.add(makeBox(0.72, 0.04, 0.68, fridgeOuterMat, 0, 0.89, 0, false));      // Top
+  fridgeGrp.add(makeBox(0.72, 0.04, 0.68, fridgeOuterMat, 0, -0.89, 0, false));     // Bottom
+  fridgeGrp.add(makeBox(0.64, 0.04, 0.64, fridgeInnerMat, 0, 0.20, 0.01, false));   // Fridge/Freezer divider
+  // Interior shelves
+  fridgeGrp.add(makeBox(0.62, 0.016, 0.56, fridgeShelfMat, 0, 0.62, 0.04, false));  // Top shelf
+  fridgeGrp.add(makeBox(0.62, 0.016, 0.56, fridgeShelfMat, 0, 0.42, 0.04, false));  // Middle shelf
+  fridgeGrp.add(makeBox(0.62, 0.016, 0.56, fridgeShelfMat, 0, -0.35, 0.04, false)); // Freezer shelf
+  // Food items inside Fridge: milk carton, soda cans, apples, lettuce, cheese, ice cream
+  fridgeGrp.add(makeBox(0.08, 0.16, 0.08, new THREE.MeshStandardMaterial({ color: 0xf8fafc }), -0.18, 0.71, 0.02, false)); // Milk
+  fridgeGrp.add(makeBox(0.08, 0.06, 0.08, new THREE.MeshStandardMaterial({ color: 0x3b82f6 }), -0.18, 0.77, 0.02, false)); // Milk cap
+  [-0.03, 0.05, 0.13].forEach((cx, ci) => {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.10, 12), new THREE.MeshStandardMaterial({ color: [0xef4444, 0x22c55e, 0x0ea5e9][ci] }));
+    can.position.set(cx, 0.68, 0.02);
+    fridgeGrp.add(can);
+  });
+  // Middle shelf: crisp lettuce, red apples, golden cheese
+  const lettuce = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.7 }));
+  lettuce.position.set(-0.15, 0.49, 0.04);
+  const apple1 = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+  apple1.position.set(0.02, 0.46, 0.02);
+  const apple2 = apple1.clone();
+  apple2.position.set(0.10, 0.46, 0.06);
+  const cheese = makeBox(0.10, 0.05, 0.08, new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 }), 0.20, 0.455, 0.02, false);
+  fridgeGrp.add(lettuce, apple1, apple2, cheese);
+  // Bottom fridge crisper: orange carrots & snacks
+  fridgeGrp.add(makeBox(0.54, 0.12, 0.44, new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 }), 0, 0.28, 0.04, false));
+  // Freezer food: ice cream tub & frozen pack
+  fridgeGrp.add(makeBox(0.14, 0.10, 0.14, new THREE.MeshStandardMaterial({ color: 0xf472b6 }), -0.14, -0.29, 0.02, false));
+  fridgeGrp.add(makeBox(0.22, 0.07, 0.16, new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }), 0.12, -0.305, 0.04, false));
+  // Interior cool LED light
+  const fridgeInnerLight = new THREE.PointLight(0xe0f2fe, 0, 1.8);
+  fridgeInnerLight.position.set(0, 0.80, -0.10);
+  fridgeGrp.add(fridgeInnerLight);
+  // Hinged Upper & Lower Doors (hinge on +X = +0.35, z = -0.345, swing outward toward kitchen -Z!)
+  const fridgeUpperPivot = new THREE.Group();
+  fridgeUpperPivot.position.set(0.35, 0.56, -0.345);
+  fridgeUpperPivot.add(
+    makeBox(0.70, 0.66, 0.04, fridgeOuterMat, -0.35, 0, 0, false),
+    makeBox(0.022, 0.32, 0.03, chromeMat, -0.63, -0.04, -0.03, false)
   );
-  fridgeLed.position.set(0.14, 0.56, -0.366);
-  fridgeGrp.add(fridgeLed);
+  const fridgeLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.015), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  fridgeLed.position.set(-0.21, 0.04, -0.022);
+  fridgeUpperPivot.add(fridgeLed);
+  const fridgeLowerPivot = new THREE.Group();
+  fridgeLowerPivot.position.set(0.35, -0.34, -0.345);
+  fridgeLowerPivot.add(
+    makeBox(0.70, 1.08, 0.04, fridgeOuterMat, -0.35, 0, 0, false),
+    makeBox(0.022, 0.36, 0.03, chromeMat, -0.63, 0.24, -0.03, false)
+  );
+  fridgeGrp.add(fridgeUpperPivot, fridgeLowerPivot);
   otherRoomsGroup.add(fridgeGrp);
-  register(fridgeGrp, 'kitchen_fridge', '廚房雙門冰箱', '冷藏 4°C / 冷凍 -18°C，裡面冰著飲料、青菜和阿鵝最愛的小點心！');
+  let fridgeOpen = false;
+  let fridgeAngle = 0;
+  register(fridgeGrp, 'kitchen_fridge', '廚房雙門冰箱', '點擊打開或關上冰箱門，裡面冰著飲料、蘋果、青菜與冰淇淋！', () => {
+    fridgeOpen = !fridgeOpen;
+    fridgeInnerLight.intensity = fridgeOpen ? 0.95 : 0;
+  });
 
   // 5) Work Balcony: Interactive Washing Machine (glowing LED panel + spinning drum) & Utility Shelf
   const washerGrp = new THREE.Group();
@@ -2569,12 +2766,43 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     addFurn(0.035, 0.46, 0.34, new THREE.MeshStandardMaterial({ color: art.col, roughness: 0.7 }), 4.015, 1.52, art.z);
   });
 
-  // Living-room artwork and warm Christmas garland behind the sofa.
+  // Living-room artwork (2 large photo-replaceable framed paintings) and warm Christmas garland behind the sofa.
   const livingArtFrameMat = new THREE.MeshStandardMaterial({ color: 0x3b2b20, roughness: 0.72 });
-  const livingArtMats = [0x8da6a1, 0xd5a36c, 0x526b7b].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.88 }));
-  [5.55, 6.55, 7.55].forEach((x, i) => {
-    addFurn(0.58, 0.72, 0.045, livingArtFrameMat, x, 1.78, 6.33);
-    addFurn(0.49, 0.62, 0.012, livingArtMats[i], x, 1.78, 6.30);
+  const makeDefaultArtTex = (bg1, bg2, hillCol) => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 320;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 320);
+    g.addColorStop(0, bg1);
+    g.addColorStop(1, bg2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 320);
+    ctx.fillStyle = hillCol;
+    ctx.beginPath();
+    ctx.moveTo(0, 240);
+    ctx.lineTo(80, 145);
+    ctx.lineTo(175, 210);
+    ctx.lineTo(256, 155);
+    ctx.lineTo(256, 320);
+    ctx.lineTo(0, 320);
+    ctx.closePath();
+    ctx.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const livingArtMats = [
+    new THREE.MeshStandardMaterial({ map: makeDefaultArtTex('#8da6a1', '#e8dfd1', '#4a6b5e'), roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ map: makeDefaultArtTex('#d5a36c', '#f5e6cc', '#526b7b'), roughness: 0.82 })
+  ];
+  [5.85, 7.10].forEach((x, i) => {
+    const artGrp = new THREE.Group();
+    artGrp.position.set(x, 1.78, 6.33);
+    artGrp.add(makeBox(0.84, 0.96, 0.045, livingArtFrameMat, 0, 0, 0, false));
+    artGrp.add(makeBox(0.72, 0.84, 0.014, livingArtMats[i], 0, 0, 0.025, false));
+    otherRoomsGroup.add(artGrp);
+    register(artGrp, `living_art_${i}`, `客廳掛畫 #${i + 1}`, '點擊可選擇自己的照片替換這幅客廳掛畫！');
   });
   const livingGarlandMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.85 });
   const livingBulbMat = new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffc857, emissiveIntensity: 1.6 });
@@ -5309,12 +5537,26 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       butlerArmR.rotation.z = Math.sin(nowSec * 1.4) * 0.04;
     }
 
-    // Kitchen gas stove blue flame flicker
+    // Kitchen gas stove realistic flickering flame tongues & warm/blue glow
     if (stoveOn) {
-      const fScale = 0.94 + Math.sin(nowSec * 28) * 0.09;
-      burnerFlames.forEach((fl) => fl.scale.set(fScale, fScale, 1));
-      stoveLight.intensity = 0.58 + Math.sin(nowSec * 24) * 0.12;
+      flameTongues.forEach((ft) => {
+        const flick = 0.72 + Math.sin(nowSec * 24 + ft.phase) * 0.28 + Math.cos(nowSec * 37 + ft.phase * 1.7) * 0.12;
+        ft.tongue.scale.set(0.92 + flick * 0.14, Math.max(0.45, flick), 0.92 + flick * 0.14);
+        ft.tip.scale.setScalar(Math.max(0.4, flick * 0.95));
+      });
+      stoveLight.intensity = 0.62 + Math.sin(nowSec * 24) * 0.14;
     }
+
+    // Kitchen Refrigerator upper & lower doors smooth open/close
+    const targetFridgeAngle = fridgeOpen ? -1.62 : 0;
+    fridgeAngle += (targetFridgeAngle - fridgeAngle) * Math.min(1, dt * 7);
+    fridgeUpperPivot.rotation.y = fridgeAngle;
+    fridgeLowerPivot.rotation.y = fridgeAngle;
+
+    // 1F Lobby & Courtyard Christmas Tree subtle bulb twinkle
+    lobbyXmasBulbs.forEach((lb) => {
+      lb.mat.emissiveIntensity = 1.45 + Math.sin(nowSec * 3.1 + lb.phase) * 0.65;
+    });
 
     // Work Balcony washing machine spinning drum & blinking cyan LED
     if (washerRunning) {
@@ -5494,7 +5736,7 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         const wasInside = fromPos.x > ob.x0 - radius && fromPos.x < ob.x1 + radius && fromPos.z > ob.z0 - radius && fromPos.z < ob.z1 + radius;
         if (!wasInside) return false;
       }
-      // Only CLOSED room doors block movement; open doors & cabinet doors NEVER trap the player!
+      // Only CLOSED room doors block movement into them; if already overlapping/inside a doorway, ALWAYS allow stepping out!
       for (const [dId, dState] of doorStateMap.entries()) {
         if (dId.startsWith('door_wardrobe') || dId.startsWith('door_cab')) continue;
         if (dState.isOpen()) continue;
@@ -5503,7 +5745,14 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         collisionBox.setFromObject(mesh);
         nearestPoint.set(THREE.MathUtils.clamp(x, collisionBox.min.x, collisionBox.max.x), 1.0,
           THREE.MathUtils.clamp(z, collisionBox.min.z, collisionBox.max.z));
-        if (Math.hypot(x - nearestPoint.x, z - nearestPoint.z) < radius) return false;
+        const distTo = Math.hypot(x - nearestPoint.x, z - nearestPoint.z);
+        if (distTo < radius) {
+          const fromNearX = THREE.MathUtils.clamp(fromPos.x, collisionBox.min.x, collisionBox.max.x);
+          const fromNearZ = THREE.MathUtils.clamp(fromPos.z, collisionBox.min.z, collisionBox.max.z);
+          const distFrom = Math.hypot(fromPos.x - fromNearX, fromPos.z - fromNearZ);
+          // Only block if entering the door from outside (never trap 阿鵝 or characters inside a closed door!)
+          if (distFrom >= radius - 0.02 || distTo < distFrom - 0.002) return false;
+        }
       }
     }
     return true;
@@ -5697,6 +5946,17 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     openElevDoorsForCurrentFloor,
     getButlerLine: () => BUTLER_LINES[(butlerLineIdx + BUTLER_LINES.length - 1) % BUTLER_LINES.length],
     getTissueBoxWorldPos: () => tissueBoxGrp.getWorldPosition(new THREE.Vector3()),
+    replaceLivingArtPhoto: (idx, file) => {
+      const mat = livingArtMats[idx];
+      if (!mat || !file) return;
+      const url = URL.createObjectURL(file);
+      new THREE.TextureLoader().load(url, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        mat.map = t;
+        mat.needsUpdate = true;
+        URL.revokeObjectURL(url);
+      });
+    },
     getDoorStates: () => {
       const out = {};
       doorStateMap.forEach((st, id) => { out[id] = Boolean(st.isOpen?.()); });

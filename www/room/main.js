@@ -6,10 +6,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=59';
+import { buildRoom, COMPASS } from './room.js?v=60';
 window.ROOM_COMPASS = COMPASS;
-import { createCharacters } from './characters.js?v=59';
-import { createChristmasAndSnow } from './christmas.js?v=52';
+import { createCharacters } from './characters.js?v=60';
+import { createChristmasAndSnow } from './christmas.js?v=60';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -799,8 +799,9 @@ function positionObjAtWorld(obj, targetPos, yaw) {
   const box = new THREE.Box3().setFromObject(obj);
   const center = new THREE.Vector3();
   box.getCenter(center);
-  // Small air-cushion clearance (1.6cm for red phone, 0.4cm default) guarantees zero bottom clipping on any surface!
-  const airLift = obj.userData?.airLift || (obj.userData?.interactId === 'entry_red_phone' ? 0.016 : 0.004);
+  // Small air-cushion clearance (2.4cm for red phone, 2.0cm for poop plush, 0.6cm default) guarantees zero bottom clipping on any surface!
+  const id = obj.userData?.interactId;
+  const airLift = id === 'entry_red_phone' ? 0.024 : (id === 'entry_poop_plush' ? 0.020 : (obj.userData?.airLift || 0.006));
   const deltaWorld = new THREE.Vector3(
     targetPos.x - center.x,
     targetPos.y + airLift - box.min.y,
@@ -1105,6 +1106,9 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'c' || e.key === 'C') {
     if (!phoneOpen) openPhone();
     else closePhone();
+  } else if (e.key === 'b' || e.key === 'B') {
+    if (backpackOverlay?.classList.contains('open')) closeBackpack();
+    else openBackpack();
   } else if (e.key === 'g' || e.key === 'G') {
     setPickupMode(!pickupMode);
   } else if (e.key === 'Escape') {
@@ -1424,6 +1428,75 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       } else if (interactId === 'lobby_butler') {
         SFX.click();
         showInfo('一樓大廳管家', room.getButlerLine?.() || desc);
+        return;
+      } else if (interactId === 'living_art_0' || interactId === 'living_art_1') {
+        SFX.click();
+        window._pendingLivingArtIdx = interactId === 'living_art_0' ? 0 : 1;
+        releasePointerLockForModal();
+        document.getElementById('living-art-input')?.click();
+        showInfo(title, '請選擇一張照片來替換這幅客廳掛畫！');
+        return;
+      } else if (interactId === 'santa_sleigh') {
+        const nowMs = performance.now();
+        if (!window._santaClicks || nowMs - (window._santaLastClickMs || 0) > 4500) {
+          window._santaClicks = 0;
+        }
+        window._santaClicks += 1;
+        window._santaLastClickMs = nowMs;
+        if (window._santaClicks < 3) {
+          SFX.click();
+          showInfo(`追到聖誕老公公雪橇！（${window._santaClicks}/3）`, `再連續點擊 ${3 - window._santaClicks} 次就能拿到聖誕禮物喔！`);
+          return;
+        }
+        window._santaClicks = 0;
+        if (heldItem) {
+          SFX.bonk();
+          showInfo('手上已經拿著物品囉', '請先找地方放下手上的物品，或按「背包 (B)」收進背包再領取聖誕禮物！');
+          return;
+        }
+        // Build a cute 3D wrapped Christmas Gift Box right into the character's hand!
+        const giftColors = [0xdc2626, 0x059669, 0x2563eb, 0xd97706];
+        const boxCol = giftColors[Math.floor(Math.random() * giftColors.length)];
+        const giftObj = new THREE.Group();
+        const gBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.20, 0.24),
+          new THREE.MeshStandardMaterial({ color: boxCol, roughness: 0.45 })
+        );
+        gBox.position.y = 0.10;
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.4 });
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.208, 0.045), ribMat);
+        r1.position.y = 0.10;
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.208, 0.25), ribMat);
+        r2.position.y = 0.10;
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 14), ribMat);
+        bow.position.set(0, 0.215, 0);
+        bow.rotation.x = Math.PI / 2;
+        giftObj.add(gBox, r1, r2, bow);
+        const giftId = `santa_gift_${Date.now()}`;
+        giftObj.userData.interactId = giftId;
+        giftObj.userData.title = '聖誕老公公的禮物盒';
+        giftObj.userData.desc = '從天空聖誕老公公雪橇領到的驚喜禮物盒！';
+        giftObj.userData.airLift = 0.008;
+        room.interactables.push(giftObj);
+        scene.add(giftObj);
+        const useFp = isPlayer2Mode;
+        const anchor = useFp ? fpHandAnchor : chars.carryAnchor;
+        if (!useFp) chars.setHoldingItem?.(true);
+        anchor.add(giftObj);
+        giftObj.position.set(0, useFp ? -0.04 : 0.03, useFp ? -0.02 : 0.05);
+        heldItem = {
+          obj: giftObj,
+          origParent: scene,
+          origScale: new THREE.Vector3(1, 1, 1),
+          title: '聖誕老公公的禮物盒',
+          fpHeld: useFp
+        };
+        if (btnDropItem) {
+          btnDropItem.classList.add('visible');
+          if (dropItemLabel) dropItemLabel.textContent = '放下：聖誕老公公的禮物盒';
+        }
+        SFX.pickup();
+        showInfo('領到聖誕老公公的禮物了！', '禮物盒已拿在手上，點擊房間或中庭任何地方即可找位置擺放，也能收進「背包 (B)」！');
         return;
       } else if (interactId === 'desk_tissue_box') {
         SFX.click();
@@ -1771,7 +1844,12 @@ function restoreMovedObjects() {
   Object.entries(data.items).forEach(([id, pos]) => {
     const obj = room.findObjectByInteractId?.(id);
     if (obj && pos && typeof pos.x === 'number') {
-      positionObjAtWorld(obj, new THREE.Vector3(pos.x, pos.y, pos.z), pos.yaw || 0);
+      let py = pos.y;
+      // Guard against legacy sunken Y values saved on top of the entryway wooden cabinet (top y=0.99)
+      if ((id === 'entry_red_phone' || id === 'entry_poop_plush') && pos.x >= 8.3 && pos.x <= 9.6 && pos.z >= 6.2 && pos.z <= 6.9 && py < 0.995) {
+        py = 0.996;
+      }
+      positionObjAtWorld(obj, new THREE.Vector3(pos.x, py, pos.z), pos.yaw || 0);
     }
   });
 }
@@ -1817,10 +1895,114 @@ document.getElementById('btn-other-xmas')?.addEventListener('click', (e) => {
   );
 });
 
-document.getElementById('btn-bgm').addEventListener('click', (e) => {
+document.getElementById('btn-bgm-menu')?.addEventListener('click', (e) => {
   const playing = toggleBgm();
   e.currentTarget.classList.toggle('active', playing);
+  const lbl = e.currentTarget.querySelector('span');
+  if (lbl) lbl.textContent = playing ? '聖誕配樂：播放中' : '聖誕配樂：關閉中';
   showInfo(playing ? '聖誕配樂播放中' : '已暫停配樂', playing ? '溫馨八音盒聖誕旋律陪伴你與阿鵝。' : '背景配樂已關閉。');
+});
+
+// ── FPV & Character Backpack System (Up to 8 slots) ────────────────────
+const backpackOverlay = document.getElementById('backpack-overlay');
+const backpackSlotsEl = document.getElementById('backpack-slots');
+const backpackStoreHeldBtn = document.getElementById('backpack-store-held');
+const backpackItems = []; // [{ obj, origParent, origScale, title }]
+
+function renderBackpack() {
+  if (!backpackSlotsEl) return;
+  if (backpackStoreHeldBtn) {
+    backpackStoreHeldBtn.style.display = heldItem ? 'flex' : 'none';
+    if (heldItem) backpackStoreHeldBtn.textContent = `把「${heldItem.title}」收進背包`;
+  }
+  if (backpackItems.length === 0) {
+    backpackSlotsEl.innerHTML = '<div style="grid-column:1/-1;padding:18px;text-align:center;color:#94a3b8;font-size:13px;border:1px dashed rgba(255,255,255,0.16);border-radius:10px;">背包目前是空的<br>先按「拿取 (G)」拿物品，或點擊天空聖誕老公公雪橇領禮物！</div>';
+    return;
+  }
+  backpackSlotsEl.innerHTML = backpackItems
+    .map(
+      (it, idx) =>
+        `<div style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
+          <div style="font-size:12px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.title}</div>
+          <button type="button" class="btn active bp-take-btn" data-idx="${idx}" style="height:28px;font-size:12px;justify-content:center;">拿到手上</button>
+        </div>`
+    )
+    .join('');
+  backpackSlotsEl.querySelectorAll('.bp-take-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const entry = backpackItems[idx];
+      if (!entry) return;
+      if (heldItem) {
+        SFX.bonk();
+        showInfo('手上已經拿著物品了', '請先放下手上物品，或把手上物品收進背包再取出！');
+        return;
+      }
+      backpackItems.splice(idx, 1);
+      const useFp = isPlayer2Mode;
+      const anchor = useFp ? fpHandAnchor : chars.carryAnchor;
+      entry.obj.visible = true;
+      if (!useFp) chars.setHoldingItem?.(true);
+      anchor.add(entry.obj);
+      entry.obj.position.set(0, useFp ? -0.04 : 0.03, useFp ? -0.02 : 0.05);
+      heldItem = {
+        obj: entry.obj,
+        origParent: entry.origParent,
+        origScale: entry.origScale,
+        title: entry.title,
+        fpHeld: useFp
+      };
+      if (btnDropItem) {
+        btnDropItem.classList.add('visible');
+        if (dropItemLabel) dropItemLabel.textContent = `放下：${entry.title}`;
+      }
+      SFX.pickup();
+      closeBackpack();
+      showInfo(`已從背包取出：${entry.title}`, '點擊房間或中庭任何地方即可擺放！');
+    });
+  });
+}
+
+function openBackpack() {
+  if (!backpackOverlay) return;
+  releasePointerLockForModal();
+  renderBackpack();
+  backpackOverlay.classList.add('open');
+  document.getElementById('btn-backpack')?.classList.add('active');
+  SFX.click();
+}
+
+function closeBackpack() {
+  if (!backpackOverlay) return;
+  backpackOverlay.classList.remove('open');
+  document.getElementById('btn-backpack')?.classList.remove('active');
+  restoreFpvPointerLock();
+}
+
+document.getElementById('btn-backpack')?.addEventListener('click', () => {
+  if (backpackOverlay?.classList.contains('open')) closeBackpack();
+  else openBackpack();
+});
+document.getElementById('backpack-close')?.addEventListener('click', closeBackpack);
+backpackStoreHeldBtn?.addEventListener('click', () => {
+  if (!heldItem) return;
+  if (backpackItems.length >= 8) {
+    SFX.bonk();
+    showInfo('背包已滿（最多 8 格）', '請先拿出一項物品擺放後再收納！');
+    return;
+  }
+  if (pendingPlacement) cancelPlacementPreview();
+  const { obj, origParent, origScale, title } = heldItem;
+  if (activePickupAnim?.obj === obj) activePickupAnim = null;
+  obj.visible = false;
+  scene.attach(obj);
+  backpackItems.push({ obj, origParent, origScale, title });
+  heldItem = null;
+  chars.setHoldingItem?.(false);
+  btnDropItem?.classList.remove('visible');
+  SFX.click();
+  renderBackpack();
+  showInfo(`已收進背包：${title}`, '隨時按「背包 (B)」即可拿出來擺放！');
 });
 
 document.getElementById('btn-sleep').addEventListener('click', (e) => {
@@ -1955,6 +2137,18 @@ frameInput.addEventListener('change', (e) => {
   SFX.click();
   showInfo('相框照片已替換！', `已套用：${file.name}`);
   frameInput.value = '';
+});
+
+const livingArtInput = document.getElementById('living-art-input');
+livingArtInput?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const idx = Number(window._pendingLivingArtIdx) || 0;
+  room.replaceLivingArtPhoto?.(idx, file);
+  SFX.click();
+  showInfo(`客廳掛畫 #${idx + 1} 照片已替換！`, `已套用：${file.name}`);
+  livingArtInput.value = '';
+  restoreFpvPointerLock();
 });
 
 // ── Resize & Render Loop ───────────────────────────────────────────────
@@ -2931,6 +3125,7 @@ function restoreFpvPointerLock() {
     !appModal?.classList.contains('open') &&
     !guitarOverlay?.classList.contains('open') &&
     !switchOverlay?.classList.contains('open') &&
+    !backpackOverlay?.classList.contains('open') &&
     !document.getElementById('piano-overlay')?.classList.contains('open')
   ) {
     try {
@@ -2981,6 +3176,11 @@ window.addEventListener('keydown', (e) => {
   }
   if (phoneOpen) {
     closePhone();
+    consume();
+    return;
+  }
+  if (backpackOverlay?.classList.contains('open')) {
+    closeBackpack();
     consume();
     return;
   }
