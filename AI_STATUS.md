@@ -229,3 +229,17 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 修正：為 `SuperDashboardKeyboard` 補上 `PBXResourcesBuildPhase`（`F1EE135158F749F9BAF881B8`）；同步將 Web／Marketing Version 升至 `v45`、所有 Xcode targets `CURRENT_PROJECT_VERSION` 升至 `39`，並執行 `npx cap sync ios`（`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `54ea95286ac0b08a767edf39f169b498243b6173fb79d84d6ed3747151567093`）。
 - 驗證與建置：`plutil -lint`、`git diff --check` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` 執行 `xcodebuild` 成功，`codesign --verify --deep --strict` 通過；實際檢查產物 `App.app/PlugIns/SuperDashboardKeyboard.appex` 已包含 `traffic_signs.json` 與全部 334 張 `tw_sign_*.png`。
 - 安裝與驗收：已透過 `xcrun devicectl device install app` 安裝 v45／Build 39 至 iPhone 17 Pro「阿鵝五號」（未自動啟動 App）；尚待使用者於手機鍵盤切換至交通標誌分頁實機驗收。
+
+
+## 17. v46 鍵盤向量公路編號編輯器與字體嵌入（2026-12-09）
+
+- 最後更新：2026-12-09T13:35:00+08:00（Asia/Taipei）
+- 裝置與工作區：N2 `MacBook-Pro-M2.local`，隔離 worktree `/private/tmp/superdashboard-v46-shields`（分支 `feat/keyboard-vector-route-shields`，基於 `origin/main` `82f8fa5`）；原工作目錄未追蹤檔案均保留未更動。
+- 新增功能：
+  - 新增 `ios/App/SuperDashboardKeyboard/RouteShieldBuilder.swift`，以官方《道路交通標誌標線號誌設置規則》對應之 Wikimedia Commons 向量路徑（國道梅花形 `G1`、省道藍盾 `G2`、快速公路紅盾藍邊 `G2.1`、市縣道方形 `G3`）即時繪製 512x512 透明底 PNG。
+  - 內嵌台灣公路路牌對應之正統美規公路字體 Roadgeek 2014 FHWA Series D（`ios/App/SuperDashboardKeyboard/TrafficSigns/RG2014D.ttf`），透過 `CTFontManagerRegisterFontsForURL` 動態載入，並搭配 `PingFangTC-Semibold` 繪製甲乙丙丁支線字。
+  - 更新 `ios/App/SuperDashboardKeyboard/TrafficSignsPanelView.swift`，新增第六個「路牌」分類頁籤，提供國道／省道／快道／市縣切換、0–9 數字鍵盤、甲乙丙丁支線切換、退格／長按清除、即時預覽圖點擊複製與長按放大預覽。
+  - 順手清理 `traffic_signs.json` 中殘留的 `-{准}-` 維基語法標記。
+- 版本與同步：升版至 `v46`／Build `40`（`www/index.html`、`ios/App/App.xcodeproj/project.pbxproj` 全部 14 組設定），並執行 `npx cap sync ios`（`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 均為 `5fa8d11f6e246a3fc898373f57bf56f83a723b278b386b7d0d8c8564f2bba451`）。
+- 驗證與建置：`plutil -lint` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` 執行 `xcodebuild` 成功，`codesign --verify --deep --strict` 通過；實查 `App.app/PlugIns/SuperDashboardKeyboard.appex` 已包含 `RG2014D.ttf`、`traffic_signs.json` 與全部 334 張 `tw_sign_*.png`。
+- 安裝與驗收：已透過 `xcrun devicectl device install app` 安裝 v46／Build 40 至 iPhone 17 Pro「阿鵝五號」（未自動啟動 App）；尚待使用者於手機鍵盤切換至交通標誌「路牌」分頁實機驗收。

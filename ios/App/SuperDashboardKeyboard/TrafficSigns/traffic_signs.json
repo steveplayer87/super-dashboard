@@ -467,80 +467,80 @@
     "id": "tw_sign_059",
     "category": "mandatory",
     "code": "遵7",
-    "name": "道路僅-{准}-直行",
-    "label": "遵7 道路僅-{准}-直行",
+    "name": "道路僅准直行",
+    "label": "遵7 道路僅准直行",
     "file": "tw_sign_059"
   },
   {
     "id": "tw_sign_060",
     "category": "mandatory",
     "code": "遵8",
-    "name": "道路僅-{准}-右轉",
-    "label": "遵8 道路僅-{准}-右轉",
+    "name": "道路僅准右轉",
+    "label": "遵8 道路僅准右轉",
     "file": "tw_sign_060"
   },
   {
     "id": "tw_sign_061",
     "category": "mandatory",
     "code": "遵9",
-    "name": "道路僅-{准}-左轉",
-    "label": "遵9 道路僅-{准}-左轉",
+    "name": "道路僅准左轉",
+    "label": "遵9 道路僅准左轉",
     "file": "tw_sign_061"
   },
   {
     "id": "tw_sign_062",
     "category": "mandatory",
     "code": "遵10",
-    "name": "道路僅-{准}-左右轉",
-    "label": "遵10 道路僅-{准}-左右轉",
+    "name": "道路僅准左右轉",
+    "label": "遵10 道路僅准左右轉",
     "file": "tw_sign_062"
   },
   {
     "id": "tw_sign_063",
     "category": "mandatory",
     "code": "遵8",
-    "name": "(大貨車) 大貨車僅-{准}-右轉通行",
-    "label": "遵8 (大貨車) 大貨車僅-{准}-右轉通行",
+    "name": "(大貨車) 大貨車僅准右轉通行",
+    "label": "遵8 (大貨車) 大貨車僅准右轉通行",
     "file": "tw_sign_063"
   },
   {
     "id": "tw_sign_064",
     "category": "mandatory",
     "code": "遵11",
-    "name": "車道僅-{准}-直行",
-    "label": "遵11 車道僅-{准}-直行",
+    "name": "車道僅准直行",
+    "label": "遵11 車道僅准直行",
     "file": "tw_sign_064"
   },
   {
     "id": "tw_sign_065",
     "category": "mandatory",
     "code": "遵12",
-    "name": "車道僅-{准}-右轉",
-    "label": "遵12 車道僅-{准}-右轉",
+    "name": "車道僅准右轉",
+    "label": "遵12 車道僅准右轉",
     "file": "tw_sign_065"
   },
   {
     "id": "tw_sign_066",
     "category": "mandatory",
     "code": "遵13",
-    "name": "車道僅-{准}-左轉",
-    "label": "遵13 車道僅-{准}-左轉",
+    "name": "車道僅准左轉",
+    "label": "遵13 車道僅准左轉",
     "file": "tw_sign_066"
   },
   {
     "id": "tw_sign_067",
     "category": "mandatory",
     "code": "遵14",
-    "name": "車道僅-{准}-直行及右轉",
-    "label": "遵14 車道僅-{准}-直行及右轉",
+    "name": "車道僅准直行及右轉",
+    "label": "遵14 車道僅准直行及右轉",
     "file": "tw_sign_067"
   },
   {
     "id": "tw_sign_068",
     "category": "mandatory",
     "code": "遵15",
-    "name": "車道僅-{准}-直行及左轉",
-    "label": "遵15 車道僅-{准}-直行及左轉",
+    "name": "車道僅准直行及左轉",
+    "label": "遵15 車道僅准直行及左轉",
     "file": "tw_sign_068"
   },
   {
