@@ -901,8 +901,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       canopy.position.set(tx, 3.25, tz);
       grp.add(planter, hedge, trunk, canopy);
     });
-    // Garden benches facing the central fountain
-    [[18.0, 7.4, 0], [18.0, 16.4, Math.PI], [22.2, 11.9, -Math.PI / 2]].forEach(([bx, bz, ry]) => {
+    // Garden benches facing the central fountain (interactive & sittable!)
+    [[18.0, 7.4, 0, '中庭北側長椅'], [18.0, 16.4, Math.PI, '中庭南側長椅'], [22.2, 11.9, -Math.PI / 2, '中庭東側長椅']].forEach(([bx, bz, ry, label], bi) => {
       const bench = new THREE.Group();
       bench.position.set(bx, 0, bz);
       bench.rotation.y = ry;
@@ -913,6 +913,16 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
         makeBox(0.08, 0.44, 0.40, elevDarkMetalMat, 0.58, 0.22, 0, false)
       );
       grp.add(bench);
+      if (isInteractive) {
+        const sid = `courtyard_bench_${bi}`;
+        seatMap.set(sid, {
+          seatPos: new THREE.Vector3(bx, -11.5, bz),
+          seatY: -11.5 + 0.48,
+          facingY: ry,
+          label
+        });
+        register(bench, sid, label, '點擊即可坐到中庭長椅上欣賞噴水池！');
+      }
     });
     // Warm courtyard lamp posts
     [[14.8, 9.2], [14.8, 14.6], [21.2, 9.2], [21.2, 14.6]].forEach(([lx, lz]) => {
@@ -925,8 +935,63 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     return grp;
   }
 
-  // Instantiate unified courtyard under 10F (at y = -11.5, visible from Master Bedroom, Piano Study, Living Room & 10F Lobby!)
-  otherRoomsGroup.add(buildCommunityCourtyard(-11.5, false));
+  // Unified 1F courtyard now lives inside lobbyGroup at y = -11.5 (visible from 10F AND God View with zero duplicate geometry!)
+  const FLOOR_1F_Y = -11.5;
+
+  // Vertical Glass & Steel Elevator Shaft connecting 10F (y = 0) down to 1F Lobby (y = -11.5), always visible in God View!
+  const elevShaftGroup = new THREE.Group();
+  const shaftH = Math.abs(FLOOR_1F_Y);
+  const shaftMidY = FLOOR_1F_Y / 2;
+  const shaftGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x93c5fd,
+    roughness: 0.15,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false
+  });
+  // 4 Structural steel corner columns + vertical guide rails + cables
+  [[5.54, 11.34], [5.54, 12.66], [6.88, 11.34], [6.88, 12.66]].forEach(([cx, cz]) => {
+    elevShaftGroup.add(makeBox(0.09, shaftH, 0.09, elevDarkMetalMat, cx, shaftMidY, cz, false));
+  });
+  elevShaftGroup.add(
+    // Translucent glass shaft panels on back, north, south & front below 10F
+    makeBox(0.03, shaftH, 1.32, shaftGlassMat, 5.54, shaftMidY, 12.0, false),
+    makeBox(1.34, shaftH, 0.03, shaftGlassMat, 6.21, shaftMidY, 11.34, false),
+    makeBox(1.34, shaftH, 0.03, shaftGlassMat, 6.21, shaftMidY, 12.66, false),
+    makeBox(0.03, shaftH - 2.35, 1.32, shaftGlassMat, 6.88, shaftMidY + 1.175, 12.0, false),
+    // Steel guide rails & hoist cables inside shaft
+    makeBox(0.04, shaftH, 0.05, chromeMat, 5.62, shaftMidY, 11.42, false),
+    makeBox(0.04, shaftH, 0.05, chromeMat, 5.62, shaftMidY, 12.58, false),
+    makeBox(0.015, shaftH + 2.2, 0.015, chromeMat, 6.18, shaftMidY + 1.1, 11.92, false),
+    makeBox(0.015, shaftH + 2.2, 0.015, chromeMat, 6.18, shaftMidY + 1.1, 12.08, false)
+  );
+  // Floor marker beams along the shaft every ~1.28m (9F..2F)
+  for (let fi = 1; fi <= 8; fi++) {
+    const fy = -fi * (shaftH / 9);
+    elevShaftGroup.add(
+      makeBox(1.36, 0.06, 0.06, elevDarkMetalMat, 6.21, fy, 11.34, false),
+      makeBox(1.36, 0.06, 0.06, elevDarkMetalMat, 6.21, fy, 12.66, false)
+    );
+  }
+  // Moving visible elevator car inside the shaft (glides between y=0 and y=-11.5 during rides!)
+  const shaftCabMesh = new THREE.Group();
+  shaftCabMesh.add(
+    makeBox(1.22, 2.30, 1.26, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 }), 6.18, 1.15, 12.0, false),
+    makeBox(1.12, 0.06, 1.14, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.9 }), 6.18, 2.32, 12.0, false)
+  );
+  shaftCabMesh.visible = false;
+  elevShaftGroup.add(shaftCabMesh);
+  elevShaftGroup.traverse((o) => { o.userData.nonPickable = true; });
+  scene.add(elevShaftGroup);
+  function setShaftCabY(y) {
+    if (y === null || y === undefined) {
+      shaftCabMesh.visible = false;
+    } else {
+      shaftCabMesh.visible = true;
+      shaftCabMesh.position.y = y;
+    }
+  }
 
   // Black granite elevator portal frame (x = 6.91, thickness 0.13 -> 6.845..6.975, wraps lobby wall cleanly with ZERO z-fighting!)
   otherRoomsGroup.add(
@@ -1143,9 +1208,10 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     parent.add(pGrp);
   };
 
-  // ── DOWNSTAIRS 1F BUILDING LOBBY & UNIFIED COMMUNITY COURTYARD (Zero Z-Fighting, Flush Elevator Wall!) ──
+  // ── DOWNSTAIRS 1F BUILDING LOBBY & UNIFIED COMMUNITY COURTYARD (Positioned at y = -11.5, ALWAYS visible in God View!) ──
   const lobbyGroup = new THREE.Group();
-  lobbyGroup.visible = false;
+  lobbyGroup.position.y = FLOOR_1F_Y;
+  lobbyGroup.visible = true;
   const lobbyWallMat = elevLobbyWallMat;
   const facadeStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8bfb2, roughness: 0.78 });
   // Clean solid tabletop material for 1F reception desk (NO floor tile pattern!)
@@ -1217,6 +1283,32 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     makeBox(0.55, 0.48, 0.55, potMat, 13.35, 0.24, 10.35, false),
     makeBox(0.55, 0.48, 0.55, potMat, 13.35, 0.24, 13.45, false)
   );
+  // 2 Sittable 1F Lobby Lounge Armchairs along the waiting area (z = 10.68, facing +Z toward the lobby)
+  const lobbyChairMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72 });
+  const lobbyCushionMat = new THREE.MeshStandardMaterial({ color: 0xe2d5c3, roughness: 0.78 });
+  [[8.45, 10.72, '一樓大廳左側休閒椅'], [11.35, 10.72, '一樓大廳右側休閒椅']].forEach(([cx, cz, label], ci) => {
+    const ch = new THREE.Group();
+    ch.position.set(cx, 0, cz);
+    ch.add(
+      makeBox(0.72, 0.14, 0.68, lobbyCushionMat, 0, 0.42, 0.02, false),
+      makeBox(0.72, 0.46, 0.14, lobbyChairMat, 0, 0.68, -0.26, false),
+      makeBox(0.10, 0.26, 0.66, lobbyChairMat, -0.34, 0.54, 0, false),
+      makeBox(0.10, 0.26, 0.66, lobbyChairMat, 0.34, 0.54, 0, false),
+      makeBox(0.06, 0.36, 0.06, darkWoodFurnMat, -0.30, 0.18, -0.26, false),
+      makeBox(0.06, 0.36, 0.06, darkWoodFurnMat, 0.30, 0.18, -0.26, false),
+      makeBox(0.06, 0.36, 0.06, darkWoodFurnMat, -0.30, 0.18, 0.26, false),
+      makeBox(0.06, 0.36, 0.06, darkWoodFurnMat, 0.30, 0.18, 0.26, false)
+    );
+    lobbyGroup.add(ch);
+    const sid = `lobby_chair_${ci}`;
+    seatMap.set(sid, {
+      seatPos: new THREE.Vector3(cx, FLOOR_1F_Y, cz + 0.06),
+      seatY: FLOOR_1F_Y + 0.50,
+      facingY: 0,
+      label
+    });
+    register(ch, sid, label, '點擊即可坐到一樓大廳休閒椅休息！');
+  });
   [10.35, 13.45].forEach((pz) => {
     const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), plantLeafMat);
     bush.position.set(13.35, 0.72, pz);
@@ -1335,9 +1427,9 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   }
   function setBuildingFloor(fl) {
     currentFloor = fl;
-    const isLobby = fl === '1F';
-    roomGroup.visible = !isLobby;
-    lobbyGroup.visible = isLobby;
+    // Keep BOTH 10F (y=0) and 1F Lobby/Courtyard (y=-11.5) visible simultaneously so God View sees the entire building & elevator shaft!
+    roomGroup.visible = true;
+    lobbyGroup.visible = true;
     setElevDisplayFloor(fl);
     closeElev5();
     closeElev1();
@@ -2787,17 +2879,11 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     otherXmasGroup.add(cane);
   });
 
-  // (d) Living Room TV Wall Detailed Pine Wreath (matches Bedroom Door Wreath!) & Front Entrance Gift Stack
+  // (d) Living Room TV Wall Detailed Pine Wreath (matches Bedroom Door Wreath!)
   const tvWreath = createDetailedWreath(1.45);
   tvWreath.position.set(5.8, 1.85, 10.30);
   tvWreath.rotation.y = -Math.PI / 2; // local -X front faces world -Z toward living room sofa
   otherXmasGroup.add(tvWreath);
-  // Gift stack near entrance
-  otherXmasGroup.add(
-    makeBox(0.32, 0.28, 0.32, xmasRedMat, 7.65, 0.14, 9.85, false),
-    makeBox(0.34, 0.04, 0.06, xmasGoldMat, 7.65, 0.29, 9.85, false),
-    makeBox(0.24, 0.22, 0.24, xmasGoldMat, 7.65, 0.39, 9.85, false)
-  );
   otherRoomsGroup.add(otherXmasGroup);
 
   otherRoomsGroup.visible = true;
@@ -5437,7 +5523,9 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     { id: 'living_dining', x0: -0.54, x1: 9.64, z0: 6.25, z1: 10.64 },
     { id: 'front_balcony', x0: 9.65, x1: 11.05, z0: 6.25, z1: 10.64 },
     { id: 'work_balcony', x0: -2.05, x1: -0.55, z0: 6.25, z1: 10.64 },
-    { id: 'kitchen', x0: -2.05, x1: 1.65, z0: 10.65, z1: 12.75 }
+    { id: 'kitchen', x0: -2.05, x1: 1.65, z0: 10.65, z1: 12.75 },
+    { id: 'elev_lobby_10f', x0: 6.92, x1: 10.20, z0: 10.65, z1: 14.35 },
+    { id: 'elev_cab_10f', x0: 5.55, x1: 6.91, z0: 11.35, z1: 12.65 }
   ];
 
   const PORTALS = [
@@ -5452,7 +5540,9 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     { a: 'piano_foyer', b: 'piano_room', doorId: null, ptA: [5.45, 5.68], ptB: [6.35, 5.68] },
     { a: 'living_dining', b: 'front_balcony', doorId: 'door_front_balcony', ptA: [9.15, 8.95], ptB: [10.1, 8.95] },
     { a: 'living_dining', b: 'work_balcony', doorId: 'door_work_balcony', ptA: [-0.1, 9.7], ptB: [-1.05, 9.7] },
-    { a: 'living_dining', b: 'kitchen', doorId: null, ptA: [1.1, 10.2], ptB: [1.1, 11.15] }
+    { a: 'living_dining', b: 'kitchen', doorId: null, ptA: [1.1, 10.2], ptB: [1.1, 11.15] },
+    { a: 'living_dining', b: 'elev_lobby_10f', doorId: 'door_front_entrance', ptA: [8.55, 10.05], ptB: [8.55, 11.25] },
+    { a: 'elev_lobby_10f', b: 'elev_cab_10f', doorId: null, ptA: [7.35, 12.0], ptB: [6.25, 12.0] }
   ];
 
   function getZoneAt(x, z) {
@@ -5466,7 +5556,67 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     return 'living_dining';
   }
 
+  function findWalkPath1F(fromPos, toPos) {
+    const y = FLOOR_1F_Y;
+    const zone1F = (x, z) => {
+      if (x < 6.90) return 'elev';
+      if (x <= 12.90) return 'lobby';
+      return 'courtyard';
+    };
+    const clamp1F = (p) => {
+      const z = zone1F(p.x, p.z);
+      if (z === 'elev') return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 5.8, 6.75), y, THREE.MathUtils.clamp(p.z, 11.55, 12.45));
+      if (z === 'lobby') return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 7.25, 12.60), y, THREE.MathUtils.clamp(p.z, 10.45, 16.65));
+      return new THREE.Vector3(THREE.MathUtils.clamp(p.x, 13.30, 24.10), y, THREE.MathUtils.clamp(p.z, -8.8, 23.8));
+    };
+    const dst = clamp1F(toPos);
+    const sz = zone1F(fromPos.x, fromPos.z);
+    const ez = zone1F(dst.x, dst.z);
+    const pts = [];
+    const pushDetour = (a, b) => {
+      // Avoid 1F reception desk (x: 8.5..11.3, z: 14.8..16.6)
+      if (Math.min(a.x, b.x) < 11.4 && Math.max(a.x, b.x) > 8.4 && Math.max(a.z, b.z) > 14.6) {
+        pts.push(new THREE.Vector3(Math.min(Math.max(a.x, 8.2), 11.6), y, 14.25));
+      }
+      // Avoid Central Fountain at (18.0, 11.9), radius 2.95
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq > 0.01) {
+        const t = THREE.MathUtils.clamp(((18.0 - a.x) * dx + (11.9 - a.z) * dz) / lenSq, 0, 1);
+        const px = a.x + t * dx, pz = a.z + t * dz;
+        if (Math.hypot(px - 18.0, pz - 11.9) < 2.95) {
+          const detourZ = (a.z + b.z) * 0.5 < 11.9 ? 8.3 : 15.5;
+          pts.push(new THREE.Vector3(18.0, y, detourZ));
+        }
+      }
+      pts.push(b.clone());
+    };
+    let cur = new THREE.Vector3(fromPos.x, y, fromPos.z);
+    if (sz === 'elev' && ez !== 'elev') {
+      pushDetour(cur, new THREE.Vector3(7.45, y, 12.0));
+      cur = new THREE.Vector3(7.45, y, 12.0);
+    }
+    if ((sz === 'elev' || sz === 'lobby') && ez === 'courtyard') {
+      pushDetour(cur, new THREE.Vector3(12.25, y, 11.9));
+      pts.push(new THREE.Vector3(13.65, y, 11.9));
+      cur = new THREE.Vector3(13.65, y, 11.9);
+    } else if (sz === 'courtyard' && ez !== 'courtyard') {
+      pushDetour(cur, new THREE.Vector3(13.65, y, 11.9));
+      pts.push(new THREE.Vector3(12.25, y, 11.9));
+      cur = new THREE.Vector3(12.25, y, 11.9);
+    }
+    if (ez === 'elev' && sz !== 'elev') {
+      pushDetour(cur, new THREE.Vector3(7.45, y, 12.0));
+      cur = new THREE.Vector3(7.45, y, 12.0);
+    }
+    pushDetour(cur, dst);
+    return { waypoints: pts, blockedBy: null };
+  }
+
   function findWalkPath(fromPos, toPos) {
+    if (fromPos.y < -5 || toPos.y < -5) {
+      return findWalkPath1F(fromPos, toPos);
+    }
     const startZone = getZoneAt(fromPos.x, fromPos.z);
     const endZone = getZoneAt(toPos.x, toPos.z);
     if (startZone === endZone) {
@@ -5535,6 +5685,11 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       return null;
     },
     setBuildingFloor,
+    getFloorBaseY: (fl = currentFloor) => (fl === '1F' ? FLOOR_1F_Y : 0),
+    setShaftCabY,
+    triggerRideTo,
+    openElev5,
+    openElev1,
     setElevatorRideHandler,
     setElevDisplayFloor,
     setElevButtonActive,

@@ -6,9 +6,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=57';
+import { buildRoom, COMPASS } from './room.js?v=59';
 window.ROOM_COMPASS = COMPASS;
-import { createCharacters } from './characters.js?v=52';
+import { createCharacters } from './characters.js?v=59';
 import { createChristmasAndSnow } from './christmas.js?v=52';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
@@ -332,6 +332,7 @@ modalUrlInput?.addEventListener('keydown', (e) => {
 document.getElementById('modal-close').addEventListener('click', () => {
   appModal.classList.remove('open');
   modalFrame.src = 'about:blank';
+  restoreFpvPointerLock();
 });
 
 // ── Live Spotify Pill (Drag Handle to Expand Play/Pause/Next) ──────────
@@ -539,6 +540,97 @@ let phoneOpen = false;
 let phoneMode = 'dashboard'; // 'dashboard' | 'railmap'
 let prePhoneCam = null;
 
+// ── Real 3D Handheld Smartphone for FPV Pocket Pull-Out Animation ──────
+const fpHandPhone = new THREE.Group();
+(function buildFpHandPhone() {
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.25, metalness: 0.72 });
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 256;
+  screenCanvas.height = 512;
+  const sctx = screenCanvas.getContext('2d');
+  const grad = sctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#0f172a');
+  grad.addColorStop(0.55, '#1e3a5f');
+  grad.addColorStop(1, '#0b1220');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 256, 512);
+  sctx.fillStyle = 'rgba(56,189,248,0.22)';
+  sctx.fillRect(20, 66, 216, 86);
+  sctx.fillStyle = '#e2e8f0';
+  sctx.font = 'bold 28px sans-serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('超級儀表板', 128, 120);
+  sctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      sctx.fillRect(26 + c * 74, 185 + r * 86, 56, 56);
+    }
+  }
+  const scrTex = new THREE.CanvasTexture(screenCanvas);
+  scrTex.colorSpace = THREE.SRGBColorSpace;
+  const screenMat = new THREE.MeshStandardMaterial({
+    map: scrTex,
+    emissive: 0x38bdf8,
+    emissiveMap: scrTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.14
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.228, 0.012), bodyMat);
+  fpHandPhone.add(body);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.214), screenMat);
+  screen.position.z = 0.0066;
+  fpHandPhone.add(screen);
+  // Subtle holding thumb/palm silhouette on right edge
+  const handMat = new THREE.MeshStandardMaterial({ color: 0xf7d1b0, roughness: 0.65 });
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.095, 0.032), handMat);
+  palm.position.set(0.052, -0.055, -0.016);
+  fpHandPhone.add(palm);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.042, 6, 10), handMat);
+  thumb.position.set(0.046, -0.025, 0.012);
+  thumb.rotation.z = 0.35;
+  fpHandPhone.add(thumb);
+  fpHandPhone.visible = false;
+  camera.add(fpHandPhone);
+  if (!scene.children.includes(camera)) scene.add(camera);
+})();
+
+let phoneAnimState = 'idle'; // 'idle' | 'opening' | 'open' | 'closing'
+let phoneAnimT = 0;
+const FP_PHONE_POCKET_POS = new THREE.Vector3(0.26, -0.52, -0.18);
+const FP_PHONE_FACE_POS = new THREE.Vector3(0.0, -0.015, -0.31);
+const FP_PHONE_POCKET_ROT = new THREE.Euler(0.92, -0.48, -0.38);
+const FP_PHONE_FACE_ROT = new THREE.Euler(0, 0, 0);
+
+function updatePhonePocketAnim(dt) {
+  if (phoneAnimState !== 'opening' && phoneAnimState !== 'closing') return;
+  const dur = phoneAnimState === 'opening' ? 0.52 : 0.38;
+  phoneAnimT = Math.min(1, phoneAnimT + dt / dur);
+  const u = phoneAnimState === 'opening' ? phoneAnimT : 1 - phoneAnimT;
+  const ease = 1 - Math.pow(1 - u, 3);
+  fpHandPhone.visible = true;
+  fpHandPhone.position.lerpVectors(FP_PHONE_POCKET_POS, FP_PHONE_FACE_POS, ease);
+  // Natural forward wrist swing arc as phone clears the pocket
+  fpHandPhone.position.y += Math.sin(ease * Math.PI) * 0.045;
+  fpHandPhone.rotation.set(
+    THREE.MathUtils.lerp(FP_PHONE_POCKET_ROT.x, FP_PHONE_FACE_ROT.x, ease),
+    THREE.MathUtils.lerp(FP_PHONE_POCKET_ROT.y, FP_PHONE_FACE_ROT.y, ease),
+    THREE.MathUtils.lerp(FP_PHONE_POCKET_ROT.z, FP_PHONE_FACE_ROT.z, ease)
+  );
+  if (phoneAnimT >= 1) {
+    if (phoneAnimState === 'opening') {
+      phoneAnimState = 'open';
+      fpHandPhone.visible = false;
+      if (phoneOpen) {
+        loadPhoneAppUrl();
+        phoneOverlay.classList.add('open');
+      }
+    } else {
+      phoneAnimState = 'idle';
+      fpHandPhone.visible = false;
+    }
+  }
+}
+
 async function loadPhoneAppUrl() {
   if (phoneMode === 'railmap') {
     if (phoneHeaderTitle) phoneHeaderTitle.textContent = 'Railmap 手機裝置（按 ESC 收回）';
@@ -567,13 +659,12 @@ async function openPhone() {
   SFX.click();
   document.getElementById('btn-phone').classList.add('active');
   if (isPlayer2Mode) {
-    // In First-Person mode: keep FP view intact and rise phone smoothly from pocket into frame!
-    setTimeout(() => {
-      if (phoneOpen) {
-        loadPhoneAppUrl();
-        phoneOverlay.classList.add('open');
-      }
-    }, 140);
+    // True 3D pocket pull-out animation in front of FPV camera before revealing interactive screen!
+    phoneAnimState = 'opening';
+    phoneAnimT = 0;
+    fpHandPhone.visible = true;
+    fpHandPhone.position.copy(FP_PHONE_POCKET_POS);
+    fpHandPhone.rotation.copy(FP_PHONE_POCKET_ROT);
   } else {
     prePhoneCam = { pos: camera.position.clone(), target: controls.target.clone() };
     chars.setPhoneOut(true);
@@ -599,7 +690,12 @@ function closePhone() {
   railmapPhoneFrame.src = 'about:blank';
   chars.setPhoneOut(false);
   document.getElementById('btn-phone').classList.remove('active');
-  if (prePhoneCam) {
+  if (isPlayer2Mode) {
+    phoneAnimState = 'closing';
+    phoneAnimT = 0;
+    fpHandPhone.visible = true;
+    restoreFpvPointerLock();
+  } else if (prePhoneCam) {
     camTween = prePhoneCam;
     prePhoneCam = null;
   }
@@ -650,7 +746,10 @@ document.getElementById('guitar-riff-btn')?.addEventListener('click', () => {
   showInfo(`電吉他 Riff：${riffName}`, '使用真實 Stratocaster 錄音取樣演奏！');
 });
 document.getElementById('guitar-sp-btn')?.addEventListener('click', toggleSpotifyPlayback);
-document.getElementById('guitar-close')?.addEventListener('click', () => guitarOverlay.classList.remove('open'));
+document.getElementById('guitar-close')?.addEventListener('click', () => {
+  guitarOverlay.classList.remove('open');
+  restoreFpvPointerLock();
+});
 
 // ── Universal Object Pick-Up, Full-Size Carry & Translucent Placement Preview ──
 let pickupMode = false;
@@ -1005,6 +1104,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'c' || e.key === 'C') {
     if (!phoneOpen) openPhone();
+    else closePhone();
   } else if (e.key === 'g' || e.key === 'G') {
     setPickupMode(!pickupMode);
   } else if (e.key === 'Escape') {
@@ -1069,6 +1169,7 @@ function startSwitchGame() {
 function closeSwitch() {
   switchOverlay.classList.remove('open');
   cancelAnimationFrame(switchRaf);
+  restoreFpvPointerLock();
 }
 
 switchCanvas.addEventListener('pointermove', (e) => {
@@ -1439,6 +1540,26 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       }
     }
     SFX.step();
+    const inElevCabinClick = pt.x >= 5.5 && pt.x <= 6.9 && pt.z >= 11.3 && pt.z <= 12.7;
+    if (inElevCabinClick && !elevRiding) {
+      const curFl = room.getCurrentFloor ? room.getCurrentFloor() : '10F';
+      if (curFl === '1F') room.openElev1?.();
+      else room.openElev5?.();
+      const cabinTarget = new THREE.Vector3(6.2, pt.y, 12.0);
+      const pathRes = room.findWalkPath(chars.playerGroup.position, cabinTarget);
+      chars.walkToAndDo(pathRes, () => {
+        if (elevRiding) return;
+        const nowFl = room.getCurrentFloor ? room.getCurrentFloor() : '10F';
+        const destFl = nowFl === '1F' ? '10F' : '1F';
+        elevRiderIsClay = true;
+        showInfo(`紙黏土人搭電梯前往 ${destFl}`, '紙黏土人已走進電梯並自動按下樓層按鈕！');
+        room.triggerRideTo?.(destFl);
+      });
+      if (pathRes.blockedBy) {
+        showInfo(`路徑被「${pathRes.blockedBy}」擋住`, '角色會先走到門前，請點擊該扇門打開後再繼續前進！');
+      }
+      return;
+    }
     const pathRes = room.findWalkPath(chars.playerGroup.position, pt);
     chars.setPlayerPath(pathRes);
     if (pathRes.blockedBy) {
@@ -1988,6 +2109,7 @@ function respawnPlayer2() {
   if (room.getCurrentFloor?.() !== '10F') {
     room.setBuildingFloor?.('10F');
   }
+  room.setShaftCabY?.(0);
   p2Pos.set(0.55, P2_EYE_HEIGHT, 0.45);
   p2VelY = 0;
   p2OnGround = true;
@@ -2013,16 +2135,51 @@ function triggerVoidDeath(title = '你掉進虛空了', subtitle = '即將自動
   voidRespawnTimer = setTimeout(respawnPlayer2, 2000);
 }
 
-// Elevator Ride Transition Overlay
+// Elevator Ride Transition + Continuous Vertical Shaft Glide (10F y=0 <-> 1F y=-11.5)
 let elevRiding = false;
+let elevRiderIsClay = false;
+let elevGlide = null; // { startY, endY, elapsed, duration, moveFpv, moveClay }
+
+function updateElevGlide(dt) {
+  if (!elevGlide) return;
+  elevGlide.elapsed += dt;
+  const u = Math.min(1, elevGlide.elapsed / elevGlide.duration);
+  const smooth = u * u * (3 - 2 * u);
+  const curY = THREE.MathUtils.lerp(elevGlide.startY, elevGlide.endY, smooth);
+  room.setShaftCabY?.(curY);
+  if (elevGlide.moveFpv && isPlayer2Mode) {
+    p2Pos.y = curY + P2_EYE_HEIGHT;
+    camera.position.y = p2Pos.y;
+    fpAvatar.position.y = curY;
+  }
+  if (elevGlide.moveClay) {
+    chars.setFloorBaseY?.(curY);
+  }
+  if (u >= 1) elevGlide = null;
+}
+
 room.setElevatorRideHandler?.((targetFloor) => {
   if (elevRiding) return;
   elevRiding = true;
   room.setElevButtonActive?.(targetFloor, true);
   const isGoingDown = targetFloor === '1F';
+  const startY = isGoingDown ? 0 : -11.5;
+  const endY = isGoingDown ? -11.5 : 0;
   const seq = isGoingDown
     ? ['10F', '9F', '8F', '7F', '6F', '5F', '4F', '3F', '2F', '1F']
     : ['1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F'];
+  const totalDurSec = (seq.length - 1) * 1.15;
+  const clayPos = chars.playerGroup.position;
+  const clayInCabin = elevRiderIsClay || (clayPos.x >= 5.35 && clayPos.x <= 7.05 && clayPos.z >= 11.15 && clayPos.z <= 12.85);
+  const fpvInCabin = isPlayer2Mode && (p2Pos.x >= 5.35 && p2Pos.x <= 7.05 && p2Pos.z >= 11.15 && p2Pos.z <= 12.85);
+  elevGlide = {
+    startY,
+    endY,
+    elapsed: 0,
+    duration: totalDurSec,
+    moveFpv: fpvInCabin,
+    moveClay: clayInCabin
+  };
   let idx = 0;
   const tick = () => {
     const fl = seq[idx];
@@ -2036,25 +2193,43 @@ room.setElevatorRideHandler?.((targetFloor) => {
     if (idx < seq.length) {
       setTimeout(tick, 1150);
     } else {
-      // Seamless dimension switch: keep exact camera position & angle so player stays naturally inside the cabin!
+      elevGlide = null;
       room.setBuildingFloor?.(targetFloor);
+      room.setShaftCabY?.(endY);
       room.setElevDisplayFloor?.(targetFloor);
       room.setElevButtonActive?.(targetFloor, false);
+      if (clayInCabin) {
+        chars.setFloorBaseY?.(endY);
+      }
       if (isPlayer2Mode) {
         p2VelY = 0;
         p2OnGround = true;
-        // Only gently keep inside cabin if player was standing outside while pressing from God View
-        if (p2Pos.x < 5.55 || p2Pos.x > 6.95 || p2Pos.z < 11.3 || p2Pos.z > 12.7) {
-          p2Pos.set(6.2, P2_EYE_HEIGHT, 12.0);
+        if (fpvInCabin) {
+          p2Pos.y = endY + P2_EYE_HEIGHT;
           camera.position.copy(p2Pos);
+          fpAvatar.position.set(p2Pos.x, endY, p2Pos.z);
         }
       }
       setTimeout(() => {
         room.openElevDoorsForCurrentFloor?.();
+        if (clayInCabin) {
+          const exitPt = isGoingDown
+            ? new THREE.Vector3(7.9, endY, 12.0)
+            : new THREE.Vector3(4.95, endY, 12.0);
+          const exitPath = room.findWalkPath(chars.playerGroup.position, exitPt);
+          chars.setPlayerPath(exitPath);
+          if (!isPlayer2Mode) {
+            camTween = {
+              pos: new THREE.Vector3(isGoingDown ? 13.5 : 2.2, endY + 5.8, isGoingDown ? 16.5 : 15.8),
+              target: new THREE.Vector3(exitPt.x, endY + 0.9, exitPt.z)
+            };
+          }
+        }
+        elevRiderIsClay = false;
         elevRiding = false;
         showInfo(
           isGoingDown ? '已抵達 1F 大廳（門已自動開啟）' : '已返回 10F 電梯間（門已自動開啟）',
-          isGoingDown ? '可走出電梯與大廳管家互動，或到戶外看社區門面！' : '走出電梯間即可從深綠大門進家裡。'
+          isGoingDown ? '可走出電梯與大廳管家互動，或到戶外看社區中庭！' : '走出電梯間即可從深綠大門進家裡。'
         );
       }, 650);
     }
@@ -2240,6 +2415,7 @@ function togglePlayer2Mode(force = null) {
   SFX.click();
   if (isPlayer2Mode) {
     preP2Cam = { pos: camera.position.clone(), target: controls.target.clone() };
+    const curBaseY = room.getFloorBaseY ? room.getFloorBaseY() : 0;
     // Spawn First-Person right where the user is currently looking instead of resetting to bedroom!
     const lookDir = new THREE.Vector3();
     camera.getWorldDirection(lookDir);
@@ -2250,7 +2426,7 @@ function togglePlayer2Mode(force = null) {
     ];
     for (const sc of spawnCandidates) {
       if (room.isOverSolidFloor(sc.x, sc.z)) {
-        p2Pos.set(sc.x, 1.48, sc.z);
+        p2Pos.set(sc.x, curBaseY + P2_EYE_HEIGHT, sc.z);
         break;
       }
     }
@@ -2295,8 +2471,9 @@ function togglePlayer2Mode(force = null) {
     camera.rotation.order = 'XYZ';
     p2Keys.clear();
     // Stay right at the current FPV location & current floor (NEVER jump back to 10F!)
+    const curBaseY = room.getFloorBaseY ? room.getFloorBaseY() : 0;
     const forward = new THREE.Vector3(-Math.sin(p2Yaw), 0, -Math.cos(p2Yaw));
-    const stayTarget = new THREE.Vector3(p2Pos.x, Math.max(0.85, p2Pos.y - 0.52), p2Pos.z);
+    const stayTarget = new THREE.Vector3(p2Pos.x, Math.max(curBaseY + 0.85, p2Pos.y - 0.52), p2Pos.z);
     const stayPos = stayTarget.clone().addScaledVector(forward, -3.2).add(new THREE.Vector3(0, 1.85, 0));
     camera.position.copy(stayPos);
     controls.target.copy(stayTarget);
@@ -2512,7 +2689,9 @@ function updatePlayer2(dt, elapsed) {
     }
   }
 
-  const footY = Math.max(0, p2Pos.y - P2_EYE_HEIGHT);
+  const baseY = room.getFloorBaseY ? room.getFloorBaseY() : 0;
+  const eyeFloorY = baseY + P2_EYE_HEIGHT;
+  const footY = Math.max(0, p2Pos.y - eyeFloorY);
   const speed = 2.75 * dt;
   if (move.lengthSq() > 0.0001) {
     move.normalize().multiplyScalar(speed);
@@ -2531,21 +2710,27 @@ function updatePlayer2(dt, elapsed) {
     if (p2OnGround) p2WalkPhase += dt * 11.5;
   }
 
-  // Vertical jump, gravity, courtyard impact death (ONLY upon hitting courtyard floor!), & longer void fall!
+  // Vertical jump, gravity, courtyard impact death (ONLY upon hitting courtyard floor from 10F!), & longer void fall!
+  if (elevGlide && elevGlide.moveFpv) {
+    camera.position.copy(p2Pos);
+    fpAvatar.position.set(p2Pos.x, p2Pos.y - P2_EYE_HEIGHT, p2Pos.z);
+    fpAvatar.rotation.y = p2Yaw + Math.PI;
+    return;
+  }
   const overFloor = room.isOverSolidFloor ? room.isOverSolidFloor(p2Pos.x, p2Pos.z) : true;
   if (!p2OnGround || !overFloor) {
     p2OnGround = false;
     p2VelY -= 18.0 * dt;
     p2Pos.y += p2VelY * dt;
-    if (overFloor && p2VelY <= 0 && p2Pos.y <= P2_EYE_HEIGHT) {
-      p2Pos.y = P2_EYE_HEIGHT;
+    if (overFloor && p2VelY <= 0 && p2Pos.y <= eyeFloorY) {
+      p2Pos.y = eyeFloorY;
       p2VelY = 0;
       p2OnGround = true;
       p2FallTime = 0;
     } else {
       if (p2VelY < 0) p2FallTime += dt;
-      // If falling over the 10F courtyard below, fall all the way down and ONLY die when feet touch the courtyard ground!
-      const cyGroundY = room.getCourtyardGroundY?.(p2Pos.x, p2Pos.z);
+      // If falling from 10F over the courtyard below, fall all the way down and ONLY die when feet touch the courtyard ground!
+      const cyGroundY = baseY >= -1.0 ? room.getCourtyardGroundY?.(p2Pos.x, p2Pos.z) : null;
       if (cyGroundY !== null && cyGroundY !== undefined) {
         if (p2Pos.y - P2_EYE_HEIGHT <= cyGroundY) {
           p2Pos.y = cyGroundY + P2_EYE_HEIGHT;
@@ -2554,7 +2739,7 @@ function updatePlayer2(dt, elapsed) {
           triggerVoidDeath('墜落中庭地板！', '從 10 樓高處撞擊中庭地面，2 秒後自動復活...');
           return;
         }
-      } else if (p2FallTime > 4.2 || p2Pos.y < -95) {
+      } else if (p2FallTime > 4.2 || p2Pos.y < baseY - 95) {
         p2FallTime = 0;
         triggerVoidDeath('你掉進無盡虛空了', '墜落邊界太久，2 秒後自動於房間復活...');
         return;
@@ -2562,7 +2747,7 @@ function updatePlayer2(dt, elapsed) {
     }
   } else {
     p2FallTime = 0;
-    const targetEyeY = move.lengthSq() > 0.0001 ? P2_EYE_HEIGHT + Math.sin(p2WalkPhase) * 0.032 : P2_EYE_HEIGHT;
+    const targetEyeY = move.lengthSq() > 0.0001 ? eyeFloorY + Math.sin(p2WalkPhase) * 0.032 : eyeFloorY;
     p2Pos.y += (targetEyeY - p2Pos.y) * Math.min(1, dt * 12);
   }
   camera.position.copy(p2Pos);
@@ -2703,9 +2888,11 @@ function animate() {
     controls.update();
   }
 
-  // Pause heavy 3D rendering while in-scene Phone / Computer modal is open or tab is hidden (saves GPU/battery on iOS)
-  if (document.hidden || phoneOpen || appModal?.classList.contains('open')) return;
+  // Pause heavy 3D rendering ONLY when interactive Phone/Computer iframe overlay is actually open (never during 3D pocket animation!)
+  if (document.hidden || phoneOverlay?.classList.contains('open') || appModal?.classList.contains('open')) return;
 
+  updatePhonePocketAnim(dt);
+  updateElevGlide(dt);
   room.update(dt);
   chars.update(dt, elapsed);
   xmas.update(dt, elapsed);
@@ -2726,7 +2913,7 @@ function animate() {
 animate();
 
 
-// ── Release Pointer Lock cleanly when opening any UI modal in First-Person ──
+// ── Release / Immediately Restore Pointer Lock when opening/closing UI modals in FPV ──
 function releasePointerLockForModal() {
   if (document.pointerLockElement === renderer.domElement) {
     document.exitPointerLock?.();
@@ -2735,7 +2922,30 @@ function releasePointerLockForModal() {
   p2Dragging = false;
 }
 
-// ── Universal ESC Handler (closes ANY open modal/overlay cleanly without exiting First-Person) ──
+function restoreFpvPointerLock() {
+  if (
+    isPlayer2Mode &&
+    !isTouchDevice &&
+    !p2IsDead &&
+    !phoneOpen &&
+    !appModal?.classList.contains('open') &&
+    !guitarOverlay?.classList.contains('open') &&
+    !switchOverlay?.classList.contains('open') &&
+    !document.getElementById('piano-overlay')?.classList.contains('open')
+  ) {
+    try {
+      const p = renderer.domElement.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
+  }
+}
+
+document.getElementById('piano-close')?.addEventListener('click', () => {
+  document.getElementById('piano-overlay')?.classList.remove('open');
+  restoreFpvPointerLock();
+});
+
+// ── Universal ESC Handler (closes ANY open modal/overlay cleanly & restores FPV look immediately) ──
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const pianoOv = document.getElementById('piano-overlay');
@@ -2747,22 +2957,25 @@ window.addEventListener('keydown', (e) => {
   };
   if (pianoOv?.classList.contains('open')) {
     pianoOv.classList.remove('open');
+    restoreFpvPointerLock();
     consume();
     return;
   }
   if (guitarOverlay?.classList.contains('open')) {
     guitarOverlay.classList.remove('open');
+    restoreFpvPointerLock();
     consume();
     return;
   }
   if (switchOv?.classList.contains('open')) {
-    switchOv.classList.remove('open');
+    closeSwitch();
     consume();
     return;
   }
   if (appModal?.classList.contains('open')) {
     appModal.classList.remove('open');
     modalFrame.src = 'about:blank';
+    restoreFpvPointerLock();
     consume();
     return;
   }
@@ -2773,6 +2986,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (roomTitleMenu?.classList.contains('open')) {
     roomTitleMenu.classList.remove('open');
+    restoreFpvPointerLock();
     consume();
     return;
   }

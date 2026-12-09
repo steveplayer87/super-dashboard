@@ -601,13 +601,20 @@ export function createCharacters(scene, register, onMood = () => {}) {
     );
   }
 
+  let floorBaseY = 0;
+
+  function setFloorBaseY(y) {
+    floorBaseY = Number(y) || 0;
+    playerGroup.position.y = getFloorOffset(playerGroup.position.x, playerGroup.position.z);
+  }
+
   function setPlayerTarget(point) {
     playerState = 'idle';
     playerWaypoints = [];
     blockedDoorTitle = null;
     pendingArrivalState = null;
-    const tx = THREE.MathUtils.clamp(point.x, -1.95, 10.85);
-    const tz = THREE.MathUtils.clamp(point.z, -2.1, 12.4);
+    const tx = THREE.MathUtils.clamp(point.x, -1.95, 24.0);
+    const tz = THREE.MathUtils.clamp(point.z, -2.1, 29.0);
     playerTarget.set(tx, 0, tz);
     wanderCooldown = 14.0;
   }
@@ -618,6 +625,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
   }
 
   function getFloorOffset(x, z) {
+    if (Math.abs(floorBaseY) > 0.5) return floorBaseY + 0.005;
     // Raise slightly above thick brown puzzle mat (y=0.034) so feet never clip!
     if (x > -0.65 && x < 0.61 && z > -0.81 && z < 1.05) return 0.034;
     return 0.005;
@@ -678,7 +686,7 @@ export function createCharacters(scene, register, onMood = () => {}) {
       }
     } else if (playerState === 'sitting_custom' && customSeatInfo) {
       zzzBubbles.forEach((b) => (b.material.opacity = 0));
-      const seatGroupY = Math.max(0.02, customSeatInfo.seatY - 0.34);
+      const seatGroupY = Math.max(floorBaseY + 0.02, customSeatInfo.seatY - 0.34);
       const sPos = new THREE.Vector3(customSeatInfo.seatPos.x, seatGroupY, customSeatInfo.seatPos.z);
       playerGroup.position.lerp(sPos, Math.min(1, dt * 6));
       playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, customSeatInfo.facingY, dt * 6);
@@ -829,11 +837,20 @@ export function createCharacters(scene, register, onMood = () => {}) {
         wanderCooldown -= dt;
         if (wanderCooldown <= 0) {
           wanderCooldown = 5.0 + Math.random() * 5.0;
-          playerTarget.set(
-            THREE.MathUtils.lerp(-0.4, 0.95, Math.random()),
-            0,
-            THREE.MathUtils.lerp(-0.95, 1.55, Math.random())
-          );
+          if (Math.abs(floorBaseY) > 0.5) {
+            // On 1F: wander gently inside the open 1F lobby walkway (never into walls or reception desk)
+            playerTarget.set(
+              THREE.MathUtils.lerp(7.6, 11.4, Math.random()),
+              0,
+              THREE.MathUtils.lerp(11.3, 12.6, Math.random())
+            );
+          } else {
+            playerTarget.set(
+              THREE.MathUtils.lerp(-0.4, 0.95, Math.random()),
+              0,
+              THREE.MathUtils.lerp(-0.95, 1.55, Math.random())
+            );
+          }
         }
       }
 
@@ -1056,6 +1073,8 @@ export function createCharacters(scene, register, onMood = () => {}) {
 
   return {
     playerGroup,
+    setFloorBaseY,
+    getFloorBaseY: () => floorBaseY,
     setCollisionChecker,
     setGoosePathFinder,
     setFollowTargetGetter,
