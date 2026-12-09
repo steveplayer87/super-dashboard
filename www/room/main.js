@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=52';
+import { buildRoom, COMPASS } from './room.js?v=54';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=52';
 import { createChristmasAndSnow } from './christmas.js?v=52';
