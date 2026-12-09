@@ -1493,12 +1493,12 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     lobbyGroup.add(b);
   }
   // Mini poinsettia / red-gold wreath on 1F reception counter front
-  const lobbyWreath = new THREE.Mesh(
+  const lobbyDeskWreath = new THREE.Mesh(
     new THREE.TorusGeometry(0.24, 0.055, 8, 18),
     new THREE.MeshStandardMaterial({ color: 0x165b33, roughness: 0.82 })
   );
-  lobbyWreath.position.set(9.90, 0.62, 14.92);
-  lobbyGroup.add(lobbyWreath);
+  lobbyDeskWreath.position.set(9.90, 0.62, 14.92);
+  lobbyGroup.add(lobbyDeskWreath);
 
   scene.add(lobbyGroup);
 
