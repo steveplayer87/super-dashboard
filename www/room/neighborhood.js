@@ -1255,35 +1255,227 @@ function createLobbyTileTexture() {
           tank.translate(st.cx + 2.2, baseGround + 48.7 + 4.0, st.cz - 1.2);
           mqRoofGeos.push(prepForMerge(tank));
 
-          // ── Inside the 2-Story Main Lobby (x: 27.2..38.4, z: -29.3..-6.1) ──
+          // ── Inside the 2-Story Antique Main Lobby (x: 27.2..38.4, z: -29.3..-6.1) ──
+          // COMPASS: East = -X (Reception Counter at x ≈ 28.4), West = +X (Vintage Sofa Lounge at x ≈ 36.4)
           const lobbyGrp = new THREE.Group();
-          const tileTex = createLobbyTileTexture();
-          const tileMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.35, metalness: 0.08 });
-          const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.42, metalness: 0.78 });
-          const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.85 });
-          const archStoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4642, roughness: 0.72, metalness: 0.12 });
-          const warmGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffd98a, emissiveIntensity: 1.1 });
 
-          // Polished ceramic tile floor from 光輝二街 curb straight into courtyard
-          const lobbyFloor = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 28.6), tileMat);
+          // Procedural antique veined marble floor texture (warm ivory travertine + dark emperador border inlay)
+          const makeAntiqueMarbleTex = (isWall = false) => {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = isWall ? '#dfd3be' : '#e6dac6';
+            ctx.fillRect(0, 0, 512, 512);
+            // Subtle warm marble veining
+            ctx.strokeStyle = isWall ? 'rgba(138,116,88,0.22)' : 'rgba(122,99,70,0.26)';
+            ctx.lineWidth = 2;
+            for (let v = 0; v < 26; v++) {
+              ctx.beginPath();
+              let vx = (v * 73) % 512, vy = (v * 41) % 512;
+              ctx.moveTo(vx, vy);
+              for (let s = 0; s < 5; s++) {
+                vx += ((v * 31 + s * 47) % 90) - 35;
+                vy += ((v * 19 + s * 53) % 80) - 25;
+                ctx.lineTo(vx, vy);
+              }
+              ctx.stroke();
+            }
+            // Tile / stone block grid + antique bronze corner diamonds
+            ctx.strokeStyle = isWall ? 'rgba(110,88,62,0.34)' : 'rgba(98,78,54,0.38)';
+            ctx.lineWidth = 3;
+            const step = isWall ? 128 : 128;
+            for (let i = 0; i <= 512; i += step) {
+              ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+            }
+            if (!isWall) {
+              ctx.fillStyle = '#5c4632';
+              for (let x = step; x < 512; x += step) {
+                for (let y = step; y < 512; y += step) {
+                  ctx.beginPath();
+                  ctx.moveTo(x, y - 9); ctx.lineTo(x + 9, y); ctx.lineTo(x, y + 9); ctx.lineTo(x - 9, y);
+                  ctx.closePath(); ctx.fill();
+                }
+              }
+            } else {
+              // Dark antique walnut wainscoting band along lower wall
+              ctx.fillStyle = '#4a3324';
+              ctx.fillRect(0, 390, 512, 122);
+              ctx.fillStyle = '#c59b57';
+              ctx.fillRect(0, 384, 512, 8);
+              ctx.strokeStyle = '#332116';
+              ctx.lineWidth = 4;
+              for (let px = 16; px < 500; px += 128) {
+                ctx.strokeRect(px, 404, 96, 94);
+              }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(isWall ? 5 : 3, isWall ? 1 : 6);
+            return tex;
+          };
+
+          const antiqueFloorMat = new THREE.MeshStandardMaterial({ map: makeAntiqueMarbleTex(false), roughness: 0.28, metalness: 0.08 });
+          const antiqueWallMat = new THREE.MeshStandardMaterial({ map: makeAntiqueMarbleTex(true), roughness: 0.48, metalness: 0.05 });
+          const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1e, roughness: 0.45, metalness: 0.08 });
+          const darkMarbleMat = new THREE.MeshStandardMaterial({ color: 0x3b2d23, roughness: 0.24, metalness: 0.12 });
+          const vintageLeatherMat = new THREE.MeshStandardMaterial({ color: 0x7c3f23, roughness: 0.55, metalness: 0.05 });
+          const cushionMat = new THREE.MeshStandardMaterial({ color: 0x9c5533, roughness: 0.65 });
+          const rugMat = new THREE.MeshStandardMaterial({ color: 0x6b2626, roughness: 0.92 });
+          const rugTrimMat = new THREE.MeshStandardMaterial({ color: 0xc8a464, roughness: 0.85 });
+          const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.42, metalness: 0.78 });
+          const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.26, metalness: 0.85 });
+          const archStoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4642, roughness: 0.72, metalness: 0.12 });
+          const warmGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffd27d, emissiveIntensity: 1.45 });
+
+          // Polished antique marble floor from 光輝二街 sidewalk straight into courtyard
+          const lobbyFloor = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.32, 28.6), antiqueFloorMat);
           lobbyFloor.position.set(32.8, baseGround + 0.30, -19.8);
+          lobbyFloor.receiveShadow = true;
           lobbyGrp.add(lobbyFloor);
 
-          // Interior tiled left & right 2-story walls + bright lobby ceiling
-          const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), tileMat);
+          // Interior antique travertine + walnut wainscoted 2-story walls + coffered antique ceiling
+          const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), antiqueWallMat);
           wallL.position.set(27.32, baseGround + lobbyH * 0.5, -17.7);
-          const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), tileMat);
+          const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.18, lobbyH, 23.2), antiqueWallMat);
           wallR.position.set(38.28, baseGround + lobbyH * 0.5, -17.7);
-          const ceiling = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.24, 23.4), new THREE.MeshStandardMaterial({ color: 0xf4eee4, roughness: 0.6 }));
+          const ceiling = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.24, 23.4), new THREE.MeshStandardMaterial({ color: 0xece3d2, roughness: 0.62 }));
           ceiling.position.set(32.8, baseGround + lobbyH - 0.12, -17.7);
           lobbyGrp.add(wallL, wallR, ceiling);
 
-          // 4 warm glowing ceiling light panels inside the 2-story lobby
-          for (const lz of [-25.5, -20.5, -15.5, -10.5]) {
-            const lamp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 1.4), warmGlowMat);
-            lamp.position.set(32.8, baseGround + lobbyH - 0.26, lz);
-            lobbyGrp.add(lamp);
+          // Ornate coffered ceiling wood beams + brass cornice molding
+          for (const bz of [-26.0, -21.0, -16.0, -11.0, -7.2]) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.24, 0.32), walnutMat);
+            beam.position.set(32.8, baseGround + lobbyH - 0.32, bz);
+            lobbyGrp.add(beam);
           }
+
+          // 3 Ornate Antique Brass & Frosted-Glass Chandeliers (頭上仿古吊燈) + REAL Warm PointLights (真實打光)!
+          for (const lz of [-23.5, -17.5, -11.5]) {
+            const chan = new THREE.Group();
+            chan.position.set(32.8, baseGround + lobbyH - 0.28, lz);
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), brassMat);
+            rod.position.y = -0.52;
+            const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.055, 8, 24), brassMat);
+            ringOuter.rotation.x = Math.PI / 2;
+            ringOuter.position.y = -1.05;
+            const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.04, 8, 18), brassMat);
+            ringInner.rotation.x = Math.PI / 2;
+            ringInner.position.y = -1.22;
+            chan.add(rod, ringOuter, ringInner);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2;
+              const globe = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), warmGlowMat);
+              globe.position.set(Math.cos(ang) * 0.95, -0.96, Math.sin(ang) * 0.95);
+              chan.add(globe);
+            }
+            const centerLamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), warmGlowMat);
+            centerLamp.position.y = -1.25;
+            chan.add(centerLamp);
+            lobbyGrp.add(chan);
+          }
+          // Real golden-white PointLights illuminating the antique lobby interior!
+          const lobbyLight1 = new THREE.PointLight(0xffdca8, 22, 26, 1.4);
+          lobbyLight1.position.set(32.8, baseGround + lobbyH - 1.6, -21.5);
+          const lobbyLight2 = new THREE.PointLight(0xffdca8, 22, 26, 1.4);
+          lobbyLight2.position.set(32.8, baseGround + lobbyH - 1.6, -13.0);
+          lobbyGrp.add(lobbyLight1, lobbyLight2);
+
+          // ── EAST SIDE (-X, x ≈ 28.4, z ≈ -17.5): Antique Reception Counter (東邊仿古接待櫃檯) ──
+          const deskGrp = new THREE.Group();
+          deskGrp.position.set(28.5, baseGround + 0.46, -17.5);
+          // Carved walnut counter body + dark emperador marble countertop + brass inlay strips
+          const counterBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.04, 4.8), walnutMat);
+          counterBody.position.set(0.35, 0.52, 0);
+          const counterTop = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 5.0), darkMarbleMat);
+          counterTop.position.set(0.35, 1.07, 0);
+          const brassTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 4.82), brassMat);
+          brassTrimTop.position.set(0.95, 0.96, 0);
+          const brassTrimBot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 4.82), brassMat);
+          brassTrimBot.position.set(0.95, 0.08, 0);
+          // Decorative fluted walnut feature back-wall behind counter (against east wall x = 27.4)
+          const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.8, 5.6), walnutMat);
+          backPanel.position.set(-0.98, 1.9, 0);
+          const backFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 2.8), brassMat);
+          backFrame.position.set(-0.92, 2.55, 0);
+          const backPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.20, 1.05, 2.65), darkMarbleMat);
+          backPlaque.position.set(-0.91, 2.55, 0);
+          // Warm banker desk lamp + small desktop monitor + floral vase on counter
+          const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.38, 8), brassMat);
+          lampStem.position.set(0.25, 1.30, -1.6);
+          const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 12), warmGlowMat);
+          lampShade.position.set(0.25, 1.50, -1.6);
+          const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.54), ironMat);
+          monitor.position.set(0.10, 1.34, 0.3);
+          const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.32, 10), brassMat);
+          vase.position.set(0.38, 1.27, 1.65);
+          const bouquet = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 1), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.7 }));
+          bouquet.position.set(0.38, 1.54, 1.65);
+          deskGrp.add(counterBody, counterTop, brassTrimTop, brassTrimBot, backPanel, backFrame, backPlaque, lampStem, lampShade, monitor, vase, bouquet);
+          lobbyGrp.add(deskGrp);
+
+          // ── WEST SIDE (+X, x ≈ 36.4, z ≈ -17.5): Antique Sofa Lounge Area (西邊仿古沙發區) ──
+          const loungeGrp = new THREE.Group();
+          loungeGrp.position.set(36.3, baseGround + 0.46, -17.5);
+          // Antique Persian-style woven rug with gold border
+          const rugBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.025, 6.2), rugTrimMat);
+          rugBase.position.set(0.15, 0.014, 0);
+          const rugInner = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.028, 5.85), rugMat);
+          rugInner.position.set(0.15, 0.016, 0);
+          loungeGrp.add(rugBase, rugInner);
+          // Helper to build an antique tufted leather sofa
+          const buildAntiqueSofa = (w, sx, sz, ry) => {
+            const sf = new THREE.Group();
+            sf.position.set(sx, 0, sz);
+            sf.rotation.y = ry;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.34, 0.88), vintageLeatherMat);
+            base.position.set(0, 0.25, 0);
+            const seatCush = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.14, 0.72), cushionMat);
+            seatCush.position.set(0, 0.46, 0.04);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(w, 0.62, 0.20), vintageLeatherMat);
+            back.position.set(0, 0.66, -0.34);
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 0.88), vintageLeatherMat);
+            armL.position.set(-w * 0.5 + 0.08, 0.44, 0);
+            const armR = armL.clone();
+            armR.position.x = w * 0.5 - 0.08;
+            for (const lx of [-w * 0.42, w * 0.42]) {
+              for (const lz of [-0.34, 0.34]) {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.12, 8), walnutMat);
+                leg.position.set(lx, 0.06, lz);
+                sf.add(leg);
+              }
+            }
+            sf.add(base, seatCush, back, armL, armR);
+            return sf;
+          };
+          // Main 3-seat vintage sofa along West wall (facing East toward reception) + 2 side armchairs
+          loungeGrp.add(
+            buildAntiqueSofa(2.8, 1.15, 0, -Math.PI / 2),
+            buildAntiqueSofa(1.15, 0.15, -2.25, 0),
+            buildAntiqueSofa(1.15, 0.15, 2.25, Math.PI)
+          );
+          // Antique marble-top & brass coffee table in the center of the sofa group
+          const tableTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 1.75), darkMarbleMat);
+          tableTop.position.set(-0.15, 0.46, 0);
+          const tableFrame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.05, 1.68), brassMat);
+          tableFrame.position.set(-0.15, 0.41, 0);
+          loungeGrp.add(tableTop, tableFrame);
+          for (const [tx, tz] of [[-0.54, -0.78], [0.24, -0.78], [-0.54, 0.78], [0.24, 0.78]]) {
+            const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.42, 8), brassMat);
+            tLeg.position.set(tx, 0.21, tz);
+            loungeGrp.add(tLeg);
+          }
+          // Warm vintage floor lamp beside the sofa
+          const flPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.65, 8), brassMat);
+          flPole.position.set(1.25, 0.85, -1.95);
+          const flBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.06, 12), brassMat);
+          flBase.position.set(1.25, 0.03, -1.95);
+          const flShade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.30, 12), warmGlowMat);
+          flShade.position.set(1.25, 1.72, -1.95);
+          loungeGrp.add(flPole, flBase, flShade);
+          lobbyGrp.add(loungeGrp);
 
           // Normal-sized Clickable Double Wrought-Iron Gate (鐵製大門: 3.2m wide × 2.6m tall) at z = -28.6
           // Flanked by dark-framed architectural glass & stone sidelights + upper transom window!
@@ -1382,6 +1574,45 @@ function createLobbyTileTexture() {
           const frontageCurb = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.30, 0.22), curbMat);
           frontageCurb.position.set(32.2, baseGround + 0.23, -32.22);
           lobbyGrp.add(frontageSidewalk, frontageCurb);
+
+          // ── Lush Greenery around the Square Rain Canopy Arch (頂拱附近植物) & along Sidewalk (人行道旁邊植物) ──
+          const plantPotMat = new THREE.MeshStandardMaterial({ color: 0x6b6259, roughness: 0.78 });
+          const shrubMat = new THREE.MeshStandardMaterial({ color: 0x22683a, roughness: 0.86 });
+          const leafBrightMat = new THREE.MeshStandardMaterial({ color: 0x3b8c4e, roughness: 0.82 });
+          const barkMat = new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 0.92 });
+          const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.72 });
+
+          // Ornate stone urn planters + trimmed evergreen topiaries flanking the Canopy Arch pillars & entrance
+          for (const [px, pz] of [[28.9, -31.55], [36.7, -31.55], [29.4, -29.3], [36.2, -29.3]]) {
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.26, 0.56, 10), plantPotMat);
+            pot.position.set(px, baseGround + 0.64, pz);
+            const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 1), shrubMat);
+            bush1.position.set(px, baseGround + 1.18, pz);
+            const bush2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), leafBrightMat);
+            bush2.position.set(px, baseGround + 1.66, pz);
+            const flw = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), blossomMat);
+            flw.position.set(px + 0.16, baseGround + 1.24, pz - 0.16);
+            lobbyGrp.add(pot, bush1, bush2, flw);
+          }
+
+          // Street trees in stone tree pits & trimmed boxwood shrubs lining the south frontage sidewalk
+          for (let sx = -7.0; sx <= 71.0; sx += 7.5) {
+            if (sx > 27.5 && sx < 38.2) continue; // Keep canopy arch entrance completely clear
+            const pit = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 1.35), plantPotMat);
+            pit.position.set(sx, baseGround + 0.42, -31.55);
+            const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.42, 1.05), shrubMat);
+            hedge.position.set(sx, baseGround + 0.66, -31.55);
+            lobbyGrp.add(pit, hedge);
+            // Alternate tall street trees along the sidewalk curb
+            if (Math.round((sx + 7) / 7.5) % 2 === 0) {
+              const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 2.7, 8), barkMat);
+              trunk.position.set(sx, baseGround + 1.85, -31.55);
+              const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 1), leafBrightMat);
+              crown.position.set(sx, baseGround + 3.55, -31.55);
+              lobbyGrp.add(trunk, crown);
+            }
+          }
+
           if (Array.isArray(walkableFloors)) {
             walkableFloors.push(lobbyFloor, frontageSidewalk);
           }

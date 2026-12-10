@@ -634,8 +634,8 @@ export function createCharacters(scene, register, onMood = () => {}) {
     playerWaypoints = [];
     blockedDoorTitle = null;
     pendingArrivalState = null;
-    const tx = THREE.MathUtils.clamp(point.x, -1.95, 24.0);
-    const tz = THREE.MathUtils.clamp(point.z, -2.1, 29.0);
+    const tx = THREE.MathUtils.clamp(point.x, -1180, 620);
+    const tz = THREE.MathUtils.clamp(point.z, -620, 620);
     playerTarget.set(tx, 0, tz);
     wanderCooldown = 14.0;
   }

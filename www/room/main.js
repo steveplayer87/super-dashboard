@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=70';
+import { buildRoom, COMPASS } from './room.js?v=71';
 window.ROOM_COMPASS = COMPASS;
-import { createCharacters } from './characters.js?v=70';
+import { createCharacters } from './characters.js?v=71';
 import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=70';
+import { createZhongliNeighborhood } from './neighborhood.js?v=71';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -2749,6 +2749,7 @@ room.setElevatorRideHandler?.((targetFloor) => {
         }
       }
       setTimeout(() => {
+        room.setShaftCabY?.(null);
         room.openElevDoorsForCurrentFloor?.();
         if (clayInCabin) {
           const exitPt = isGoingDown
@@ -3234,8 +3235,8 @@ function updatePlayer2(dt, elapsed) {
   if (move.lengthSq() > 0.0001) {
     move.normalize().multiplyScalar(speed);
     const nextPos = p2Pos.clone().add(move);
-    nextPos.x = THREE.MathUtils.clamp(nextPos.x, -8.0, 24.5);
-    nextPos.z = THREE.MathUtils.clamp(nextPos.z, -9.5, 32.0);
+    nextPos.x = THREE.MathUtils.clamp(nextPos.x, -1180, 620);
+    nextPos.z = THREE.MathUtils.clamp(nextPos.z, -620, 620);
     if (room.canMoveFirstPerson(p2Pos, nextPos, 0.17, footY)) {
       p2Pos.x = nextPos.x;
       p2Pos.z = nextPos.z;
