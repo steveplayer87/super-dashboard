@@ -276,22 +276,7 @@ sunLight.shadow.camera.bottom = -20;
 sunLight.shadow.bias = -0.0005;
 scene.add(sunLight, sunLight.target);
 
-const sunGroup = new THREE.Group();
-sunGroup.position.set(30, 22, 10);
-const sunCore = new THREE.Mesh(
-  new THREE.SphereGeometry(1.9, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfff8dc, fog: false })
-);
-const sunHaloInner = new THREE.Mesh(
-  new THREE.SphereGeometry(3.2, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.36, fog: false, depthWrite: false })
-);
-const sunHaloOuter = new THREE.Mesh(
-  new THREE.SphereGeometry(5.2, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.14, fog: false, depthWrite: false })
-);
-sunGroup.add(sunCore, sunHaloInner, sunHaloOuter);
-scene.add(sunGroup);
+// (v76) Removed floating glowing sunGroup orb above community while preserving sunLight directional lighting.
 
 // ── UI Helpers ─────────────────────────────────────────────────────────
 const infoCard = document.getElementById('info-card');
@@ -1581,13 +1566,26 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         } else {
           chars.startSitAt(s.pos, seatY, s.facing, s.label, { waypoints: [s.pos] });
         }
-        const auntieLine = neighborhood.notifyPlayerSatInLobby?.(s.pos.x, s.pos.z) || '哎呀！回來啦～坐著休息一下吧！';
+        const ctx = getAuntieContextForPlayer('sitting');
+        const auntieLine = neighborhood.notifyPlayerSatInLobby?.(s.pos.x, s.pos.z, ctx) || '哎呀！回來啦～坐著休息一下吧！';
+        SFX.auntieVoice?.('warm');
         showInfo(`坐上${s.label} — 社區大媽林阿姨走過來聊天`, `林阿姨：「${auntieLine}」`);
+        maybeOpenAuntieRpg(true);
         return;
       } else if (interactId === 'main_lobby_auntie') {
-        SFX.click();
-        const auntieLine = neighborhood.getNextAuntieLine?.() || '哎呀！吃飽沒？';
+        const ctx = getAuntieContextForPlayer('general');
+        const auntieLine = neighborhood.getNextAuntieLine?.(ctx) || '哎呀！吃飽沒？';
+        SFX.auntieVoice?.(ctx === 'from_sogo' ? 'excited' : 'warm');
         showInfo('社區熱心大媽（林阿姨）', `林阿姨：「${auntieLine}」`);
+        maybeOpenAuntieRpg(false);
+        return;
+      } else if (interactId && interactId.startsWith('pet_dog_')) {
+        SFX.dogBark?.();
+        showInfo(obj.userData?.title || '路邊小狗', '汪汪！小狗開心地搖著尾巴向你打招呼！');
+        return;
+      } else if (interactId && interactId.startsWith('pet_cat_')) {
+        SFX.catMeow?.();
+        showInfo(obj.userData?.title || '路邊小貓', '喵嗚～小貓咪蹭了蹭你的腳邊撒嬌！');
         return;
       } else if (interactId === 'sogo_small_world_clock') {
         neighborhood.triggerSogoClockShow?.();
@@ -2043,7 +2041,6 @@ function applyLightMode(mode, silent = false) {
     hemiLight.intensity = 0.65;
     mainDirLight.intensity = 1.45;
     sunLight.intensity = 1.75;
-    sunGroup.visible = true;
     windowLight.intensity = 1.05;
     ceilingLight.intensity = isFanOn ? 1.65 : 0;
     scene.environmentIntensity = 0.38;
@@ -2057,7 +2054,6 @@ function applyLightMode(mode, silent = false) {
     hemiLight.intensity = 1.25;
     mainDirLight.intensity = 2.05;
     sunLight.intensity = 2.65;
-    sunGroup.visible = true;
     windowLight.intensity = 0.15;
     ceilingLight.intensity = isFanOn ? 1.4 : 0;
     scene.environmentIntensity = 0.55;
@@ -2593,12 +2589,6 @@ renderer.domElement.addEventListener('touchend', resetTwoFinger, { capture: true
 renderer.domElement.addEventListener('touchcancel', resetTwoFinger, { capture: true, passive: true });
 
 // Room Title Card ("我的房間箱庭") expandable menu -> integrates Super Dashboard Quick Drawer!
-const roomReturnHome = document.getElementById('room-return-home');
-roomReturnHome?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  try { window.parent?.postMessage({ type: 'exit-room-to-dashboard' }, '*'); } catch {}
-});
 const roomTitlePill = document.getElementById('room-title-pill');
 const roomTitleMenu = document.getElementById('room-title-menu');
 const btnOpenSuperQuick = document.getElementById('btn-open-super-quick');
@@ -2776,10 +2766,10 @@ room.setElevatorRideHandler?.((targetFloor) => {
   let idx = 0;
   const tick = () => {
     const fl = seq[idx];
-    room.setElevDisplayFloor?.(fl);
+    room.setElevDisplayFloor?.(fl, isGoingDown ? 'down' : 'up');
     SFX.click();
     showInfo(
-      `電梯運行中 · ${fl}`,
+      `電梯運行中 · ${isGoingDown ? '▼' : '▲'} ${fl}`,
       isGoingDown ? '正在前往 1F 大廳與社區中庭...' : '正在返回 10F 住家樓層...'
     );
     idx++;
@@ -2789,7 +2779,9 @@ room.setElevatorRideHandler?.((targetFloor) => {
       elevGlide = null;
       room.setBuildingFloor?.(targetFloor);
       room.setShaftCabY?.(endY);
-      room.setElevDisplayFloor?.(targetFloor);
+      room.setElevDisplayFloor?.(targetFloor, '');
+      if (targetFloor === '1F') lastPlayerZone = 'from_upstairs';
+      else lastPlayerZone = 'room_10f';
       room.setElevButtonActive?.(targetFloor, false);
       if (clayInCabin) {
         chars.setFloorBaseY?.(endY);
@@ -3195,6 +3187,17 @@ window.addEventListener('keydown', (e) => {
       dismountVehicle();
       return;
     }
+    if (activeVehicle.type === 'scooter' && activeVehicle.gears) {
+      if (e.key === '1') { setScooterGear(0); return; }
+      if (e.key === '2') { setScooterGear(1); return; }
+      if (e.key === '3') { setScooterGear(2); return; }
+      if (e.key === '-' || e.key === '_') { setScooterGear(Math.max(0, (activeVehicle.gearIndex || 0) - 1)); return; }
+      if (e.key === '=' || e.key === '+') { setScooterGear(Math.min(activeVehicle.gears.length - 1, (activeVehicle.gearIndex || 0) + 1)); return; }
+    }
+    if (activeVehicle.type === 'youbike' && activeVehicle.locked && (e.key === 'e' || e.key === 'E' || e.key === 'Enter')) {
+      startYouBikeBorrowFlow(activeVehicle);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (activeVehicle.type === 'scooter') {
@@ -3481,21 +3484,203 @@ function syncViewCube() {
   viewCubeEl.style.transform = `matrix3d(${e[0]},${-e[1]},${e[2]},0,${-e[4]},${e[5]},${-e[6]},0,${e[8]},${-e[9]},${e[10]},0,0,0,0,1)`;
 }
 
-// ── Rideable Vehicle System (SYM JET SL 125 & YouBike 2.0) ─────────────
+// ── Auntie Lin Context Tracker & RPG Choice Dialog System ──────────────
+let lastPlayerZone = 'room_10f';
+let auntieInteractCount = 0;
+const rpgDialogEl = document.getElementById('rpg-dialog');
+const rpgTextEl = document.getElementById('rpg-text');
+const rpgChoicesEl = document.getElementById('rpg-choices');
+document.getElementById('rpg-close')?.addEventListener('click', () => {
+  if (rpgDialogEl) rpgDialogEl.style.display = 'none';
+});
+
+function updatePlayerZoneTracker() {
+  const px = isPlayer2Mode ? p2Pos.x : chars.playerGroup.position.x;
+  const py = isPlayer2Mode ? p2Pos.y : chars.playerGroup.position.y;
+  const pz = isPlayer2Mode ? p2Pos.z : chars.playerGroup.position.z;
+  if (py > -10) {
+    lastPlayerZone = 'room_10f';
+  } else if (Math.hypot(px + 625, pz + 305) < 95) {
+    lastPlayerZone = 'from_sogo';
+  } else if (px > 75 && pz > -65 && pz < 120) {
+    lastPlayerZone = 'from_park';
+  } else if (pz < -32.5 || px < -14 || px > 78) {
+    if (lastPlayerZone !== 'from_sogo' && lastPlayerZone !== 'from_park') {
+      lastPlayerZone = 'from_outside';
+    }
+  }
+}
+
+function getAuntieContextForPlayer(fallback = 'general') {
+  if (lastPlayerZone === 'from_sogo') return 'from_sogo';
+  if (lastPlayerZone === 'from_park') return 'from_park';
+  if (lastPlayerZone === 'from_outside') return 'from_outside';
+  if (lastPlayerZone === 'from_upstairs') return 'from_upstairs';
+  return fallback;
+}
+
+function maybeOpenAuntieRpg(fromSofa) {
+  auntieInteractCount++;
+  // Trigger interactive RPG choice dialogue regularly (every 2nd chat or when sitting on sofa)
+  if (!fromSofa && auntieInteractCount % 2 !== 0) return;
+  const sc = neighborhood.getAuntieRpgScenario?.();
+  if (!sc || !rpgDialogEl || !rpgTextEl || !rpgChoicesEl) return;
+  rpgTextEl.textContent = sc.prompt;
+  rpgChoicesEl.innerHTML = '';
+  sc.choices.forEach((ch) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.style.cssText = 'justify-content:flex-start;text-align:left;height:auto;padding:8px 12px;font-size:12.5px;line-height:1.4;';
+    b.textContent = `▸ ${ch.label}`;
+    b.addEventListener('click', () => {
+      SFX.auntieVoice?.(ch.mood || 'warm');
+      rpgTextEl.textContent = `林阿姨：「${ch.reply}」`;
+      rpgChoicesEl.innerHTML = '';
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'btn active';
+      okBtn.style.cssText = 'align-self:flex-end;height:30px;padding:0 14px;font-size:12px;';
+      okBtn.textContent = '好的，謝謝林阿姨';
+      okBtn.addEventListener('click', () => { rpgDialogEl.style.display = 'none'; });
+      rpgChoicesEl.appendChild(okBtn);
+    });
+    rpgChoicesEl.appendChild(b);
+  });
+  rpgDialogEl.style.display = 'block';
+}
+
+// ── Rideable Vehicle System (SYM JET SL 125 & YouBike 2.0 Borrow/Return) ──
 let activeVehicle = null;
 let activeVehSteer = 0;
+let youbikePhoneMesh = null;
+const vehHudEl = document.getElementById('veh-hud');
+const vehHudTitleEl = document.getElementById('veh-hud-title');
+const vehHudSpeedEl = document.getElementById('veh-hud-speed');
+const vehHudStatusEl = document.getElementById('veh-hud-status');
+const vehHudActionsEl = document.getElementById('veh-hud-actions');
+
+function ensureYouBikePhoneMesh() {
+  if (youbikePhoneMesh) return youbikePhoneMesh;
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.085, 0.165, 0.012),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.6 })
+  );
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.075, 0.15, 0.014),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.5 })
+  );
+  g.add(body, screen);
+  g.visible = false;
+  scene.add(g);
+  youbikePhoneMesh = g;
+  return g;
+}
+
+function setScooterGear(idx) {
+  if (!activeVehicle || activeVehicle.type !== 'scooter' || !activeVehicle.gears) return;
+  const clamped = Math.max(0, Math.min(activeVehicle.gears.length - 1, idx));
+  activeVehicle.gearIndex = clamped;
+  const g = activeVehicle.gears[clamped];
+  activeVehicle.maxSpeed = g.maxSpeed;
+  activeVehicle.accel = g.accel;
+  SFX.click();
+  refreshVehicleHud();
+  showInfo(activeVehicle.title, `已切換至「${g.name}」（最高速 ${Math.round(g.maxSpeed * 3.6)} km/h）`);
+}
+
+function startYouBikeBorrowFlow(veh) {
+  if (!veh || veh.type !== 'youbike' || !veh.locked || veh.borrowing) return;
+  veh.borrowing = true;
+  SFX.click();
+  refreshVehicleHud();
+  showInfo(veh.title, '已按下車機按鈕！請拿出手機靠近感應區，等待刷卡感應（1.5 秒）...');
+  const phone = ensureYouBikePhoneMesh();
+  phone.visible = true;
+  setTimeout(() => {
+    phone.visible = false;
+    veh.borrowing = false;
+    veh.locked = false;
+    // Free the parking dock slot
+    if (veh.dockId) {
+      const docks = neighborhood.getYouBikeDocks?.() || [];
+      const d = docks.find((item) => item.id === veh.dockId);
+      if (d && d.occupiedBy === veh.id) d.occupiedBy = null;
+      veh.dockId = null;
+    }
+    const ledMat = veh.mesh.userData?.vehParts?.statusLedMat;
+    if (ledMat) {
+      ledMat.color.setHex(0x22c55e);
+      ledMat.emissive.setHex(0x22c55e);
+    }
+    SFX.youbikeBeep?.();
+    refreshVehicleHud();
+    showInfo(`${veh.title} 借車成功！`, '車鎖已解除！現在可以按 WASD / 方向鍵出發，騎回任一空停車柱旁就會自動卡入還車！');
+  }, 1500);
+}
+
+function refreshVehicleHud() {
+  if (!vehHudEl) return;
+  if (!activeVehicle) {
+    vehHudEl.style.display = 'none';
+    return;
+  }
+  const veh = activeVehicle;
+  vehHudEl.style.display = 'flex';
+  vehHudTitleEl.textContent = veh.title;
+  vehHudSpeedEl.textContent = `${Math.round(Math.abs(veh.speed) * 3.6)} km/h`;
+  vehHudActionsEl.innerHTML = '';
+
+  if (veh.type === 'scooter' && veh.gears) {
+    const curG = veh.gears[veh.gearIndex || 0];
+    vehHudStatusEl.textContent = `目前檔位：${curG.name}（1/2/3 或 -/+ 調速，F 下車）`;
+    veh.gears.forEach((g, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = idx === veh.gearIndex ? 'btn active' : 'btn';
+      btn.style.cssText = 'height:28px;padding:0 9px;font-size:11.5px;';
+      btn.textContent = g.name;
+      btn.addEventListener('click', () => setScooterGear(idx));
+      vehHudActionsEl.appendChild(btn);
+    });
+  } else if (veh.type === 'youbike') {
+    if (veh.borrowing) {
+      vehHudStatusEl.textContent = '手機感應刷卡中，請稍候 1.5 秒...';
+    } else if (veh.locked) {
+      vehHudStatusEl.textContent = '車輛已鎖定於停車柱（尚未借車，暫無法移動）';
+      const bBtn = document.createElement('button');
+      bBtn.type = 'button';
+      bBtn.className = 'btn active';
+      bBtn.style.cssText = 'height:30px;padding:0 11px;font-size:12px;';
+      bBtn.textContent = '按下車機按鈕（刷手機借車）';
+      bBtn.addEventListener('click', () => startYouBikeBorrowFlow(veh));
+      vehHudActionsEl.appendChild(bBtn);
+    } else {
+      vehHudStatusEl.textContent = '借車騎行中！騎靠近光明公園站或銀河廣場站空柱將自動還車';
+    }
+  }
+  const disBtn = document.createElement('button');
+  disBtn.type = 'button';
+  disBtn.className = 'btn';
+  disBtn.style.cssText = 'height:28px;padding:0 9px;font-size:11.5px;';
+  disBtn.textContent = '下車 (F)';
+  disBtn.addEventListener('click', () => dismountVehicle(false));
+  vehHudActionsEl.appendChild(disBtn);
+}
 
 function dismountVehicle(silent = false) {
   if (!activeVehicle) return;
   const veh = activeVehicle;
   veh.speed = 0;
   veh.mesh.rotation.z = 0;
+  if (youbikePhoneMesh) youbikePhoneMesh.visible = false;
   const parts = veh.mesh.userData?.vehParts;
   if (parts?.steerGrp) parts.steerGrp.rotation.y = 0;
   const yaw = veh.mesh.rotation.y;
   const sideX = veh.mesh.position.x - Math.cos(yaw) * 1.15;
   const sideZ = veh.mesh.position.z + Math.sin(yaw) * 1.15;
-  const groundY = Math.max(neighborhood.getGroundY?.(sideX, sideZ) ?? -27.8, -27.96);
+  const groundY = neighborhood.getGroundY?.(sideX, sideZ) ?? -27.8;
   if (isPlayer2Mode) {
     p2Pos.set(sideX, groundY + P2_EYE_HEIGHT, sideZ);
     camera.position.copy(p2Pos);
@@ -3506,6 +3691,7 @@ function dismountVehicle(silent = false) {
   activeVehicle = null;
   activeVehSteer = 0;
   p2Keys.clear();
+  refreshVehicleHud();
   if (!silent) {
     showInfo(`已下車停放：${title}`, '車輛已停妥在目前位置，隨時可再次點擊上車騎乘。');
   }
@@ -3537,16 +3723,43 @@ function mountOrToggleVehicle(veh) {
       target: new THREE.Vector3(p.x, p.y + 1.0, p.z)
     };
   }
-  const hornWord = veh.type === 'scooter' ? '喇叭' : '車鈴';
-  showInfo(
-    `已騎上 ${veh.title}`,
-    `按 WASD / 方向鍵（或搖桿）騎乘，空白鍵按${hornWord}，按 F 或再次點擊車輛即可下車！`
-  );
+  refreshVehicleHud();
+  if (veh.type === 'youbike' && veh.locked) {
+    showInfo(
+      `已跨坐上 ${veh.title}`,
+      '目前車輛鎖在停車柱上無法移動！請點右下角「按下車機按鈕（刷手機借車）」或按 E 鍵完成刷卡解鎖！'
+    );
+  } else {
+    const hornWord = veh.type === 'scooter' ? '喇叭' : '車鈴';
+    const extra = veh.type === 'scooter' ? '，按 1/2/3 切換速度檔位' : '';
+    showInfo(
+      `已騎上 ${veh.title}`,
+      `按 WASD / 方向鍵（或搖桿）騎乘${extra}，空白鍵按${hornWord}，按 F 下車！`
+    );
+  }
 }
 
 function updateActiveVehicle(dt) {
+  updatePlayerZoneTracker();
   if (!activeVehicle) return;
   const veh = activeVehicle;
+
+  // Position 3D smartphone near the YouBike on-board computer while scanning
+  if (veh.type === 'youbike' && veh.borrowing && youbikePhoneMesh && youbikePhoneMesh.visible) {
+    const yaw = veh.mesh.rotation.y;
+    const bx = veh.mesh.position.x + Math.sin(yaw) * 0.44;
+    const bz = veh.mesh.position.z + Math.cos(yaw) * 0.44;
+    youbikePhoneMesh.position.set(bx, veh.mesh.position.y + 1.18 + Math.sin(performance.now() * 0.01) * 0.02, bz);
+    youbikePhoneMesh.rotation.set(-0.45, yaw, 0);
+  }
+
+  // Locked YouBike cannot move until borrowed via on-board computer + phone tap!
+  if (veh.type === 'youbike' && veh.locked) {
+    veh.speed = 0;
+    if (vehHudSpeedEl) vehHudSpeedEl.textContent = '已上鎖';
+    return;
+  }
+
   let throttle = 0;
   let steerIn = 0;
   if (p2Keys.has('w') || p2Keys.has('arrowup')) throttle += 1;
@@ -3584,11 +3797,43 @@ function updateActiveVehicle(dt) {
   const prevY = veh.mesh.position.y;
   const prevZ = veh.mesh.position.z;
   const yaw = veh.mesh.rotation.y;
-  const nx = THREE.MathUtils.clamp(prevX + Math.sin(yaw) * veh.speed * dt, -1180, 1180);
-  const nz = THREE.MathUtils.clamp(prevZ + Math.cos(yaw) * veh.speed * dt, -1180, 1180);
-  const groundY = Math.max(neighborhood.getGroundY?.(nx, nz) ?? -27.8, -27.96);
-  const targetY = groundY + 0.56;
+  let nx = THREE.MathUtils.clamp(prevX + Math.sin(yaw) * veh.speed * dt, -1180, 1180);
+  let nz = THREE.MathUtils.clamp(prevZ + Math.cos(yaw) * veh.speed * dt, -1180, 1180);
+  // Prevent riding straight through buildings
+  if (neighborhood.isBlockedByBuilding?.(nx, nz)) {
+    nx = prevX;
+    nz = prevZ;
+    veh.speed *= -0.2;
+  }
+  const groundY = neighborhood.getGroundY?.(nx, nz) ?? -27.8;
+  const targetY = groundY + 0.52;
   veh.mesh.position.set(nx, THREE.MathUtils.lerp(prevY, targetY, Math.min(1, dt * 14)), nz);
+
+  // Auto-dock YouBike 2.0 when riding close to any empty parking pillar!
+  if (veh.type === 'youbike' && !veh.locked && Math.abs(veh.speed) > 0.2) {
+    const freeDock = neighborhood.getNearestFreeDock?.(nx, nz, 2.25);
+    if (freeDock) {
+      freeDock.occupiedBy = veh.id;
+      veh.dockId = freeDock.id;
+      veh.locked = true;
+      veh.speed = 0;
+      veh.mesh.position.set(freeDock.x, freeDock.y, freeDock.z);
+      veh.mesh.rotation.set(0, freeDock.yaw, 0);
+      const ledMat = veh.mesh.userData?.vehParts?.statusLedMat;
+      if (ledMat) {
+        ledMat.color.setHex(0xf59e0b);
+        ledMat.emissive.setHex(0xf59e0b);
+      }
+      SFX.youbikeDock?.();
+      dismountVehicle(true);
+      showInfo(`YouBike 2.0 還車成功！`, `已自動卡入「${freeDock.stationTitle}」停車柱並完成鎖車扣款！`);
+      return;
+    }
+  }
+
+  if (vehHudSpeedEl) {
+    vehHudSpeedEl.textContent = `${Math.round(Math.abs(veh.speed) * 3.6)} km/h`;
+  }
 
   // Wheel spin, handlebar steer & sporty lean
   const parts = veh.mesh.userData?.vehParts;

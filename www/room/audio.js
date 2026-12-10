@@ -334,6 +334,78 @@ export const SFX = {
     playTone(440, 0.25, 'sine', 0.05, 0);
     playTone(349.23, 0.35, 'sine', 0.05, 0.18);
   },
+  auntieVoice(mood = 'chat') {
+    // Expressive non-speech Taiwanese "大嬸" voice pack (warm vocal formant syllables, Animal-Crossing style!)
+    unlockAudio();
+    const c = getCtx();
+    if (!c) return;
+    const patterns = {
+      chat:    [[310, 385, 0.11], [295, 250, 0.09], [340, 420, 0.13], [280, 240, 0.12]],
+      excited: [[350, 470, 0.10], [420, 360, 0.08], [380, 500, 0.12], [440, 340, 0.11], [320, 390, 0.10]],
+      curious: [[290, 340, 0.10], [330, 445, 0.15], [310, 460, 0.14]],
+      laugh:   [[390, 320, 0.07], [410, 330, 0.07], [430, 340, 0.08], [380, 290, 0.11]]
+    };
+    const seq = patterns[mood] || patterns.chat;
+    let t = c.currentTime + 0.02;
+    seq.forEach(([f0, f1, dur]) => {
+      const osc = c.createOscillator();
+      const sub = c.createOscillator();
+      const filter = c.createBiquadFilter();
+      const gain = c.createGain();
+      osc.type = 'sawtooth';
+      sub.type = 'triangle';
+      const jitter = 0.96 + Math.random() * 0.08;
+      osc.frequency.setValueAtTime(f0 * jitter, t);
+      osc.frequency.exponentialRampToValueAtTime(f1 * jitter, t + dur);
+      sub.frequency.setValueAtTime(f0 * 0.5 * jitter, t);
+      sub.frequency.exponentialRampToValueAtTime(f1 * 0.5 * jitter, t + dur);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(920 + Math.random() * 260, t);
+      filter.Q.value = 3.2;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.16, t + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(filter);
+      sub.connect(filter);
+      filter.connect(gain).connect(c.destination);
+      osc.start(t);
+      sub.start(t);
+      osc.stop(t + dur + 0.02);
+      sub.stop(t + dur + 0.02);
+      t += dur + 0.042;
+    });
+  },
+  youbikeBeep() {
+    playTone(1318.5, 0.09, 'sine', 0.085, 0);
+    playTone(1760.0, 0.16, 'sine', 0.095, 0.09);
+  },
+  youbikeDock() {
+    playTone(220, 0.08, 'triangle', 0.10, 0);
+    playTone(880, 0.09, 'sine', 0.08, 0.07);
+    playTone(1174.6, 0.18, 'sine', 0.085, 0.16);
+  },
+  dogBark() {
+    playTone(320, 0.08, 'sawtooth', 0.075, 0);
+    playTone(460, 0.09, 'sawtooth', 0.07, 0.11);
+  },
+  catMeow() {
+    unlockAudio();
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(540, now + 0.30);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.connect(gain).connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  },
   flush() {
     unlockAudio();
     const c = getCtx();

@@ -591,11 +591,12 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const elevDarkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
   const elevSteelWallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.32, metalness: 0.72 });
   addPlanFloor(6.92, 10.65, 10.20, 14.40, elevMarbleFloorMat);
-  // 10F Elevator Cabin floor (strictly separated x: 5.58..6.78, y = 0.004 — zero z-fighting!)
-  const elev10CabFloor = makeBox(1.20, 0.008, 1.24, elevMarbleFloorMat, 6.18, 0.004, 12.0, false);
-  elev10CabFloor.name = 'walkable_floor';
-  otherRoomsGroup.add(elev10CabFloor);
-  walkableFloors.push(elev10CabFloor);
+  // (v76) Removed duplicate static elev10CabFloor — the single moving elevCabFloor inside elevCabGroup serves BOTH 10F & 1F with zero floating blocks!
+  // 10F Elevator landing metallic grooved door sill + hairline gap seam (門檻滑軌與地板接縫)
+  otherRoomsGroup.add(
+    makeBox(0.11, 0.014, 1.24, elevMetalMat, 6.865, 0.007, 12.0, false),
+    makeBox(0.018, 0.016, 1.22, elevDarkMetalMat, 6.81, 0.008, 12.0, false)
+  );
 
   // Hallway walls enclosing the landing (our side gap z: 10.65..11.35 = 0.70m; neighbor side gap z: 12.65..14.40 = 1.75m = 2.5x!)
   addPlanWall(6.91, 14.40, 10.20, 14.40, 0.14, wallH, elevLobbyWallMat);
@@ -959,22 +960,34 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
       makeBox(1.36, 0.06, 0.06, elevDarkMetalMat, 6.21, fy, 12.66, false)
     );
   }
-  // ONE SINGLE REAL MOVING ELEVATOR CAB (moves directly from 10F y=0 to 1F y=-27.8 WITH walls, floor, mirror, handrail, ceiling light, inner sliding doors, AND the full interactive 15-floor button panel!)
+  // ONE SINGLE REAL MOVING ELEVATOR CAB (moves directly from 10F y=0 to 1F y=-27.8 WITH double-walled door pocket, threshold sill seam, mirror, handrail, ceiling light, inner sliding doors, AND the full interactive 15-floor button panel!)
   const elevCabGroup = new THREE.Group();
   elevCabGroup.position.y = 0;
   const cabInteriorLight = new THREE.PointLight(0xfff4d6, 4.5, 5.5, 1.5);
   cabInteriorLight.position.set(6.18, 2.05, 12.0);
-  const elevCabFloor = makeBox(1.26, 0.08, 1.30, elevMarbleFloorMat, 6.18, -0.036, 12.0, false);
+  const elevCabFloor = makeBox(1.24, 0.08, 1.30, elevMarbleFloorMat, 6.17, -0.036, 12.0, false);
   elevCabFloor.name = 'walkable_floor';
   walkableFloors.push(elevCabFloor);
-  const elevCabDoorL = makeBox(0.065, 2.20, 0.56, elevSteelWallMat, 6.72, 1.10, 11.72, false);
-  const elevCabDoorR = makeBox(0.065, 2.20, 0.56, elevSteelWallMat, 6.72, 1.10, 12.28, false);
+  // Cab metallic grooved door sill (廂體門檻滑軌，與各樓層門檻間留有真實接縫)
+  const elevCabSill = makeBox(0.085, 0.022, 1.26, elevMetalMat, 6.735, 0.002, 12.0, false);
+  const elevCabSeam = makeBox(0.016, 0.024, 1.22, elevDarkMetalMat, 6.775, 0.003, 12.0, false);
+  // Inner cab sliding doors tucked INSIDE the double-layered front wall pocket (x = 6.715, thickness 0.052)
+  const elevCabDoorL = makeBox(0.052, 2.20, 0.56, elevSteelWallMat, 6.715, 1.10, 11.72, false);
+  const elevCabDoorR = makeBox(0.052, 2.20, 0.56, elevSteelWallMat, 6.715, 1.10, 12.28, false);
   elevCabGroup.add(
     elevCabFloor,
+    elevCabSill,
+    elevCabSeam,
     makeBox(0.04, 2.34, 1.32, elevSteelWallMat, 5.56, 1.17, 12.0, false),          // Back wall
-    makeBox(1.18, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 11.36, false),         // South side wall
-    makeBox(1.18, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 12.64, false),         // North side wall
-    makeBox(1.24, 0.04, 1.32, elevDarkMetalMat, 6.18, 2.36, 12.0, false),          // Roof cap
+    makeBox(1.22, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 11.36, false),         // South side wall
+    makeBox(1.22, 2.34, 0.04, elevSteelWallMat, 6.17, 1.17, 12.64, false),         // North side wall
+    // Double-layer front wall pockets (雙層厚度廂體前壁夾層 — 內外兩層鋼板包覆廂門滑槽!)
+    makeBox(0.022, 2.34, 0.14, elevSteelWallMat, 6.665, 1.17, 11.43, false),       // Inner pocket skin S
+    makeBox(0.022, 2.34, 0.14, elevSteelWallMat, 6.762, 1.17, 11.43, false),       // Outer pocket skin S
+    makeBox(0.022, 2.34, 0.14, elevSteelWallMat, 6.665, 1.17, 12.57, false),       // Inner pocket skin N
+    makeBox(0.022, 2.34, 0.14, elevSteelWallMat, 6.762, 1.17, 12.57, false),       // Outer pocket skin N
+    makeBox(0.12, 0.16, 1.32, elevDarkMetalMat, 6.715, 2.28, 12.0, false),         // Front door header box
+    makeBox(1.26, 0.04, 1.32, elevDarkMetalMat, 6.18, 2.36, 12.0, false),          // Roof cap
     makeBox(1.10, 0.03, 1.10, new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.75 }), 6.17, 2.315, 12.0, false),
     elevCabDoorL,
     elevCabDoorR,
@@ -1046,30 +1059,36 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   const elevLedDisplays = [];
   const makeDynamicElevLed = (initialLabel) => {
     const c = document.createElement('canvas');
-    c.width = 128; c.height = 64;
+    c.width = 160; c.height = 64;
     const ctx = c.getContext('2d');
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    const draw = (label) => {
+    const draw = (label, dir = '') => {
       ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, 128, 64);
+      ctx.fillRect(0, 0, 160, 64);
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 60);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 34px monospace';
+      ctx.strokeRect(2, 2, 156, 60);
+      // Up / Down glowing direction arrows (▲ / ▼)
+      ctx.font = 'bold 26px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, 64, 34);
+      ctx.fillStyle = dir === 'up' ? '#4ade80' : '#1e293b';
+      ctx.fillText('▲', 26, 22);
+      ctx.fillStyle = dir === 'down' ? '#fb923c' : '#1e293b';
+      ctx.fillText('▼', 26, 46);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText(label, 98, 34);
       t.needsUpdate = true;
     };
-    draw(initialLabel);
+    draw(initialLabel, '');
     const entry = { tex: t, draw };
     elevLedDisplays.push(entry);
     return new THREE.MeshBasicMaterial({ map: t });
   };
-  function setElevDisplayFloor(label) {
-    elevLedDisplays.forEach((d) => d.draw(label));
+  function setElevDisplayFloor(label, dir = '') {
+    elevLedDisplays.forEach((d) => d.draw(label, dir));
   }
 
   const makeElevBtnMat = (label, bg = '#cbd5e1', fg = '#0f172a') => {
@@ -1112,10 +1131,14 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     makeBox(0.036, 0.03, 0.96, chromeMat, 5.64, 0.92, 12.0, false)
   );
 
-  // 10F Elevator Sliding Double Doors — thick 8.5cm solid stainless-steel doors (zero paper-thin clipping!)
-  const elev5DoorL = makeBox(0.085, 2.2, 0.56, elevSteelWallMat, 6.80, 1.1, 11.72, false);
-  const elev5DoorR = makeBox(0.085, 2.2, 0.56, elevSteelWallMat, 6.80, 1.1, 12.28, false);
-  otherRoomsGroup.add(elev5DoorL, elev5DoorR);
+  // 10F Elevator Sliding Double Doors — thick 8.0cm solid stainless-steel outer landing doors + overhead ▲/▼ LED display!
+  const elev5DoorL = makeBox(0.080, 2.2, 0.56, elevSteelWallMat, 6.815, 1.1, 11.72, false);
+  const elev5DoorR = makeBox(0.080, 2.2, 0.56, elevSteelWallMat, 6.815, 1.1, 12.28, false);
+  otherRoomsGroup.add(
+    elev5DoorL,
+    elev5DoorR,
+    makeBox(0.02, 0.16, 0.42, makeDynamicElevLed('10F'), 6.982, 2.34, 12.0, false)
+  );
 
   // 10F Outside Call Panel (LEFT side of elevator door, cleanly in front of lobby wall x = 6.96)
   otherRoomsGroup.add(
@@ -1228,13 +1251,16 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
   // Add 1F courtyard plaza to walkableFloors for smooth raycast floor height
   if (courtyard1F.children[0]) walkableFloors.push(courtyard1F.children[0]);
 
-  // 1F Elevator Outer Portal Frame & Landing Doors (the real moving elevCabGroup glides down right behind these doors!)
-  const elev1DoorL = makeBox(0.085, 2.2, 0.56, elevSteelWallMat, 6.80, 1.1, 11.72, false);
-  const elev1DoorR = makeBox(0.085, 2.2, 0.56, elevSteelWallMat, 6.80, 1.1, 12.28, false);
+  // 1F Elevator Outer Portal Frame, Metallic Threshold Sill & Landing Doors (the real moving elevCabGroup glides down right behind these doors!)
+  const elev1DoorL = makeBox(0.080, 2.2, 0.56, elevSteelWallMat, 6.815, 1.1, 11.72, false);
+  const elev1DoorR = makeBox(0.080, 2.2, 0.56, elevSteelWallMat, 6.815, 1.1, 12.28, false);
   lobbyGroup.add(
     makeBox(0.13, 2.34, 0.14, elevGraniteMat, 6.91, 1.17, 11.38, false),
     makeBox(0.13, 2.34, 0.14, elevGraniteMat, 6.91, 1.17, 12.62, false),
     makeBox(0.13, 0.22, 1.40, elevGraniteMat, 6.91, 2.34, 12.0, false),
+    makeBox(0.11, 0.014, 1.24, elevMetalMat, 6.865, 0.007, 12.0, false),
+    makeBox(0.018, 0.016, 1.22, elevDarkMetalMat, 6.81, 0.008, 12.0, false),
+    makeBox(0.02, 0.16, 0.42, makeDynamicElevLed('1F'), 6.982, 2.34, 12.0, false),
     elev1DoorL,
     elev1DoorR
   );
