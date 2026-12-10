@@ -10,7 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=73';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=71';
 import { createChristmasAndSnow } from './christmas.js?v=72';
-import { createZhongliNeighborhood } from './neighborhood.js?v=74';
+import { createZhongliNeighborhood } from './neighborhood.js?v=75';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -3695,6 +3695,7 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+window.__roomDbg = { camera, controls, neighborhood, scene, clearTween: () => { camTween = null; } };
 animate();
 
 

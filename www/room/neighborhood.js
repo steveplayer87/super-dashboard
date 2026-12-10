@@ -740,8 +740,11 @@ function createLobbyTileTexture() {
 
     const getBankY = (x, z) => {
       const raw = getRawRelElev(x, z);
-      const distHome = Math.hypot(x - 14, z - 10);
-      const blend = smoothstep(28, 65, distHome);
+      // Keep our entire community, Main Lobby canopy exit, 光輝二街 alley & junction to 民權路 completely flat & flush!
+      const dxFlat = Math.max(-28 - x, 0, x - 92);
+      const dzFlat = Math.max(-58 - z, 0, z - 38);
+      const flatDist = Math.hypot(dxFlat, dzFlat);
+      const blend = smoothstep(0, 48, flatDist);
       return FLOOR_1F_Y - 0.16 + raw * 1.15 * blend;
     };
 
@@ -1682,11 +1685,15 @@ function createLobbyTileTexture() {
           // ── Raised Ground Sidewalk (地面人行道) along community south frontage (x: -11..75.4, z: -32.2..-29.0) ──
           const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xc8c3ba, roughness: 0.85, metalness: 0.03 });
           const curbMat = new THREE.MeshStandardMaterial({ color: 0x9e9a92, roughness: 0.88 });
-          const frontageSidewalk = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.28, 3.2), sidewalkMat);
-          frontageSidewalk.position.set(32.2, baseGround + 0.22, -30.6);
-          const frontageCurb = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.30, 0.22), curbMat);
-          frontageCurb.position.set(32.2, baseGround + 0.23, -32.22);
-          lobbyGrp.add(frontageSidewalk, frontageCurb);
+          const frontageSidewalk = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.24, 3.2), sidewalkMat);
+          frontageSidewalk.position.set(32.2, baseGround + 0.14, -30.6);
+          const frontageCurb = new THREE.Mesh(new THREE.BoxGeometry(86.4, 0.24, 0.22), curbMat);
+          frontageCurb.position.set(32.2, baseGround + 0.14, -32.22);
+          // Smooth flush stone access ramp directly under the canopy arch onto flat 光輝二街!
+          const canopyRamp = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.14, 1.85), sidewalkMat);
+          canopyRamp.position.set(32.8, baseGround + 0.12, -33.05);
+          canopyRamp.rotation.x = 0.095;
+          lobbyGrp.add(frontageSidewalk, frontageCurb, canopyRamp);
 
           // ── Lush Greenery around the Square Rain Canopy Arch (頂拱附近植物) & along Sidewalk (人行道旁邊植物) ──
           const plantPotMat = new THREE.MeshStandardMaterial({ color: 0x6b6259, roughness: 0.78 });
@@ -2223,60 +2230,222 @@ function createLobbyTileTexture() {
       const ybSolarMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.22, metalness: 0.65 });
       const ybChromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.20, metalness: 0.85 });
 
+      const makeYouBikeUnitTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 384;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 256, 384);
+        // Top solar cell array
+        ctx.fillStyle = '#0f2547';
+        ctx.fillRect(18, 16, 220, 96);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        for (let i = 1; i < 6; i++) {
+          ctx.beginPath(); ctx.moveTo(18 + i * 36.6, 16); ctx.lineTo(18 + i * 36.6, 112); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(18, 64); ctx.lineTo(238, 64); ctx.stroke();
+        // LCD readout screen
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(22, 128, 212, 92);
+        ctx.fillStyle = '#a3e635';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('YouBike 2.0', 128, 166);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '20px sans-serif';
+        ctx.fillText('靠卡 / 掃碼借車', 128, 200);
+        // Card tap & QR zone
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(26, 238, 204, 122);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText('悠遊卡 / 一卡通', 128, 286);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(92, 300, 72, 46);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(102, 308, 16, 16);
+        ctx.fillRect(138, 308, 16, 16);
+        ctx.fillRect(102, 326, 16, 14);
+        ctx.fillRect(124, 322, 24, 16);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      const ybUnitMat = new THREE.MeshStandardMaterial({ map: makeYouBikeUnitTex(), roughness: 0.35, metalness: 0.15 });
+      const ybBasketBadgeMat = new THREE.MeshStandardMaterial({
+        map: makeSogoSignTex('YouBike 2.0', '#facc15', '#1e293b', 'SMILE BIKE'),
+        roughness: 0.35
+      });
+      const ybRedLedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.5 });
+      const ybGreyGripMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+
       const buildYouBikeMesh = () => {
         const g = new THREE.Group();
-        // Wheels (front at z = +0.58, rear at z = -0.58)
-        const wheelGeo = new THREE.TorusGeometry(0.32, 0.042, 8, 20);
-        const frontWheel = new THREE.Group();
-        frontWheel.position.set(0, 0.36, 0.58);
-        const fwTire = new THREE.Mesh(wheelGeo, ybBlackMat);
-        fwTire.rotation.y = Math.PI / 2;
-        const fwHub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), ybChromeMat);
-        fwHub.rotation.z = Math.PI / 2;
-        frontWheel.add(fwTire, fwHub);
+        const wheelGeo = new THREE.TorusGeometry(0.32, 0.036, 10, 24);
+        const rimGeo = new THREE.TorusGeometry(0.285, 0.014, 8, 24);
+        const buildSpokedWheel = (zPos) => {
+          const w = new THREE.Group();
+          w.position.set(0, 0.36, zPos);
+          const tire = new THREE.Mesh(wheelGeo, ybBlackMat);
+          tire.rotation.y = Math.PI / 2;
+          const rim = new THREE.Mesh(rimGeo, ybChromeMat);
+          rim.rotation.y = Math.PI / 2;
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.085, 10), ybChromeMat);
+          hub.rotation.z = Math.PI / 2;
+          w.add(tire, rim, hub);
+          // 8 metallic wire spokes
+          for (let s = 0; s < 8; s++) {
+            const spk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.56, 4), ybChromeMat);
+            spk.rotation.x = (s / 8) * Math.PI;
+            w.add(spk);
+          }
+          return w;
+        };
+        const frontWheel = buildSpokedWheel(0.59);
+        const rearWheel = buildSpokedWheel(-0.59);
 
-        const rearWheel = new THREE.Group();
-        rearWheel.position.set(0, 0.36, -0.58);
-        const rwTire = new THREE.Mesh(wheelGeo, ybBlackMat);
-        rwTire.rotation.y = Math.PI / 2;
-        const rwHub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), ybChromeMat);
-        rwHub.rotation.z = Math.PI / 2;
-        rearWheel.add(rwTire, rwHub);
+        // Curved front & rear mudguards (弧形土除)
+        const rearFender = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.022, 6, 16, Math.PI * 0.92), ybWhiteMat);
+        rearFender.rotation.y = Math.PI / 2;
+        rearFender.rotation.z = Math.PI * 0.05;
+        rearFender.position.set(0, 0.36, -0.59);
+        const rearTaillight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.03), ybRedLedMat);
+        rearTaillight.position.set(0, 0.54, -0.94);
 
-        // Signature YouBike 2.0 Pearl-White & Bright-Yellow Curved Step-Through Frame
-        const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.86, 8), ybWhiteMat);
-        mainTube.position.set(0, 0.56, 0.04);
-        mainTube.rotation.x = 1.05;
-        const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.62, 8), ybYellowMat);
-        seatTube.position.set(0, 0.68, -0.26);
-        seatTube.rotation.x = -0.25;
-        const rearStay = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 6), ybYellowMat);
-        rearStay.position.set(0, 0.52, -0.44);
-        rearStay.rotation.x = 0.78;
-        const chainGuard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.52), ybYellowMat);
-        chainGuard.position.set(0.05, 0.38, -0.34);
-        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.28), ybBlackMat);
-        saddle.position.set(0, 0.98, -0.32);
+        // Signature YouBike 2.0 Pearl-White & Bright-Yellow Step-Through Double-Tube Frame
+        const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.034, 0.88, 10), ybWhiteMat);
+        mainTube.position.set(0, 0.54, 0.06);
+        mainTube.rotation.x = 1.08;
+        const upperBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.72, 8), ybWhiteMat);
+        upperBrace.position.set(0, 0.65, 0.08);
+        upperBrace.rotation.x = 1.12;
+        const headTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 10), ybWhiteMat);
+        headTube.position.set(0, 0.78, 0.44);
+        headTube.rotation.x = -0.24;
 
-        // Steerable Front Fork + Handlebars + Iconic Front Black Wire Basket
+        // Bright-Yellow Seat Tube + Scale Seatpost + Quick-Release Clamp + Comfort Saddle
+        const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.50, 10), ybYellowMat);
+        seatTube.position.set(0, 0.62, -0.22);
+        seatTube.rotation.x = -0.24;
+        const seatClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.04, 10), ybYellowMat);
+        seatClamp.position.set(0, 0.86, -0.28);
+        seatClamp.rotation.x = -0.24;
+        const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8), ybChromeMat);
+        seatPost.position.set(0, 0.94, -0.30);
+        seatPost.rotation.x = -0.24;
+        const saddleBase = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.055, 0.27), ybBlackMat);
+        saddleBase.position.set(0, 1.04, -0.32);
+        const saddleNose = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, 0.14, 8), ybBlackMat);
+        saddleNose.rotation.x = Math.PI / 2;
+        saddleNose.position.set(0, 1.04, -0.17);
+
+        // Twin Bright-Yellow Rear Triangle (Seatstays + Chainstays)
+        for (const sx of [-0.055, 0.055]) {
+          const seatStay = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), ybYellowMat);
+          seatStay.position.set(sx, 0.58, -0.42);
+          seatStay.rotation.x = 0.72;
+          const chainStay = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.44, 6), ybYellowMat);
+          chainStay.position.set(sx, 0.36, -0.38);
+          chainStay.rotation.x = Math.PI / 2;
+          g.add(seatStay, chainStay);
+        }
+
+        // Enclosed Bright-Yellow Chainguard + Crankset + Pedals + Kickstand
+        const chainGuard = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.17, 0.54), ybYellowMat);
+        chainGuard.position.set(0.065, 0.37, -0.35);
+        const crankHub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.16, 10), ybBlackMat);
+        crankHub.rotation.z = Math.PI / 2;
+        crankHub.position.set(0, 0.36, -0.16);
+        const crankL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), ybChromeMat);
+        crankL.position.set(-0.09, 0.28, -0.16);
+        const pedalL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.025, 0.08), ybBlackMat);
+        pedalL.position.set(-0.14, 0.20, -0.16);
+        const crankR = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.03), ybChromeMat);
+        crankR.position.set(0.09, 0.44, -0.16);
+        const pedalR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.025, 0.08), ybBlackMat);
+        pedalR.position.set(0.14, 0.52, -0.16);
+        const kickstand = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.36, 6), ybBlackMat);
+        kickstand.position.set(-0.10, 0.20, -0.44);
+        kickstand.rotation.z = 0.28;
+
+        // Steerable Front Fork + Ergonomic Handlebars + Bell + Brake Levers + Solar On-Board Computer + Wire Basket
         const steerGrp = new THREE.Group();
-        steerGrp.position.set(0, 0.72, 0.44);
-        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.76, 8), ybYellowMat);
-        fork.position.set(0, -0.02, 0.06);
-        fork.rotation.x = -0.24;
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), ybChromeMat);
-        bar.rotation.z = Math.PI / 2;
-        bar.position.set(0, 0.36, -0.02);
-        const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 8), ybYellowMat);
-        gripL.rotation.z = Math.PI / 2; gripL.position.set(-0.26, 0.36, -0.02);
-        const gripR = gripL.clone(); gripR.position.x = 0.26;
-        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.26), ybBlackMat);
-        basket.position.set(0, 0.22, 0.18);
-        const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), sogoGlowMat);
-        headlight.position.set(0, 0.06, 0.28);
-        steerGrp.add(fork, bar, gripL, gripR, basket, headlight);
+        steerGrp.position.set(0, 0.78, 0.44);
+        for (const fx of [-0.055, 0.055]) {
+          const forkLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, 0.46, 8), ybYellowMat);
+          forkLeg.position.set(fx, -0.22, 0.09);
+          forkLeg.rotation.x = -0.24;
+          steerGrp.add(forkLeg);
+        }
+        const frontFender = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.020, 6, 14, Math.PI * 0.72), ybWhiteMat);
+        frontFender.rotation.y = Math.PI / 2;
+        frontFender.rotation.z = Math.PI * 0.22;
+        frontFender.position.set(0, -0.42, 0.15);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), ybChromeMat);
+        stem.position.set(0, 0.18, -0.03);
+        stem.rotation.x = -0.18;
+        const barCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.54, 8), ybChromeMat);
+        barCenter.rotation.z = Math.PI / 2;
+        barCenter.position.set(0, 0.34, -0.05);
+        for (const gx of [-1, 1]) {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 8), ybGreyGripMat);
+          grip.rotation.z = Math.PI / 2;
+          grip.rotation.y = gx * -0.18;
+          grip.position.set(gx * 0.28, 0.34, -0.08);
+          const brakeLever = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.016, 0.02), ybChromeMat);
+          brakeLever.position.set(gx * 0.21, 0.31, -0.01);
+          brakeLever.rotation.y = gx * -0.25;
+          steerGrp.add(grip, brakeLever);
+        }
+        // Silver rotary bell (旋轉車鈴)
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.6), ybChromeMat);
+        bell.position.set(-0.16, 0.365, -0.05);
 
-        g.add(frontWheel, rearWheel, mainTube, seatTube, rearStay, chainGuard, saddle, steerGrp);
+        // Iconic YouBike 2.0 Solar On-Board Unit (車上太陽能車機 + 刷卡感應螢幕)
+        const unitBody = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.20, 0.05), ybWhiteMat);
+        unitBody.position.set(0, 0.30, 0.02);
+        unitBody.rotation.x = -0.58;
+        const unitFace = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.185), ybUnitMat);
+        unitFace.position.set(0, 0.325, -0.002);
+        unitFace.rotation.x = -0.58 + Math.PI;
+        unitFace.rotation.z = Math.PI;
+
+        // Open Metallic Wire-Mesh Front Basket (開放式金屬置物籃 + YouBike 2.0 微笑面板)
+        const basketGrp = new THREE.Group();
+        basketGrp.position.set(0, 0.14, 0.21);
+        const bBottom = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.24), ybBlackMat);
+        bBottom.position.y = -0.11;
+        basketGrp.add(bBottom);
+        for (const ry of [-0.10, 0.0, 0.11]) {
+          const rF = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.014, 0.014), ybBlackMat); rF.position.set(0, ry, 0.125);
+          const rB = rF.clone(); rB.position.z = -0.125;
+          const rL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.26), ybBlackMat); rL.position.set(-0.168, ry, 0);
+          const rR = rL.clone(); rR.position.x = 0.168;
+          basketGrp.add(rF, rB, rL, rR);
+        }
+        for (let vx = -0.14; vx <= 0.15; vx += 0.07) {
+          const ribF = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.22, 4), ybBlackMat);
+          ribF.position.set(vx, 0, 0.125);
+          const ribB = ribF.clone(); ribB.position.z = -0.125;
+          basketGrp.add(ribF, ribB);
+        }
+        const basketPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.014), ybBasketBadgeMat);
+        basketPlate.position.set(0, 0.02, 0.132);
+        const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.05, 10), ybBlackMat);
+        headlight.rotation.x = Math.PI / 2;
+        headlight.position.set(0, -0.13, 0.16);
+        const headLens = new THREE.Mesh(new THREE.CircleGeometry(0.028, 10), sogoGlowMat);
+        headLens.position.set(0, -0.13, 0.186);
+        basketGrp.add(basketPlate, headlight, headLens);
+
+        steerGrp.add(frontFender, stem, barCenter, bell, unitBody, unitFace, basketGrp);
+
+        g.add(
+          frontWheel, rearWheel, rearFender, rearTaillight,
+          mainTube, upperBrace, headTube, seatTube, seatClamp, seatPost, saddleBase, saddleNose,
+          chainGuard, crankHub, crankL, pedalL, crankR, pedalR, kickstand, steerGrp
+        );
         g.userData.vehParts = { frontWheel, rearWheel, steerGrp };
         return g;
       };
@@ -2351,100 +2520,328 @@ function createLobbyTileTexture() {
       // Station 2: 銀河廣場 YouBike 2.0 站 (九和一街48號對面銀河廣場人行道)
       buildYouBikeStation('galaxy', '銀河廣場站', galaxyX + fnx * 22.5, galaxyZ + fnz * 22.5, sogoYaw + Math.PI);
 
-      // ── 1st-Gen Purple SYM JET SL 125 (捷特 SL 第一代・幻光紫) parked in 光輝二街 right outside our community! ──
+      // ── High-Detail 1st-Gen Purple SYM JET SL 125 (捷特 SL 第一代・原廠幻光紫) parked in 光輝二街! ──
+      const makeJetDashTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, 492, 236);
+        // Colorful VA RPM bar across top
+        const rpmCols = ['#38bdf8','#38bdf8','#22d3ee','#34d399','#a3e635','#facc15','#fb923c','#ef4444','#ef4444'];
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = rpmCols[Math.min(rpmCols.length - 1, Math.floor(i / 2))];
+          ctx.fillRect(36 + i * 24, 28, 17, 24 + (i > 12 ? 8 : 0));
+        }
+        // Big digital speed readout
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 96px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('00', 256, 160);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText('km/h', 355, 160);
+        // Fuel bars (left) & Temp/Volt (right)
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText('FUEL', 76, 98);
+        for (let f = 0; f < 5; f++) {
+          ctx.fillStyle = f < 4 ? '#38bdf8' : '#334155';
+          ctx.fillRect(46, 188 - f * 18, 60, 12);
+        }
+        ctx.fillStyle = '#a78bfa';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText('JET SL 125', 256, 224);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '20px monospace';
+        ctx.fillText('12.8V  ABS', 428, 224);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      const makeJetSideDecalTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 160;
+        const ctx = c.getContext('2d');
+        const grd = ctx.createLinearGradient(0, 0, 512, 160);
+        grd.addColorStop(0, '#5b21b6');
+        grd.addColorStop(0.5, '#7c3aed');
+        grd.addColorStop(1, '#3b0764');
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, 512, 160);
+        // Sharp factory racing stripe
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(40, 118); ctx.lineTo(440, 52); ctx.lineTo(462, 68); ctx.lineTo(62, 134);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(65, 136); ctx.lineTo(410, 78); ctx.lineTo(418, 88); ctx.lineTo(73, 146);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'italic bold 56px sans-serif';
+        ctx.fillText('JET SL', 110, 86);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText('SYM 125', 330, 84);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      const makePlateTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, 240, 112);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 50px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('NQX-0817', 128, 84);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+
       const buildJetSLMesh = () => {
         const g = new THREE.Group();
-        const purpleMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.24, metalness: 0.65 }); // 幻光紫
-        const purpleDarkMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.32, metalness: 0.55 });
+        const purpleMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.18, metalness: 0.68 }); // 原廠幻光紫高光烤漆
+        const purpleDarkMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.26, metalness: 0.58 });
         const matteBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.72, metalness: 0.18 });
-        const seatBlack = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.85 });
-        const redBrakeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.5 });
-        const tailRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
-        const drlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 1.9 });
-        const dashGlowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.2 });
+        const carbonMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.42, metalness: 0.35 });
+        const seatBlack = new THREE.MeshStandardMaterial({ color: 0x1f2024, roughness: 0.88 });
+        const redBrakeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.55 });
+        const goldForkMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
+        const exhaustPipeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.82 });
+        const tailRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.7 });
+        const amberLedMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.5 });
+        const drlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 2.1 });
+        const dashMat = new THREE.MeshStandardMaterial({ map: makeJetDashTex(), emissive: 0x0ea5e9, emissiveIntensity: 0.45, roughness: 0.25 });
+        const sideDecalMat = new THREE.MeshStandardMaterial({ map: makeJetSideDecalTex(), roughness: 0.22, metalness: 0.55 });
+        const plateMat = new THREE.MeshStandardMaterial({ map: makePlateTex(), roughness: 0.4 });
 
-        // 12-inch dark-alloy wheels (front z = +0.66, rear z = -0.62)
-        const wheelGeo = new THREE.TorusGeometry(0.24, 0.068, 10, 20);
-        const rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.11, 12);
-        const frontWheel = new THREE.Group();
-        frontWheel.position.set(0, 0.30, 0.66);
-        const fwT = new THREE.Mesh(wheelGeo, matteBlack); fwT.rotation.y = Math.PI / 2;
-        const fwR = new THREE.Mesh(rimGeo, ybBlackMat); fwR.rotation.z = Math.PI / 2;
-        const fDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 14), ybChromeMat);
-        fDisc.rotation.z = Math.PI / 2; fDisc.position.x = 0.07;
-        const fCal = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.07), redBrakeMat);
-        fCal.position.set(0.08, -0.02, -0.10);
-        frontWheel.add(fwT, fwR, fDisc, fCal);
+        // 12-inch 5-Spoke Y-Split Alloy Wheels + Slotted Wave Brake Rotors (浪花碟盤) + Red Brake Calipers (紅卡鉗)
+        const wheelGeo = new THREE.TorusGeometry(0.24, 0.068, 12, 24);
+        const alloyRingGeo = new THREE.TorusGeometry(0.18, 0.018, 8, 20);
+        const buildScooterWheel = (zPos, isFront) => {
+          const w = new THREE.Group();
+          w.position.set(0, 0.30, zPos);
+          const tire = new THREE.Mesh(wheelGeo, matteBlack); tire.rotation.y = Math.PI / 2;
+          const alloyRim = new THREE.Mesh(alloyRingGeo, carbonMat); alloyRim.rotation.y = Math.PI / 2;
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12), carbonMat); hub.rotation.z = Math.PI / 2;
+          w.add(tire, alloyRim, hub);
+          // 5 sporty spokes
+          for (let s = 0; s < 5; s++) {
+            const spk = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.34, 0.022), carbonMat);
+            spk.rotation.x = (s / 5) * Math.PI * 2;
+            w.add(spk);
+          }
+          // Stainless slotted wave brake rotor (浪花碟盤)
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(isFront ? 0.145 : 0.125, isFront ? 0.145 : 0.125, 0.014, 18), ybChromeMat);
+          disc.rotation.z = Math.PI / 2;
+          disc.position.x = isFront ? 0.072 : -0.072;
+          w.add(disc);
+          return w;
+        };
+        const frontWheel = buildScooterWheel(0.68, true);
+        const rearWheel = buildScooterWheel(-0.62, false);
 
-        const rearWheel = new THREE.Group();
-        rearWheel.position.set(0, 0.30, -0.62);
-        const rwT = new THREE.Mesh(wheelGeo, matteBlack); rwT.rotation.y = Math.PI / 2;
-        const rwR = new THREE.Mesh(rimGeo, ybBlackMat); rwR.rotation.z = Math.PI / 2;
-        rearWheel.add(rwT, rwR);
-
-        // Sharp Angular V-Nose Front Fairing + Twin Fish-Eye LED Projectors + DRL Eyebrows!
-        const noseShield = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.66, 0.32), purpleMat);
-        noseShield.position.set(0, 0.72, 0.54);
-        noseShield.rotation.x = -0.26;
-        const frontFender = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.34), purpleDarkMat);
-        frontFender.position.set(0, 0.56, 0.68);
-        frontFender.rotation.x = 0.18;
-        // Twin Round Fish-Eye LED Headlights (JET SL signature!)
-        for (const hx of [-0.12, 0.12]) {
-          const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.08, 14), matteBlack);
-          bezel.rotation.x = Math.PI / 2;
-          bezel.position.set(hx, 0.68, 0.70);
-          const lens = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), drlMat);
-          lens.position.set(hx, 0.68, 0.73);
-          const drl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.04), drlMat);
-          drl.position.set(hx * 1.15, 0.78, 0.69);
-          drl.rotation.z = hx < 0 ? -0.35 : 0.35;
-          g.add(bezel, lens, drl);
+        // Front Telescopic Fork (Gold stanchions + Black sliders) + Red Dual-Piston Brake Caliper + Front Fender
+        for (const fx of [-0.095, 0.095]) {
+          const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.42, 8), goldForkMat);
+          stanchion.position.set(fx, 0.56, 0.57); stanchion.rotation.x = -0.28;
+          const slider = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.28, 8), matteBlack);
+          slider.position.set(fx, 0.38, 0.64); slider.rotation.x = -0.28;
+          g.add(stanchion, slider);
         }
-        // Footboard, Inner Leg Shield, Sculpted Purple Side Panels + Water-Cooled Radiator Louver
-        const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.10, 0.76), matteBlack);
-        footboard.position.set(0, 0.30, 0.08);
-        const bodyCore = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.92), purpleMat);
-        bodyCore.position.set(0, 0.60, -0.36);
-        const sideLouver = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.24), matteBlack);
-        sideLouver.position.set(0, 0.50, -0.32);
-        // Stepped Two-Tone Sport Seat + Split Rear Grab Rails + Red LED Tail Light + Sport Exhaust Muffler
-        const seatFront = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.44), seatBlack);
-        seatFront.position.set(0, 0.80, -0.18);
-        const seatRear = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.36), seatBlack);
-        seatRear.position.set(0, 0.86, -0.56);
-        const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.08), tailRedMat);
-        tailLight.position.set(0, 0.74, -0.84);
-        const grabRail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.22), matteBlack);
-        grabRail.position.set(0, 0.90, -0.78);
-        const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.56, 10), matteBlack);
-        exhaust.rotation.x = Math.PI / 2 - 0.24;
-        exhaust.position.set(0.28, 0.40, -0.58);
-        const mudguard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.04), matteBlack);
-        mudguard.position.set(0, 0.52, -0.88);
-        mudguard.rotation.x = 0.28;
+        const fCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.10, 0.075), redBrakeMat);
+        fCaliper.position.set(0.088, 0.28, 0.56);
+        const rCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.085, 0.068), redBrakeMat);
+        rCaliper.position.set(-0.085, 0.32, -0.52);
+        const frontFender = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.36), purpleMat);
+        frontFender.position.set(0, 0.55, 0.69); frontFender.rotation.x = 0.20;
 
-        // Steerable Handlebar + Smoked Visor + Glowing LCD Dash + Dual Mirrors
+        // Aggressive 1st-Gen JET SL Layered V-Nose Front Cowl (幻光紫層次車頭 + 進氣導流飾板)
+        const noseMain = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.66, 0.30), purpleMat);
+        noseMain.position.set(0, 0.74, 0.53); noseMain.rotation.x = -0.26;
+        const noseCenterV = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.42, 0.10), matteBlack);
+        noseCenterV.position.set(0, 0.82, 0.66); noseCenterV.rotation.x = -0.28;
+        const symBadge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), redBrakeMat);
+        symBadge.position.set(0, 0.92, 0.69); symBadge.rotation.x = -0.28;
+        for (const sx of [-1, 1]) {
+          const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.26), purpleDarkMat);
+          winglet.position.set(sx * 0.24, 0.70, 0.50);
+          winglet.rotation.x = -0.24;
+          winglet.rotation.y = sx * 0.18;
+          g.add(winglet);
+        }
+
+        // Dual Exposed Fish-Eye LED Projectors (JET SL 經典雙魚眼投射大燈 + 光圈 + 白光眉燈 + 方向燈)
+        for (const hx of [-0.115, 0.115]) {
+          const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.082, 0.09, 16), matteBlack);
+          housing.rotation.x = Math.PI / 2;
+          housing.position.set(hx, 0.69, 0.69);
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.008, 8, 18), drlMat);
+          halo.position.set(hx, 0.69, 0.735);
+          const projector = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 12), drlMat);
+          projector.position.set(hx, 0.69, 0.725);
+          const drlBrow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.024, 0.036), drlMat);
+          drlBrow.position.set(hx * 1.18, 0.79, 0.68);
+          drlBrow.rotation.z = hx < 0 ? -0.36 : 0.36;
+          const turnSig = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.022, 0.03), amberLedMat);
+          turnSig.position.set(hx * 1.92, 0.78, 0.61);
+          turnSig.rotation.y = hx < 0 ? -0.45 : 0.45;
+          g.add(housing, halo, projector, drlBrow, turnSig);
+        }
+
+        // Inner Leg Shield + Ignition Key Cylinder & Physical Inserted Key (鎖頭＋實體車鑰匙＋鑰匙圈) + Glovebox & Hook
+        const innerShield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.08), matteBlack);
+        innerShield.position.set(0, 0.66, 0.36); innerShield.rotation.x = -0.22;
+        const gloveBox = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.06), carbonMat);
+        gloveBox.position.set(-0.02, 0.56, 0.33);
+        const bagHook = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 6, 10, Math.PI * 1.4), ybChromeMat);
+        bagHook.position.set(0, 0.74, 0.31);
+        const keyCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.035, 12), ybChromeMat);
+        keyCylinder.rotation.x = Math.PI / 2 - 0.22;
+        keyCylinder.position.set(0.12, 0.75, 0.32);
+        const keyBlade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.045), ybChromeMat);
+        keyBlade.position.set(0.12, 0.75, 0.29);
+        const keyHead = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 0.012), matteBlack);
+        keyHead.position.set(0.12, 0.75, 0.265);
+        const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 10), ybChromeMat);
+        keyRing.position.set(0.12, 0.725, 0.255);
+        const keyFob = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.042, 0.008), purpleMat);
+        keyFob.position.set(0.12, 0.695, 0.255);
+
+        // Textured Anti-Slip Footboard + Lower Belly Pan + Sculpted Purple Side Tail Fairings + JET SL Decals
+        const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.72), matteBlack);
+        footboard.position.set(0, 0.30, 0.08);
+        for (let rx = -0.16; rx <= 0.17; rx += 0.08) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.58), carbonMat);
+          rib.position.set(rx, 0.35, 0.08);
+          g.add(rib);
+        }
+        const underBelly = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.78), purpleDarkMat);
+        underBelly.position.set(0, 0.24, 0.05);
+        const bodyCore = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.90), purpleMat);
+        bodyCore.position.set(0, 0.61, -0.35);
+        for (const sx of [-1, 1]) {
+          const decalPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.22), sideDecalMat);
+          decalPanel.position.set(sx * 0.236, 0.64, -0.36);
+          decalPanel.rotation.y = sx * Math.PI / 2;
+          g.add(decalPanel);
+        }
+        // Right-side Water-Cooled Radiator Grille (水冷排護蓋) & Left-side CVT Transmission Case
+        const radiatorGrille = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.20, 0.22), matteBlack);
+        radiatorGrille.position.set(0.24, 0.44, -0.26);
+        const cvtCase = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.20, 0.56), carbonMat);
+        cvtCase.position.set(-0.22, 0.34, -0.44);
+
+        // Dual Rear Shock Absorbers with Bright Red Coil Springs (雙槍紅彈簧後避震)
+        for (const sx of [-0.17, 0.17]) {
+          const shockRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), ybChromeMat);
+          shockRod.position.set(sx, 0.44, -0.58); shockRod.rotation.x = 0.28;
+          const shockSpring = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.24, 10), redBrakeMat);
+          shockSpring.position.set(sx, 0.46, -0.57); shockSpring.rotation.x = 0.28;
+          g.add(shockRod, shockSpring);
+        }
+
+        // Upswept Sport Exhaust Muffler (不鏽鋼前段 + 上揚筒身 + 消光碳纖防燙蓋 + 銀色尾口)
+        const exHeader = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.32, 8), exhaustPipeMat);
+        exHeader.rotation.x = Math.PI / 2 - 0.15;
+        exHeader.position.set(0.23, 0.29, -0.34);
+        const exBody = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.52, 12), matteBlack);
+        exBody.rotation.x = Math.PI / 2 - 0.28;
+        exBody.position.set(0.27, 0.42, -0.60);
+        const exHeatShield = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.11, 0.42), carbonMat);
+        exHeatShield.rotation.x = -0.28;
+        exHeatShield.position.set(0.325, 0.43, -0.60);
+        const exTip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.08, 10), exhaustPipeMat);
+        exTip.rotation.x = Math.PI / 2 - 0.28;
+        exTip.position.set(0.27, 0.49, -0.84);
+
+        // Two-Tier Anti-Slip Leather Sport Seat (階梯式防滑坐墊) + Split Aluminum Rear Grab Rails (分離感後扶手)
+        const seatFront = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.12, 0.44), seatBlack);
+        seatFront.position.set(0, 0.80, -0.17);
+        const seatStep = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.06, 0.10), purpleDarkMat);
+        seatStep.position.set(0, 0.85, -0.39);
+        const seatRear = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, 0.37), seatBlack);
+        seatRear.position.set(0, 0.87, -0.57);
+        for (const gx of [-0.19, 0.19]) {
+          const railArm = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.045, 0.32), carbonMat);
+          railArm.position.set(gx, 0.90, -0.74);
+          railArm.rotation.y = gx < 0 ? 0.12 : -0.12;
+          g.add(railArm);
+        }
+
+        // Wing-Shaped LED Taillight + Rear Turn Signals + Mudguard + Taiwan License Plate (NQX-0817) + Side Kickstand
+        for (const tx of [-0.10, 0.10]) {
+          const tailWing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.06), tailRedMat);
+          tailWing.position.set(tx, 0.74, -0.82);
+          tailWing.rotation.z = tx < 0 ? 0.24 : -0.24;
+          const rearSig = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.04), amberLedMat);
+          rearSig.position.set(tx * 1.9, 0.72, -0.80);
+          g.add(tailWing, rearSig);
+        }
+        const mudguard = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 0.035), matteBlack);
+        mudguard.position.set(0, 0.52, -0.88); mudguard.rotation.x = 0.28;
+        const licensePlate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.016), plateMat);
+        licensePlate.position.set(0, 0.54, -0.905); licensePlate.rotation.x = 0.28;
+        const kickstand = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), matteBlack);
+        kickstand.position.set(-0.22, 0.18, -0.18); kickstand.rotation.z = 0.36;
+
+        // Steerable Handlebar + Smoked Sport Visor + VA Full-Color LCD Dash + Brake Levers + Switch Pods + Sport Mirrors
         const steerGrp = new THREE.Group();
         steerGrp.position.set(0, 1.02, 0.42);
-        const barCover = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.22), purpleMat);
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.04), matteBlack);
-        visor.position.set(0, 0.11, 0.10); visor.rotation.x = -0.45;
-        const lcdDash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.03), dashGlowMat);
-        lcdDash.position.set(0, 0.08, -0.06); lcdDash.rotation.x = -0.6;
-        const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), matteBlack);
-        gripL.rotation.z = Math.PI / 2; gripL.position.set(-0.28, 0, -0.02);
-        const gripR = gripL.clone(); gripR.position.x = 0.28;
-        for (const mx of [-0.24, 0.24]) {
-          const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), matteBlack);
-          mStem.position.set(mx, 0.14, 0.02); mStem.rotation.z = mx < 0 ? 0.35 : -0.35;
-          const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.03), matteBlack);
-          mHead.position.set(mx * 1.25, 0.24, 0.02);
-          steerGrp.add(mStem, mHead);
+        const barCover = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.15, 0.24), purpleMat);
+        const barCenterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.25), matteBlack);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.035), carbonMat);
+        visor.position.set(0, 0.13, 0.11); visor.rotation.x = -0.48;
+        const dashBezel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.03), matteBlack);
+        dashBezel.position.set(0, 0.09, -0.07); dashBezel.rotation.x = -0.62;
+        const lcdDash = new THREE.Mesh(new THREE.PlaneGeometry(0.195, 0.095), dashMat);
+        lcdDash.position.set(0, 0.10, -0.086);
+        lcdDash.rotation.x = -0.62 + Math.PI;
+        lcdDash.rotation.z = Math.PI;
+        for (const gx of [-1, 1]) {
+          const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.17, 10), matteBlack);
+          grip.rotation.z = Math.PI / 2;
+          grip.position.set(gx * 0.29, 0.0, -0.02);
+          const barEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.024, 0.03, 10), purpleMat);
+          barEnd.rotation.z = Math.PI / 2;
+          barEnd.position.set(gx * 0.385, 0.0, -0.02);
+          const swPod = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.062, 0.06), carbonMat);
+          swPod.position.set(gx * 0.19, 0.0, -0.02);
+          const swBtn = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.018, 0.02), gx > 0 ? redBrakeMat : amberLedMat);
+          swBtn.position.set(gx * 0.19, 0.01, -0.05);
+          const brakeLever = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.018, 0.022), ybChromeMat);
+          brakeLever.position.set(gx * 0.27, -0.01, 0.055);
+          brakeLever.rotation.y = gx * -0.16;
+          // Angular sport mirrors on black stalks
+          const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 0.22, 6), matteBlack);
+          mStem.position.set(gx * 0.23, 0.14, 0.02); mStem.rotation.z = gx < 0 ? 0.36 : -0.36;
+          const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.028), matteBlack);
+          mHead.position.set(gx * 0.31, 0.24, 0.02); mHead.rotation.z = gx < 0 ? 0.10 : -0.10;
+          const mGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.062), ybChromeMat);
+          mGlass.position.set(gx * 0.31, 0.24, 0.004); mGlass.rotation.y = Math.PI;
+          steerGrp.add(grip, barEnd, swPod, swBtn, brakeLever, mStem, mHead, mGlass);
         }
-        steerGrp.add(barCover, visor, lcdDash, gripL, gripR);
+        steerGrp.add(barCover, barCenterTrim, visor, dashBezel, lcdDash);
 
-        g.add(frontWheel, rearWheel, noseShield, frontFender, footboard, bodyCore, sideLouver, seatFront, seatRear, tailLight, grabRail, exhaust, mudguard, steerGrp);
+        g.add(
+          frontWheel, rearWheel, fCaliper, rCaliper, frontFender,
+          noseMain, noseCenterV, symBadge, innerShield, gloveBox, bagHook,
+          keyCylinder, keyBlade, keyHead, keyRing, keyFob,
+          footboard, underBelly, bodyCore, radiatorGrille, cvtCase,
+          exHeader, exBody, exHeatShield, exTip,
+          seatFront, seatStep, seatRear, mudguard, licensePlate, kickstand, steerGrp
+        );
         g.userData.vehParts = { frontWheel, rearWheel, steerGrp };
         return g;
       };
