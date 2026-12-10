@@ -10,7 +10,7 @@ import { buildRoom, COMPASS } from './room.js?v=73';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=71';
 import { createChristmasAndSnow } from './christmas.js?v=72';
-import { createZhongliNeighborhood } from './neighborhood.js?v=73';
+import { createZhongliNeighborhood } from './neighborhood.js?v=74';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -1588,6 +1588,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
         SFX.click();
         const auntieLine = neighborhood.getNextAuntieLine?.() || '哎呀！吃飽沒？';
         showInfo('社區熱心大媽（林阿姨）', `林阿姨：「${auntieLine}」`);
+        return;
+      } else if (interactId === 'sogo_small_world_clock') {
+        neighborhood.triggerSogoClockShow?.();
+        SFX.pickup();
+        showInfo('遠東 SOGO 小小世界時鐘', '「小小世界鐘」整點音樂人偶慶典表演開始！12 位各國人偶同步歡快舞動中！');
+        return;
+      } else if (interactId === 'jet_sl_purple' || (interactId && interactId.startsWith('youbike_'))) {
+        const veh = neighborhood.getRideableById?.(interactId);
+        if (veh) {
+          SFX.click();
+          mountOrToggleVehicle(veh);
+        }
         return;
       } else if (interactId && interactId.startsWith('santa_gift_')) {
         // Click a placed Santa gift box to open it (revealing its unique 3D mini toy + Christmas blessing!)
@@ -3172,6 +3184,29 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (activeVehicle && !pendingPlacement) {
+    if (e.key === 'f' || e.key === 'F') {
+      dismountVehicle();
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (activeVehicle.type === 'scooter') {
+        SFX.bonk();
+        showInfo(activeVehicle.title, '叭叭！SYM JET SL 喇叭響起！');
+      } else {
+        SFX.pickup();
+        showInfo(activeVehicle.title, '叮鈴鈴！YouBike 2.0 車鈴響起！');
+      }
+      return;
+    }
+    const lk = e.key.toLowerCase();
+    if (lk === 'w' || lk === 'a' || lk === 's' || lk === 'd' || lk.startsWith('arrow')) {
+      if (lk.startsWith('arrow')) e.preventDefault();
+      p2Keys.add(lk);
+      return;
+    }
+  }
   if (isPlayer2Mode && !pendingPlacement && !p2IsDead) {
     if (e.code === 'Space') {
       e.preventDefault();
@@ -3440,6 +3475,148 @@ function syncViewCube() {
   viewCubeEl.style.transform = `matrix3d(${e[0]},${-e[1]},${e[2]},0,${-e[4]},${e[5]},${-e[6]},0,${e[8]},${-e[9]},${e[10]},0,0,0,0,1)`;
 }
 
+// ── Rideable Vehicle System (SYM JET SL 125 & YouBike 2.0) ─────────────
+let activeVehicle = null;
+let activeVehSteer = 0;
+
+function dismountVehicle(silent = false) {
+  if (!activeVehicle) return;
+  const veh = activeVehicle;
+  veh.speed = 0;
+  veh.mesh.rotation.z = 0;
+  const parts = veh.mesh.userData?.vehParts;
+  if (parts?.steerGrp) parts.steerGrp.rotation.y = 0;
+  const yaw = veh.mesh.rotation.y;
+  const sideX = veh.mesh.position.x - Math.cos(yaw) * 1.15;
+  const sideZ = veh.mesh.position.z + Math.sin(yaw) * 1.15;
+  const groundY = Math.max(neighborhood.getGroundY?.(sideX, sideZ) ?? -27.8, -27.96);
+  if (isPlayer2Mode) {
+    p2Pos.set(sideX, groundY + P2_EYE_HEIGHT, sideZ);
+    camera.position.copy(p2Pos);
+  } else {
+    chars.playerGroup.position.set(sideX, groundY, sideZ);
+  }
+  const title = veh.title;
+  activeVehicle = null;
+  activeVehSteer = 0;
+  p2Keys.clear();
+  if (!silent) {
+    showInfo(`已下車停放：${title}`, '車輛已停妥在目前位置，隨時可再次點擊上車騎乘。');
+  }
+}
+
+function mountOrToggleVehicle(veh) {
+  if (!veh) return;
+  if (activeVehicle && activeVehicle.id === veh.id) {
+    dismountVehicle(false);
+    return;
+  }
+  if (activeVehicle) dismountVehicle(true);
+  activeVehicle = veh;
+  activeVehicle.speed = 0;
+  activeVehSteer = 0;
+  const p = veh.mesh.position;
+  const yaw = veh.mesh.rotation.y;
+  chars.playerGroup.position.set(p.x, p.y + (veh.seatYOff || 0.9) - 0.62, p.z);
+  chars.playerGroup.rotation.y = yaw;
+  if (isPlayer2Mode) {
+    p2Yaw = yaw + Math.PI;
+    p2Pitch = -0.05;
+    p2Pos.set(p.x, p.y + (veh.eyeYOff || 1.5), p.z);
+    camera.position.copy(p2Pos);
+  } else {
+    const chaseDist = veh.type === 'scooter' ? 6.2 : 5.2;
+    camTween = {
+      pos: new THREE.Vector3(p.x - Math.sin(yaw) * chaseDist, p.y + 3.2, p.z - Math.cos(yaw) * chaseDist),
+      target: new THREE.Vector3(p.x, p.y + 1.0, p.z)
+    };
+  }
+  const hornWord = veh.type === 'scooter' ? '喇叭' : '車鈴';
+  showInfo(
+    `已騎上 ${veh.title}`,
+    `按 WASD / 方向鍵（或搖桿）騎乘，空白鍵按${hornWord}，按 F 或再次點擊車輛即可下車！`
+  );
+}
+
+function updateActiveVehicle(dt) {
+  if (!activeVehicle) return;
+  const veh = activeVehicle;
+  let throttle = 0;
+  let steerIn = 0;
+  if (p2Keys.has('w') || p2Keys.has('arrowup')) throttle += 1;
+  if (p2Keys.has('s') || p2Keys.has('arrowdown')) throttle -= 1;
+  if (p2Keys.has('a') || p2Keys.has('arrowleft')) steerIn += 1;
+  if (p2Keys.has('d') || p2Keys.has('arrowright')) steerIn -= 1;
+  if (Math.hypot(p2JoyVec.x, p2JoyVec.y) > 0.12) {
+    throttle = THREE.MathUtils.clamp(throttle - p2JoyVec.y, -1, 1);
+    steerIn = THREE.MathUtils.clamp(steerIn - p2JoyVec.x, -1, 1);
+  }
+
+  if (throttle > 0.05) {
+    veh.speed = Math.min(veh.maxSpeed, veh.speed + veh.accel * throttle * dt);
+  } else if (throttle < -0.05) {
+    if (veh.speed > 0.3) {
+      veh.speed = Math.max(0, veh.speed + veh.accel * 1.9 * throttle * dt);
+    } else {
+      veh.speed = Math.max(-veh.maxSpeed * 0.25, veh.speed + veh.accel * 0.55 * throttle * dt);
+    }
+  } else {
+    const drag = Math.min(Math.abs(veh.speed), (veh.type === 'scooter' ? 7.5 : 6.0) * dt);
+    veh.speed -= Math.sign(veh.speed) * drag;
+  }
+
+  activeVehSteer = THREE.MathUtils.lerp(activeVehSteer, steerIn, Math.min(1, dt * 10));
+  const moveFactor = Math.min(1, Math.abs(veh.speed) / 2.2 + 0.18);
+  const revSign = veh.speed >= -0.05 ? 1 : -1;
+  if (Math.abs(activeVehSteer) > 0.01 && Math.abs(veh.speed) > 0.05) {
+    const dYaw = activeVehSteer * veh.turnRate * moveFactor * revSign * dt;
+    veh.mesh.rotation.y += dYaw;
+    if (isPlayer2Mode) p2Yaw += dYaw;
+  }
+
+  const prevX = veh.mesh.position.x;
+  const prevY = veh.mesh.position.y;
+  const prevZ = veh.mesh.position.z;
+  const yaw = veh.mesh.rotation.y;
+  const nx = THREE.MathUtils.clamp(prevX + Math.sin(yaw) * veh.speed * dt, -1180, 1180);
+  const nz = THREE.MathUtils.clamp(prevZ + Math.cos(yaw) * veh.speed * dt, -1180, 1180);
+  const groundY = Math.max(neighborhood.getGroundY?.(nx, nz) ?? -27.8, -27.96);
+  const targetY = groundY + 0.56;
+  veh.mesh.position.set(nx, THREE.MathUtils.lerp(prevY, targetY, Math.min(1, dt * 14)), nz);
+
+  // Wheel spin, handlebar steer & sporty lean
+  const parts = veh.mesh.userData?.vehParts;
+  if (parts) {
+    if (parts.frontWheel) parts.frontWheel.rotation.x += veh.speed * dt * 2.8;
+    if (parts.rearWheel) parts.rearWheel.rotation.x += veh.speed * dt * 2.8;
+    if (parts.steerGrp) parts.steerGrp.rotation.y = activeVehSteer * 0.42;
+  }
+  const leanTarget = -activeVehSteer * Math.min(1, Math.abs(veh.speed) / Math.max(1, veh.maxSpeed)) * (veh.type === 'scooter' ? 0.22 : 0.14);
+  veh.mesh.rotation.z = THREE.MathUtils.lerp(veh.mesh.rotation.z, leanTarget, Math.min(1, dt * 8));
+
+  const dx = veh.mesh.position.x - prevX;
+  const dy = veh.mesh.position.y - prevY;
+  const dz = veh.mesh.position.z - prevZ;
+
+  // Keep player avatar seated on the vehicle
+  chars.playerGroup.position.set(veh.mesh.position.x, veh.mesh.position.y + (veh.seatYOff || 0.9) - 0.62, veh.mesh.position.z);
+  chars.playerGroup.rotation.y = yaw;
+
+  if (isPlayer2Mode) {
+    p2Pos.set(veh.mesh.position.x, veh.mesh.position.y + (veh.eyeYOff || 1.5), veh.mesh.position.z);
+    camera.position.copy(p2Pos);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(p2Pitch, p2Yaw, 0);
+  } else {
+    controls.target.x += dx;
+    controls.target.y += dy;
+    controls.target.z += dz;
+    camera.position.x += dx;
+    camera.position.y += dy;
+    camera.position.z += dz;
+  }
+}
+
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
@@ -3451,7 +3628,11 @@ function animate() {
   }
 
   if (isPlayer2Mode) {
-    updatePlayer2(dt, elapsed);
+    if (activeVehicle) {
+      updateActiveVehicle(dt);
+    } else {
+      updatePlayer2(dt, elapsed);
+    }
     // Subtle crosshair highlight when exact center (0, 0) aims at an interactive door/object
     if (!window._fpHoverT || elapsed - window._fpHoverT > 0.1) {
       window._fpHoverT = elapsed;
@@ -3464,6 +3645,9 @@ function animate() {
       fpCrosshair.style.opacity = lockedOn ? '1' : '0.78';
     }
   } else {
+    if (activeVehicle) {
+      updateActiveVehicle(dt);
+    }
     if (camTween) {
       camera.position.lerp(camTween.pos, 0.14);
       controls.target.lerp(camTween.target, 0.14);

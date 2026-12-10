@@ -598,6 +598,9 @@ function createLobbyTileTexture() {
   const movingVehicles = [];
   const movingPeople = [];
   const trafficLights = [];
+  const rideables = new Map();
+  let sogoClockRefs = null;
+  let sogoClockShowTimer = 0;
   let waterMaterial = null;
 
   let seed = 20261209;
@@ -1769,6 +1772,11 @@ function createLobbyTileTexture() {
       const embedDepth = 6.0;
       const totalH = (b.h || 11.5) + embedDepth;
 
+      if (b.k === 'sogo') {
+        sogoGeos.push({ pts, st, baseGround, h: b.h || 42 });
+        continue;
+      }
+
       let geo;
       try {
         geo = new THREE.ExtrudeGeometry(shape, { depth: totalH, bevelEnabled: false, curveSegments: 1 });
@@ -1779,8 +1787,7 @@ function createLobbyTileTexture() {
       geo.translate(0, baseGround - embedDepth, 0);
       const clean = prepForMerge(geo);
 
-      if (b.k === 'sogo') sogoGeos.push(clean);
-      else if (b.k === 'hotel') hotelGeos.push(clean);
+      if (b.k === 'hotel') hotelGeos.push(clean);
       else if (b.k === 'school' || isInsideAnySchool(st.cx, st.cz)) schoolBldgGeos.push(clean);
       else if (b.n && /運動中心|老街溪站|區公所/.test(b.n)) civicGeos.push(clean);
       else {
@@ -1811,127 +1818,657 @@ function createLobbyTileTexture() {
     });
 
     if (sogoGeos.length > 0) {
-      // Detailed Far Eastern SOGO Zhongli Store (遠東 SOGO 中壢店):
-      // Champagne stone + glass bands, 1F-2F colonnade arcade (騎樓柱子), entrance signage,
-      // famous 「小小世界時鐘」 (It's a Small World Clock) with colorful dolls, street trees & lamps!
+      // ══════════════════════════════════════════════════════════════════════
+      // REBUILT ARCHITECTURAL 遠東 SOGO 中壢店 (Directly sculpted from OSM B#0!)
+      // ══════════════════════════════════════════════════════════════════════
+      const sogoData = sogoGeos[0];
+      const { pts: sPts, st: sSt, baseGround: sBaseY, h: sH } = sogoData;
       const sogoGrp = new THREE.Group();
+
+      // Helper to build a THREE.Shape scaled around B#0's exact centroid (cx, cz)
+      const makeScaledSogoShape = (scale) => {
+        const sh = new THREE.Shape();
+        const p0x = sSt.cx + (sPts[0][0] - sSt.cx) * scale;
+        const p0z = sSt.cz + (sPts[0][1] - sSt.cz) * scale;
+        sh.moveTo(p0x, -p0z);
+        for (let i = 1; i < sPts.length; i++) {
+          const px = sSt.cx + (sPts[i][0] - sSt.cx) * scale;
+          const pz = sSt.cz + (sPts[i][1] - sSt.cz) * scale;
+          sh.lineTo(px, -pz);
+        }
+        sh.closePath();
+        return sh;
+      };
+
+      // High-res procedural champagne travertine stone + bronze curtain-wall glass facade
       const sogoTexC = document.createElement('canvas');
-      sogoTexC.width = 256; sogoTexC.height = 512;
+      sogoTexC.width = 512; sogoTexC.height = 512;
       const sCtx = sogoTexC.getContext('2d');
-      sCtx.fillStyle = '#e6d8c3';
-      sCtx.fillRect(0, 0, 256, 512);
-      for (let fy = 24; fy < 490; fy += 42) {
-        sCtx.fillStyle = '#53687e';
-        sCtx.fillRect(10, fy, 236, 18);
-        sCtx.fillStyle = '#c5b092';
-        sCtx.fillRect(0, fy + 22, 256, 6);
+      sCtx.fillStyle = '#e4d6c0';
+      sCtx.fillRect(0, 0, 512, 512);
+      // Horizontal floor spandrels, bronze glass ribbons & warm interior glow
+      for (let fy = 18; fy < 500; fy += 46) {
+        sCtx.fillStyle = '#334155';
+        sCtx.fillRect(0, fy, 512, 22);
+        // Subtle warm lit mall windows
+        for (let wx = 8; wx < 504; wx += 32) {
+          sCtx.fillStyle = ((wx + fy) % 64 === 0) ? 'rgba(254, 240, 199, 0.42)' : 'rgba(148, 184, 214, 0.28)';
+          sCtx.fillRect(wx, fy + 3, 24, 16);
+        }
+        // Champagne stone pilasters + cornice trim
+        sCtx.fillStyle = '#c8b395';
+        sCtx.fillRect(0, fy + 22, 512, 5);
+        sCtx.fillStyle = '#efe5d6';
+        sCtx.fillRect(0, fy + 27, 512, 19);
+      }
+      for (let vx = 0; vx < 512; vx += 64) {
+        sCtx.fillStyle = '#d6c3a7';
+        sCtx.fillRect(vx, 0, 10, 512);
       }
       const sogoFacadeTex = new THREE.CanvasTexture(sogoTexC);
       sogoFacadeTex.colorSpace = THREE.SRGBColorSpace;
       sogoFacadeTex.wrapS = THREE.RepeatWrapping;
       sogoFacadeTex.wrapT = THREE.RepeatWrapping;
-      sogoFacadeTex.repeat.set(3, 1);
+      sogoFacadeTex.repeat.set(0.05, 0.032);
 
-      const sogoMesh = new THREE.Mesh(
-        mergeGeometries(sogoGeos, false),
-        new THREE.MeshStandardMaterial({ map: sogoFacadeTex, roughness: 0.42, metalness: 0.22 })
-      );
-      sogoGrp.add(sogoMesh);
+      const sogoStoneMat = new THREE.MeshStandardMaterial({ color: 0xdfd0ba, roughness: 0.62, metalness: 0.08 });
+      const sogoPodiumMat = new THREE.MeshStandardMaterial({ color: 0x4a3e36, roughness: 0.48, metalness: 0.22 });
+      const sogoGlassMat = new THREE.MeshStandardMaterial({ color: 0x6ea0c4, roughness: 0.14, metalness: 0.45, emissive: 0x263f54, emissiveIntensity: 0.28 });
+      const sogoDarkMat = new THREE.MeshStandardMaterial({ color: 0x2e2622, roughness: 0.52, metalness: 0.30 });
+      const sogoGoldMat = new THREE.MeshStandardMaterial({ color: 0xdba948, roughness: 0.26, metalness: 0.80 });
+      const sogoGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff8e1, emissive: 0xffd573, emissiveIntensity: 1.25 });
 
-      // Architectural storefront & plaza facing 元化路二段 (South-East edge of SOGO B#0: x ≈ -635, z ≈ -313.. -318)
-      const sogoBaseY = getBankY(-635, -315) + 0.55;
-      const sogoStoneMat = new THREE.MeshStandardMaterial({ color: 0xdfd1bc, roughness: 0.65 });
-      const sogoDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b2f2a, roughness: 0.55, metalness: 0.25 });
-      const sogoGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.3, metalness: 0.78 });
-      const sogoGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff7dd, emissive: 0xffd67a, emissiveIntensity: 1.2 });
+      // Tier 1: Recessed 1F-2F Granite Podium (0..8.2m, inset 0.90 -> real overhanging 騎樓 arcade!)
+      const podiumGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.90), { depth: 14.2, bevelEnabled: false, curveSegments: 1 });
+      podiumGeo.rotateX(-Math.PI / 2);
+      podiumGeo.translate(0, sBaseY - 6.0, 0);
+      sogoGrp.add(new THREE.Mesh(podiumGeo, sogoPodiumMat));
 
-      // 1) Front Arcade Colonnade Pillars (騎樓柱子) + Overhang Canopy along 元化路 frontage (x: -678..-594, z = -316.5)
-      const arcadeRoof = new THREE.Mesh(new THREE.BoxGeometry(86, 1.1, 6.4), sogoStoneMat);
-      arcadeRoof.position.set(-636, sogoBaseY + 6.4, -315.2);
-      sogoGrp.add(arcadeRoof);
-      for (let px = -676; px <= -596; px += 10) {
-        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.4, 1.15), sogoStoneMat);
-        pillar.position.set(px, sogoBaseY + 3.2, -317.8);
-        const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.75, 1.42), sogoDarkMat);
-        pBase.position.set(px, sogoBaseY + 0.38, -317.8);
-        sogoGrp.add(pillar, pBase);
+      // Tier 2: Full-footprint 3F-11F Champagne Stone & Glass Tower (8.2..42m) — directly FROM B#0!
+      const towerGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(1.0), { depth: sH - 8.2, bevelEnabled: false, curveSegments: 1 });
+      towerGeo.rotateX(-Math.PI / 2);
+      towerGeo.translate(0, sBaseY + 8.2, 0);
+      sogoGrp.add(new THREE.Mesh(towerGeo, new THREE.MeshStandardMaterial({ map: sogoFacadeTex, roughness: 0.44, metalness: 0.18 })));
+
+      // Tier 3: Gold-trimmed Roof Cornice (42..43.4m) + Stepped Penthouse Crown (43.4..47m)
+      const corniceGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(1.025), { depth: 1.4, bevelEnabled: false, curveSegments: 1 });
+      corniceGeo.rotateX(-Math.PI / 2);
+      corniceGeo.translate(0, sBaseY + sH, 0);
+      sogoGrp.add(new THREE.Mesh(corniceGeo, sogoStoneMat));
+
+      const crownGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.68), { depth: 3.8, bevelEnabled: false, curveSegments: 1 });
+      crownGeo.rotateX(-Math.PI / 2);
+      crownGeo.translate(0, sBaseY + sH + 1.4, 0);
+      sogoGrp.add(new THREE.Mesh(crownGeo, sogoPodiumMat));
+
+      // Compute exact 元化路 frontage orientation from B#0's front vertices (-586,-288) -> (-663,-311)
+      // Outward normal points directly across 元化路 toward 銀河廣場 (-Z / +X side)
+      const frontMidX = -625.0, frontMidZ = -305.5;
+      const fdx = -663.0 - (-586.0), fdz = -311.0 - (-288.0);
+      const flen = Math.hypot(fdx, fdz);
+      const fnx = fdz / flen, fnz = -fdx / flen; // Outward normal toward 元化路 & 銀河廣場
+      const sogoYaw = Math.atan2(fnx, fnz);      // Local +Z faces directly out onto 元化路!
+
+      const sogoFrontGrp = new THREE.Group();
+      sogoFrontGrp.position.set(frontMidX, sBaseY + 0.55, frontMidZ);
+      sogoFrontGrp.rotation.y = sogoYaw;
+
+      // 1) Real 2-Story Colonnade Arcade (騎樓柱子 + 騎樓天花板嵌燈 + 1F 精品櫥窗) flush along 元化路!
+      const arcadeSoffit = new THREE.Mesh(new THREE.BoxGeometry(78, 0.75, 6.2), sogoStoneMat);
+      arcadeSoffit.position.set(0, 7.85, 2.2);
+      sogoFrontGrp.add(arcadeSoffit);
+      // 1F Illuminated Showcase Glass Wall behind the colonnade
+      const showcaseGlass = new THREE.Mesh(new THREE.BoxGeometry(72, 6.4, 0.4), sogoGlassMat);
+      showcaseGlass.position.set(0, 3.6, -1.2);
+      sogoFrontGrp.add(showcaseGlass);
+      for (let px = -36; px <= 36; px += 9) {
+        const colBase = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.9, 1.55), sogoDarkMat);
+        colBase.position.set(px, 0.45, 4.6);
+        const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 6.4, 14), sogoStoneMat);
+        colShaft.position.set(px, 4.1, 4.6);
+        const colCap = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.42, 1.48), sogoGoldMat);
+        colCap.position.set(px, 7.42, 4.6);
+        const downLight = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), sogoGlowMat);
+        downLight.position.set(px, 7.44, 2.2);
+        sogoFrontGrp.add(colBase, colShaft, colCap, downLight);
       }
 
-      // 2) Main Entrance Glass Doors + Hanging Luminous "遠東 SOGO" Signboard (大門門口標誌)
-      const makeSogoSignTex = (text, bg = '#8b1e2d', fg = '#fff7e6') => {
+      // 2) Grand Main Entrance Canopy (元化路大門雨遮) + Hanging Signboard + Rooftop Signboard
+      const makeSogoSignTex = (text, bg = '#8b1e2d', fg = '#fff7e6', sub = '') => {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 128;
+        c.width = 512; c.height = 140;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 128);
-        ctx.strokeStyle = '#e6c27a'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
-        ctx.fillStyle = fg; ctx.font = 'bold 58px sans-serif';
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 140);
+        ctx.strokeStyle = '#e6c27a'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 128);
+        ctx.fillStyle = fg; ctx.font = sub ? 'bold 50px sans-serif' : 'bold 62px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(text, 256, 66);
+        ctx.fillText(text, 256, sub ? 52 : 72);
+        if (sub) {
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 26px sans-serif';
+          ctx.fillText(sub, 256, 104);
+        }
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.SRGBColorSpace;
         return t;
       };
+      const canopyFrame = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.55, 5.2), sogoDarkMat);
+      canopyFrame.position.set(0, 6.2, 6.8);
+      const canopyGlass = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.14, 4.4), sogoGlassMat);
+      canopyGlass.position.set(0, 6.42, 6.8);
       const entranceSign = new THREE.Mesh(
-        new THREE.BoxGeometry(14.5, 2.8, 0.55),
-        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO 中壢店'), emissive: 0x3a0c12, emissiveIntensity: 0.45 })
+        new THREE.BoxGeometry(15.2, 2.5, 0.55),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#8c1d2c', '#ffffff', '中壢店 ZHONGLI'), emissive: 0x450a12, emissiveIntensity: 0.55 })
       );
-      entranceSign.position.set(-636, sogoBaseY + 8.3, -318.2);
+      entranceSign.position.set(0, 7.6, 9.35);
+      // Rooftop giant luminous SOGO sign facing 元化路 & 銀河廣場
       const roofSign = new THREE.Mesh(
-        new THREE.BoxGeometry(22.0, 4.6, 0.8),
-        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#991b1b', '#ffffff'), emissive: 0x551111, emissiveIntensity: 0.6 })
+        new THREE.BoxGeometry(26.0, 5.2, 0.9),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#991b1b', '#ffffff'), emissive: 0x5c1111, emissiveIntensity: 0.65 })
       );
-      roofSign.position.set(-636, sogoBaseY + 43.2, -313.6);
-      sogoGrp.add(entranceSign, roofSign);
+      roofSign.position.set(0, sH + 2.8, 3.2);
+      sogoFrontGrp.add(canopyFrame, canopyGlass, entranceSign, roofSign);
 
-      // 3) Famous 「小小世界時鐘」 (It's a Small World Clock) mounted prominently above the SOGO Main Entrance!
+      // 3) HIGH-DETAIL 「小小世界時鐘」 (It's a Small World Clock — Mary Blair Storybook Castle!)
+      // Mounted flush on the front facade right above the Main Entrance (y = 15.2m, z = 4.6m)
       const clockGrp = new THREE.Group();
-      clockGrp.position.set(-636, sogoBaseY + 14.8, -315.4);
-      const clockBack = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.4, 0.85), new THREE.MeshStandardMaterial({ color: 0xf7e8c8, roughness: 0.45 }));
-      const clockTrim = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.55, 1.05), sogoGoldMat);
-      clockTrim.position.y = 2.85;
-      const clockBaseLedge = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.65, 1.55), new THREE.MeshStandardMaterial({ color: 0x2b6cb0, roughness: 0.5 }));
-      clockBaseLedge.position.set(0, -2.75, -0.35);
-      const dialRing = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.35, 24), sogoGoldMat);
-      dialRing.rotation.x = Math.PI / 2;
-      dialRing.position.set(0, 0.55, -0.52);
-      const dialFace = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.38, 24), sogoGlowMat);
-      dialFace.rotation.x = Math.PI / 2;
-      dialFace.position.set(0, 0.55, -0.55);
-      const handH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.1), sogoDarkMat);
-      handH.position.set(0.25, 0.78, -0.78); handH.rotation.z = -0.6;
-      const handM = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.25, 0.1), sogoDarkMat);
-      handM.position.set(-0.18, 0.98, -0.80); handM.rotation.z = 0.35;
-      clockGrp.add(clockBack, clockTrim, clockBaseLedge, dialRing, dialFace, handH, handM);
-      const dollColors = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0xec4899, 0x8b5cf6, 0x06b6d4, 0xf97316];
-      for (let d = 0; d < 8; d++) {
-        const dx = -4.55 + d * 1.3;
-        const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 8), new THREE.MeshStandardMaterial({ color: dollColors[d], roughness: 0.55 }));
-        body.position.set(dx, -1.85, -0.75);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.6 }));
-        head.position.set(dx, -1.22, -0.75);
-        clockGrp.add(body, head);
-      }
-      sogoGrp.add(clockGrp);
+      clockGrp.position.set(0, 15.0, 4.6);
 
-      // 4) SOGO Storefront Street Trees (行道樹) & Ornate Street Lamps (路燈) along 元化路 plaza
+      const pastelCream = new THREE.MeshStandardMaterial({ color: 0xfdf5e6, roughness: 0.42 });
+      const pastelBlue = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.45 });
+      const pastelPink = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+      const pastelMint = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.45 });
+      const pastelLav = new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.45 });
+
+      // Multi-tier Storybook Castle Wall Frame (12.8m × 6.8m)
+      const cBack = new THREE.Mesh(new THREE.BoxGeometry(12.8, 6.6, 0.95), pastelCream);
+      const cCenterArch = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.4, 1.15), pastelCream);
+      cCenterArch.position.set(0, 0.4, 0.12);
+      const cTopBand = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.48, 1.25), sogoGoldMat);
+      cTopBand.position.set(0, 3.45, 0.15);
+      clockGrp.add(cBack, cCenterArch, cTopBand);
+
+      // 5 Colorful Geometric Storybook Castle Spires & Gold Flags along the crown
+      const spireSpecs = [
+        { x: -5.4, h: 2.3, mat: pastelBlue },
+        { x: -2.9, h: 2.8, mat: pastelPink },
+        { x: 0.0,  h: 3.5, mat: sogoGoldMat },
+        { x: 2.9,  h: 2.8, mat: pastelMint },
+        { x: 5.4,  h: 2.3, mat: pastelLav }
+      ];
+      spireSpecs.forEach(({ x, h, mat }) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.9, 8), pastelCream);
+        base.position.set(x, 3.9, 0.15);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62, h, 8), mat);
+        cone.position.set(x, 4.35 + h * 0.5, 0.15);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), sogoGoldMat);
+        finial.position.set(x, 4.38 + h, 0.15);
+        clockGrp.add(base, cone, finial);
+      });
+
+      // Ornate Flanking Arched Side Niches & Double Storybook Doors (左右花窗與對開童話門)
+      for (const sx of [-4.4, 4.4]) {
+        const niche = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 0.25), sx < 0 ? pastelBlue : pastelPink);
+        niche.position.set(sx, 0.55, 0.52);
+        const nicheGold = new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.85, 0.16), sogoGoldMat);
+        nicheGold.position.set(sx, 0.55, 0.48);
+        // Geometric diamond relief pattern inside niche
+        const diam = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), sogoGoldMat);
+        diam.scale.set(1, 1.4, 0.25);
+        diam.position.set(sx, 0.55, 0.68);
+        clockGrp.add(nicheGold, niche, diam);
+      }
+
+      // Golden Sunburst Smiling Clock Face (太陽笑臉鐘面 + 16道金芒 + 動態時分秒針!)
+      const dialGrp = new THREE.Group();
+      dialGrp.position.set(0, 1.15, 0.85);
+      // 16 alternating golden sunburst rays
+      for (let r = 0; r < 16; r++) {
+        const ang = (r / 16) * Math.PI * 2;
+        const rayLen = r % 2 === 0 ? 0.82 : 0.52;
+        const ray = new THREE.Mesh(new THREE.ConeGeometry(0.16, rayLen, 4), r % 2 === 0 ? sogoGoldMat : pastelPink);
+        ray.position.set(Math.cos(ang) * (1.82 + rayLen * 0.42), Math.sin(ang) * (1.82 + rayLen * 0.42), -0.05);
+        ray.rotation.z = ang - Math.PI / 2;
+        dialGrp.add(ray);
+      }
+      // Custom painted clock dial with 12 colorful hour numerals & smiling sun face!
+      const dialC = document.createElement('canvas');
+      dialC.width = 256; dialC.height = 256;
+      const dCtx = dialC.getContext('2d');
+      dCtx.fillStyle = '#fffbeb';
+      dCtx.beginPath(); dCtx.arc(128, 128, 124, 0, Math.PI * 2); dCtx.fill();
+      dCtx.strokeStyle = '#d97706'; dCtx.lineWidth = 10; dCtx.stroke();
+      const numColors = ['#ef4444','#f59e0b','#10b981','#3b82f6','#ec4899','#8b5cf6'];
+      dCtx.font = 'bold 26px sans-serif'; dCtx.textAlign = 'center'; dCtx.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) {
+        const a = (h / 12) * Math.PI * 2 - Math.PI / 2;
+        dCtx.fillStyle = numColors[h % numColors.length];
+        dCtx.fillText(String(h), 128 + Math.cos(a) * 94, 128 + Math.sin(a) * 94);
+      }
+      // Smiling golden sun face in center
+      dCtx.fillStyle = '#fbbf24';
+      dCtx.beginPath(); dCtx.arc(128, 128, 42, 0, Math.PI * 2); dCtx.fill();
+      dCtx.fillStyle = '#78350f';
+      dCtx.beginPath(); dCtx.arc(114, 120, 5, 0, Math.PI * 2); dCtx.arc(142, 120, 5, 0, Math.PI * 2); dCtx.fill();
+      dCtx.strokeStyle = '#78350f'; dCtx.lineWidth = 4;
+      dCtx.beginPath(); dCtx.arc(128, 130, 18, 0.15 * Math.PI, 0.85 * Math.PI); dCtx.stroke();
+      const dialTex = new THREE.CanvasTexture(dialC);
+      dialTex.colorSpace = THREE.SRGBColorSpace;
+
+      const dialRim = new THREE.Mesh(new THREE.TorusGeometry(1.82, 0.16, 10, 32), sogoGoldMat);
+      const dialDisk = new THREE.Mesh(new THREE.CircleGeometry(1.78, 32), new THREE.MeshBasicMaterial({ map: dialTex }));
+      dialDisk.position.z = 0.04;
+      const handHourPivot = new THREE.Group();
+      handHourPivot.position.z = 0.12;
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.06), sogoDarkMat);
+      hBar.position.y = 0.42;
+      handHourPivot.add(hBar);
+      const handMinPivot = new THREE.Group();
+      handMinPivot.position.z = 0.16;
+      const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.38, 0.06), sogoDarkMat);
+      mBar.position.y = 0.62;
+      handMinPivot.add(mBar);
+      const handSecPivot = new THREE.Group();
+      handSecPivot.position.z = 0.20;
+      const sBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.52, 0.04), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      sBar.position.y = 0.68;
+      handSecPivot.add(sBar);
+      dialGrp.add(dialRim, dialDisk, handHourPivot, handMinPivot, handSecPivot);
+      clockGrp.add(dialGrp);
+
+      // 2-Tier Protruding Semicircular Carousel Stage + 12 Animated World Dolls (世界各國跳舞人偶!)
+      const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.55, 2.2), pastelBlue);
+      stageDeck.position.set(0, -3.15, 0.95);
+      const stageTrim = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.22, 2.35), sogoGoldMat);
+      stageTrim.position.set(0, -2.82, 0.95);
+      const stageRailing = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.24, 0.14), sogoGoldMat);
+      stageRailing.position.set(0, -2.25, 1.98);
+      clockGrp.add(stageDeck, stageTrim, stageRailing);
+
+      const dollSpecs = [
+        { dress: 0xef4444, hat: 0xfef08a }, { dress: 0x3b82f6, hat: 0xffffff },
+        { dress: 0x10b981, hat: 0xf97316 }, { dress: 0xec4899, hat: 0xfde047 },
+        { dress: 0xf59e0b, hat: 0xdc2626 }, { dress: 0x8b5cf6, hat: 0x38bdf8 },
+        { dress: 0x06b6d4, hat: 0xf472b6 }, { dress: 0xe11d48, hat: 0xfacc15 },
+        { dress: 0x22c55e, hat: 0xffffff }, { dress: 0x6366f1, hat: 0xfb923c },
+        { dress: 0xf97316, hat: 0x10b981 }, { dress: 0xd946ef, hat: 0xfef08a }
+      ];
+      const clockDolls = [];
+      const dollSkinMat = new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.55 });
+      dollSpecs.forEach((ds, di) => {
+        const dGrp = new THREE.Group();
+        const dx = -5.5 + di * 1.0;
+        dGrp.position.set(dx, -2.72, 1.25 + Math.sin((di / 11) * Math.PI) * 0.45);
+        const dressMat = new THREE.MeshStandardMaterial({ color: ds.dress, roughness: 0.45 });
+        const hatMat = new THREE.MeshStandardMaterial({ color: ds.hat, roughness: 0.45 });
+        const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.92, 10), dressMat);
+        skirt.position.y = 0.46;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), dollSkinMat);
+        head.position.y = 1.08;
+        const hat = new THREE.Mesh(di % 2 === 0 ? new THREE.ConeGeometry(0.26, 0.34, 8) : new THREE.CylinderGeometry(0.24, 0.28, 0.16, 10), hatMat);
+        hat.position.y = 1.32;
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), dressMat);
+        armL.position.set(-0.28, 0.84, 0); armL.rotation.z = 0.55;
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), dressMat);
+        armR.position.set(0.28, 0.84, 0); armR.rotation.z = -0.55;
+        dGrp.add(skirt, head, hat, armL, armR);
+        clockGrp.add(dGrp);
+        clockDolls.push({ grp: dGrp, baseY: -2.72, phase: di * 0.55 });
+      });
+      sogoFrontGrp.add(clockGrp);
+      sogoClockRefs = { handHourPivot, handMinPivot, handSecPivot, clockDolls };
+      register?.(clockGrp, 'sogo_small_world_clock', '遠東 SOGO 小小世界時鐘', '遠東 SOGO 招牌童話「小小世界鐘」！點擊可觸發整點音樂人偶慶典舞動表演！');
+
+      // 4) Street Trees (行道樹 + 石材樹穴) & Modern Street Lamps (路燈) neatly lined along 元化路 sidewalk
       const sTreeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
-      const sTreeLeafMat = new THREE.MeshStandardMaterial({ color: 0x3c8b4e, roughness: 0.85 });
-      const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.5, metalness: 0.7 });
-      for (let sx = -676; sx <= -596; sx += 13) {
-        if (Math.abs(sx + 636) < 9) continue;
+      const sTreeLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b8c4c, roughness: 0.84 });
+      const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.45, metalness: 0.72 });
+      for (let sx = -35; sx <= 35; sx += 11.5) {
+        if (Math.abs(sx) < 9.5) continue;
+        const grate = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 1.9), sogoDarkMat);
+        grate.position.set(sx, 0.06, 8.6);
         const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 8), sTreeTrunkMat);
-        tr.position.set(sx, sogoBaseY + 1.6, -321.5);
-        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 1), sTreeLeafMat);
-        cr.position.set(sx, sogoBaseY + 4.2, -321.5);
-        const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.2, 8), lampPoleMat);
-        lp.position.set(sx + 4.2, sogoBaseY + 2.6, -321.8);
-        const lg = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), sogoGlowMat);
-        lg.position.set(sx + 4.2, sogoBaseY + 5.3, -321.8);
-        sogoGrp.add(tr, cr, lp, lg);
+        tr.position.set(sx, 1.6, 8.6);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.95, 1), sTreeLeafMat);
+        cr.position.set(sx, 4.3, 8.6);
+        const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.4, 8), lampPoleMat);
+        lp.position.set(sx + 4.4, 2.7, 9.2);
+        const lpArm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 1.3), lampPoleMat);
+        lpArm.position.set(sx + 4.4, 5.35, 9.8);
+        const lg = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), sogoGlowMat);
+        lg.position.set(sx + 4.4, 5.32, 10.4);
+        sogoFrontGrp.add(grate, tr, cr, lp, lpArm, lg);
       }
 
+      sogoGrp.add(sogoFrontGrp);
       worldGroup.add(sogoGrp);
-      register?.(sogoGrp, 'landmark_sogo', '遠東 SOGO 中壢店', '位於元化路與新生路口的遠東 SOGO 中壢店，設有騎樓石柱、大門標誌、行道樹路燈與招牌小小世界時鐘！');
+      register?.(sogoGrp, 'landmark_sogo', '遠東 SOGO 中壢店', '元化路357號遠東 SOGO 中壢店，依原始建築基地精雕重建，包含二層樓騎樓石柱、大門雨遮標誌、行道樹路燈與動態小小世界時鐘！');
+
+      // ══════════════════════════════════════════════════════════════════════
+      // 中壢銀河廣場 (Galaxy Plaza — Directly across 元化路 from SOGO 中壢店!)
+      // ══════════════════════════════════════════════════════════════════════
+      const galaxyX = frontMidX + fnx * 56.0;
+      const galaxyZ = frontMidZ + fnz * 56.0;
+      const galaxyBaseY = getBankY(galaxyX, galaxyZ) + 0.56;
+      const galaxyGrp = new THREE.Group();
+      galaxyGrp.position.set(galaxyX, galaxyBaseY, galaxyZ);
+      galaxyGrp.rotation.y = sogoYaw;
+
+      const gStoneLight = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2 });
+      const gStoneDark = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -3 });
+      const gWoodMat = new THREE.MeshStandardMaterial({ color: 0x9a6b43, roughness: 0.78 });
+      const gMembraneMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide });
+
+      // Main Granite Plaza Deck (70m × 38m) with decorative dark-granite geometric bands
+      const plazaSlab = new THREE.Mesh(new THREE.BoxGeometry(70, 0.32, 38), gStoneLight);
+      plazaSlab.position.y = 0.16;
+      plazaSlab.name = 'walkable_floor';
+      walkableFloors.push(plazaSlab);
+      galaxyGrp.add(plazaSlab);
+      for (let bx = -28; bx <= 28; bx += 14) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 36), gStoneDark);
+        band.position.set(bx, 0.34, 0);
+        galaxyGrp.add(band);
+      }
+      // Tiered Amphitheater Steps & Curved Wooden Seating Planters (階梯與木棧座椅花台)
+      for (let stp = 0; stp < 3; stp++) {
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(30 - stp * 2.4, 0.28, 1.4), gStoneDark);
+        stepMesh.position.set(0, 0.42 + stp * 0.26, 9.5 + stp * 1.45);
+        const woodSeat = new THREE.Mesh(new THREE.BoxGeometry(28 - stp * 2.4, 0.08, 0.65), gWoodMat);
+        woodSeat.position.set(0, 0.58 + stp * 0.26, 9.5 + stp * 1.45);
+        galaxyGrp.add(stepMesh, woodSeat);
+      }
+      // Event Stage + Glowing LED Screen (銀河廣場活動舞台與大螢幕)
+      const stageBase = new THREE.Mesh(new THREE.BoxGeometry(16, 0.75, 6.5), gStoneDark);
+      stageBase.position.set(0, 0.62, -10.5);
+      const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.4, 0.55), sogoDarkMat);
+      screenFrame.position.set(0, 4.2, -13.2);
+      const screenFace = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 4.6, 0.12),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('中壢 銀河廣場', '#1d4ed8', '#ffffff', 'GALAXY PLAZA'), emissive: 0x1e3a8a, emissiveIntensity: 0.75 })
+      );
+      screenFace.position.set(0, 4.2, -12.88);
+      galaxyGrp.add(stageBase, screenFrame, screenFace);
+
+      // Iconic White Curved Tension-Membrane Canopy (銀河廣場停車場出入口白色薄膜雨遮!)
+      const canopyPillarPos = [[-24, -4], [-14, -4], [-24, 6], [-14, 6]];
+      canopyPillarPos.forEach(([cx, cz]) => {
+        const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.4, 10), lampPoleMat);
+        cp.position.set(cx, 2.2, cz);
+        galaxyGrp.add(cp);
+      });
+      const membrane = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 11.6, 16, 1, true, -Math.PI * 0.32, Math.PI * 0.64), gMembraneMat);
+      membrane.rotation.z = Math.PI / 2;
+      membrane.position.set(-19, -1.6, 1.0);
+      galaxyGrp.add(membrane);
+
+      // Shade Trees & Modern Plaza Light Poles around 銀河廣場
+      for (const [tx, tz] of [[-30, -12], [-30, 12], [24, -12], [30, -4], [30, 12], [18, 13]]) {
+        const plBox = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.52, 2.8), gStoneDark);
+        plBox.position.set(tx, 0.52, tz);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 8), sTreeTrunkMat);
+        tr.position.set(tx, 2.1, tz);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), sTreeLeafMat);
+        cr.position.set(tx, 4.8, tz);
+        galaxyGrp.add(plBox, tr, cr);
+      }
+      worldGroup.add(galaxyGrp);
+      register?.(galaxyGrp, 'landmark_galaxy_plaza', '中壢銀河廣場', '位於遠東 SOGO 正對面、九和一街旁的中壢銀河廣場，設有下沉階梯座椅、白色薄膜雨遮與活動大螢幕！');
+
+      // ══════════════════════════════════════════════════════════════════════
+      // RIDEABLE VEHICLES: YouBike 2.0 (光明公園站 & 銀河廣場站) + 紫色第一代 SYM JET SL 125!
+      // ══════════════════════════════════════════════════════════════════════
+      const ybYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.15 });
+      const ybWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.12 });
+      const ybBlackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.68, metalness: 0.25 });
+      const ybSolarMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.22, metalness: 0.65 });
+      const ybChromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.20, metalness: 0.85 });
+
+      const buildYouBikeMesh = () => {
+        const g = new THREE.Group();
+        // Wheels (front at z = +0.58, rear at z = -0.58)
+        const wheelGeo = new THREE.TorusGeometry(0.32, 0.042, 8, 20);
+        const frontWheel = new THREE.Group();
+        frontWheel.position.set(0, 0.36, 0.58);
+        const fwTire = new THREE.Mesh(wheelGeo, ybBlackMat);
+        fwTire.rotation.y = Math.PI / 2;
+        const fwHub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), ybChromeMat);
+        fwHub.rotation.z = Math.PI / 2;
+        frontWheel.add(fwTire, fwHub);
+
+        const rearWheel = new THREE.Group();
+        rearWheel.position.set(0, 0.36, -0.58);
+        const rwTire = new THREE.Mesh(wheelGeo, ybBlackMat);
+        rwTire.rotation.y = Math.PI / 2;
+        const rwHub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), ybChromeMat);
+        rwHub.rotation.z = Math.PI / 2;
+        rearWheel.add(rwTire, rwHub);
+
+        // Signature YouBike 2.0 Pearl-White & Bright-Yellow Curved Step-Through Frame
+        const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.86, 8), ybWhiteMat);
+        mainTube.position.set(0, 0.56, 0.04);
+        mainTube.rotation.x = 1.05;
+        const seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.62, 8), ybYellowMat);
+        seatTube.position.set(0, 0.68, -0.26);
+        seatTube.rotation.x = -0.25;
+        const rearStay = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 6), ybYellowMat);
+        rearStay.position.set(0, 0.52, -0.44);
+        rearStay.rotation.x = 0.78;
+        const chainGuard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.52), ybYellowMat);
+        chainGuard.position.set(0.05, 0.38, -0.34);
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.28), ybBlackMat);
+        saddle.position.set(0, 0.98, -0.32);
+
+        // Steerable Front Fork + Handlebars + Iconic Front Black Wire Basket
+        const steerGrp = new THREE.Group();
+        steerGrp.position.set(0, 0.72, 0.44);
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.76, 8), ybYellowMat);
+        fork.position.set(0, -0.02, 0.06);
+        fork.rotation.x = -0.24;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), ybChromeMat);
+        bar.rotation.z = Math.PI / 2;
+        bar.position.set(0, 0.36, -0.02);
+        const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 8), ybYellowMat);
+        gripL.rotation.z = Math.PI / 2; gripL.position.set(-0.26, 0.36, -0.02);
+        const gripR = gripL.clone(); gripR.position.x = 0.26;
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.26), ybBlackMat);
+        basket.position.set(0, 0.22, 0.18);
+        const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), sogoGlowMat);
+        headlight.position.set(0, 0.06, 0.28);
+        steerGrp.add(fork, bar, gripL, gripR, basket, headlight);
+
+        g.add(frontWheel, rearWheel, mainTube, seatTube, rearStay, chainGuard, saddle, steerGrp);
+        g.userData.vehParts = { frontWheel, rearWheel, steerGrp };
+        return g;
+      };
+
+      const buildYouBikeStation = (stationId, stationTitle, sx, sz, yaw) => {
+        const stY = getBankY(sx, sz) + 0.56;
+        const stGrp = new THREE.Group();
+        stGrp.position.set(sx, stY, sz);
+        stGrp.rotation.y = yaw;
+
+        // Concrete station pad
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.14, 2.8), gStoneDark);
+        pad.position.y = 0.07;
+        stGrp.add(pad);
+
+        // Station Kiosk Sign (YouBike 2.0 站牌)
+        const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.35, 0.12), ybYellowMat);
+        signPost.position.set(-5.3, 1.25, -0.95);
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 0.85, 0.14),
+          new THREE.MeshStandardMaterial({ map: makeSogoSignTex('YouBike 2.0', '#facc15', '#1e293b', stationTitle), roughness: 0.4 })
+        );
+        signBoard.position.set(-5.3, 2.15, -0.95);
+        stGrp.add(signPost, signBoard);
+
+        // 8 White/Yellow YouBike 2.0 Solar-Powered Parking Pillars
+        for (let i = 0; i < 8; i++) {
+          const px = -4.2 + i * 1.25;
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.92, 0.22), ybWhiteMat);
+          pillar.position.set(px, 0.52, -0.92);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.28), ybYellowMat);
+          cap.position.set(px, 1.0, -0.92);
+          const solar = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.22), ybSolarMat);
+          solar.position.set(px, 1.07, -0.92);
+          solar.rotation.x = 0.25;
+          stGrp.add(pillar, cap, solar);
+        }
+        worldGroup.add(stGrp);
+        register?.(stGrp, `station_${stationId}`, `YouBike 2.0 ${stationTitle}`, `點擊停靠的 YouBike 2.0 腳踏車即可直接騎乘兜風！`);
+
+        // Spawn 5 Individually Rideable YouBike 2.0 Bicycles in World Space (so they can be ridden anywhere!)
+        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        for (let b = 0; b < 5; b++) {
+          const lx = -3.6 + b * 1.25;
+          const lz = 0.22;
+          const wx = sx + lx * cosY + lz * sinY;
+          const wz = sz - lx * sinY + lz * cosY;
+          const bike = buildYouBikeMesh();
+          bike.position.set(wx, stY + 0.14, wz);
+          bike.rotation.y = yaw;
+          worldGroup.add(bike);
+          const bid = `youbike_${stationId}_${b}`;
+          const info = {
+            id: bid,
+            type: 'youbike',
+            title: `YouBike 2.0（${stationTitle} #${b + 1}）`,
+            mesh: bike,
+            maxSpeed: 9.2,
+            accel: 9.5,
+            turnRate: 2.35,
+            seatYOff: 1.02,
+            eyeYOff: 1.56,
+            speed: 0
+          };
+          rideables.set(bid, info);
+          register?.(bike, bid, info.title, '點擊即可租借騎乘這台 YouBike 2.0 腳踏車！（WASD 騎行、空白鍵按鈴、F 下車）');
+        }
+      };
+
+      // Station 1: 光明公園 YouBike 2.0 站 (民權路322號對面光明公園停車場旁)
+      buildYouBikeStation('guangming', '光明公園站', 97.5, -28.0, -Math.PI / 2);
+      // Station 2: 銀河廣場 YouBike 2.0 站 (九和一街48號對面銀河廣場人行道)
+      buildYouBikeStation('galaxy', '銀河廣場站', galaxyX + fnx * 22.5, galaxyZ + fnz * 22.5, sogoYaw + Math.PI);
+
+      // ── 1st-Gen Purple SYM JET SL 125 (捷特 SL 第一代・幻光紫) parked in 光輝二街 right outside our community! ──
+      const buildJetSLMesh = () => {
+        const g = new THREE.Group();
+        const purpleMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.24, metalness: 0.65 }); // 幻光紫
+        const purpleDarkMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.32, metalness: 0.55 });
+        const matteBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.72, metalness: 0.18 });
+        const seatBlack = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.85 });
+        const redBrakeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.5 });
+        const tailRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
+        const drlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 1.9 });
+        const dashGlowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.2 });
+
+        // 12-inch dark-alloy wheels (front z = +0.66, rear z = -0.62)
+        const wheelGeo = new THREE.TorusGeometry(0.24, 0.068, 10, 20);
+        const rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.11, 12);
+        const frontWheel = new THREE.Group();
+        frontWheel.position.set(0, 0.30, 0.66);
+        const fwT = new THREE.Mesh(wheelGeo, matteBlack); fwT.rotation.y = Math.PI / 2;
+        const fwR = new THREE.Mesh(rimGeo, ybBlackMat); fwR.rotation.z = Math.PI / 2;
+        const fDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 14), ybChromeMat);
+        fDisc.rotation.z = Math.PI / 2; fDisc.position.x = 0.07;
+        const fCal = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.07), redBrakeMat);
+        fCal.position.set(0.08, -0.02, -0.10);
+        frontWheel.add(fwT, fwR, fDisc, fCal);
+
+        const rearWheel = new THREE.Group();
+        rearWheel.position.set(0, 0.30, -0.62);
+        const rwT = new THREE.Mesh(wheelGeo, matteBlack); rwT.rotation.y = Math.PI / 2;
+        const rwR = new THREE.Mesh(rimGeo, ybBlackMat); rwR.rotation.z = Math.PI / 2;
+        rearWheel.add(rwT, rwR);
+
+        // Sharp Angular V-Nose Front Fairing + Twin Fish-Eye LED Projectors + DRL Eyebrows!
+        const noseShield = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.66, 0.32), purpleMat);
+        noseShield.position.set(0, 0.72, 0.54);
+        noseShield.rotation.x = -0.26;
+        const frontFender = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.34), purpleDarkMat);
+        frontFender.position.set(0, 0.56, 0.68);
+        frontFender.rotation.x = 0.18;
+        // Twin Round Fish-Eye LED Headlights (JET SL signature!)
+        for (const hx of [-0.12, 0.12]) {
+          const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.08, 14), matteBlack);
+          bezel.rotation.x = Math.PI / 2;
+          bezel.position.set(hx, 0.68, 0.70);
+          const lens = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), drlMat);
+          lens.position.set(hx, 0.68, 0.73);
+          const drl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.04), drlMat);
+          drl.position.set(hx * 1.15, 0.78, 0.69);
+          drl.rotation.z = hx < 0 ? -0.35 : 0.35;
+          g.add(bezel, lens, drl);
+        }
+        // Footboard, Inner Leg Shield, Sculpted Purple Side Panels + Water-Cooled Radiator Louver
+        const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.10, 0.76), matteBlack);
+        footboard.position.set(0, 0.30, 0.08);
+        const bodyCore = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.92), purpleMat);
+        bodyCore.position.set(0, 0.60, -0.36);
+        const sideLouver = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.24), matteBlack);
+        sideLouver.position.set(0, 0.50, -0.32);
+        // Stepped Two-Tone Sport Seat + Split Rear Grab Rails + Red LED Tail Light + Sport Exhaust Muffler
+        const seatFront = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.44), seatBlack);
+        seatFront.position.set(0, 0.80, -0.18);
+        const seatRear = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.36), seatBlack);
+        seatRear.position.set(0, 0.86, -0.56);
+        const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.08), tailRedMat);
+        tailLight.position.set(0, 0.74, -0.84);
+        const grabRail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.22), matteBlack);
+        grabRail.position.set(0, 0.90, -0.78);
+        const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.56, 10), matteBlack);
+        exhaust.rotation.x = Math.PI / 2 - 0.24;
+        exhaust.position.set(0.28, 0.40, -0.58);
+        const mudguard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.04), matteBlack);
+        mudguard.position.set(0, 0.52, -0.88);
+        mudguard.rotation.x = 0.28;
+
+        // Steerable Handlebar + Smoked Visor + Glowing LCD Dash + Dual Mirrors
+        const steerGrp = new THREE.Group();
+        steerGrp.position.set(0, 1.02, 0.42);
+        const barCover = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.22), purpleMat);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.04), matteBlack);
+        visor.position.set(0, 0.11, 0.10); visor.rotation.x = -0.45;
+        const lcdDash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.03), dashGlowMat);
+        lcdDash.position.set(0, 0.08, -0.06); lcdDash.rotation.x = -0.6;
+        const gripL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), matteBlack);
+        gripL.rotation.z = Math.PI / 2; gripL.position.set(-0.28, 0, -0.02);
+        const gripR = gripL.clone(); gripR.position.x = 0.28;
+        for (const mx of [-0.24, 0.24]) {
+          const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), matteBlack);
+          mStem.position.set(mx, 0.14, 0.02); mStem.rotation.z = mx < 0 ? 0.35 : -0.35;
+          const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.03), matteBlack);
+          mHead.position.set(mx * 1.25, 0.24, 0.02);
+          steerGrp.add(mStem, mHead);
+        }
+        steerGrp.add(barCover, visor, lcdDash, gripL, gripR);
+
+        g.add(frontWheel, rearWheel, noseShield, frontFender, footboard, bodyCore, sideLouver, seatFront, seatRear, tailLight, grabRail, exhaust, mudguard, steerGrp);
+        g.userData.vehParts = { frontWheel, rearWheel, steerGrp };
+        return g;
+      };
+
+      const jetX = 37.5, jetZ = -33.2;
+      const jetY = getBankY(jetX, jetZ) + 0.56;
+      const jetSLMesh = buildJetSLMesh();
+      jetSLMesh.position.set(jetX, jetY, jetZ);
+      jetSLMesh.rotation.y = -Math.PI / 2; // Parked neatly along 光輝二街 outside our community main lobby!
+      worldGroup.add(jetSLMesh);
+      const jetInfo = {
+        id: 'jet_sl_purple',
+        type: 'scooter',
+        title: 'SYM JET SL 第一代（幻光紫）',
+        mesh: jetSLMesh,
+        maxSpeed: 19.5,
+        accel: 16.0,
+        turnRate: 2.15,
+        seatYOff: 0.90,
+        eyeYOff: 1.50,
+        speed: 0
+      };
+      rideables.set('jet_sl_purple', jetInfo);
+      register?.(jetSLMesh, 'jet_sl_purple', 'SYM JET SL 第一代（紫色）', '停在光輝二街的紫色第一代 SYM JET SL 125（雙魚眼 LED 頭燈）！點擊即可騎乘暢遊中壢！（WASD 騎行、空白鍵按喇叭、F 下車）');
     }
     if (hotelGeos.length > 0) {
       const hotelMesh = new THREE.Mesh(
@@ -2244,9 +2781,37 @@ function createLobbyTileTexture() {
       auntieChatTimer = 8.0;
       return line;
     },
+    getRideableById(id) {
+      return rideables.get(id) || null;
+    },
+    triggerSogoClockShow() {
+      sogoClockShowTimer = 15.0;
+    },
     update(dt, elapsed, cam) {
       if (cam) {
         skyDome.position.copy(cam.position);
+      }
+      if (sogoClockRefs) {
+        const now = new Date();
+        const secs = now.getSeconds() + now.getMilliseconds() * 0.001;
+        const mins = now.getMinutes() + secs / 60;
+        const hrs = (now.getHours() % 12) + mins / 60;
+        sogoClockRefs.handHourPivot.rotation.z = -(hrs / 12) * Math.PI * 2;
+        sogoClockRefs.handMinPivot.rotation.z = -(mins / 60) * Math.PI * 2;
+        sogoClockRefs.handSecPivot.rotation.z = -(secs / 60) * Math.PI * 2;
+        const celebrating = sogoClockShowTimer > 0;
+        if (celebrating) sogoClockShowTimer = Math.max(0, sogoClockShowTimer - dt);
+        for (const d of sogoClockRefs.clockDolls) {
+          if (celebrating) {
+            d.grp.position.y = d.baseY + Math.abs(Math.sin(elapsed * 6.5 + d.phase)) * 0.42;
+            d.grp.rotation.y = Math.sin(elapsed * 4.5 + d.phase) * 0.85;
+            d.grp.rotation.z = Math.sin(elapsed * 5.2 + d.phase) * 0.16;
+          } else {
+            d.grp.position.y = d.baseY + Math.sin(elapsed * 2.0 + d.phase) * 0.06;
+            d.grp.rotation.y = Math.sin(elapsed * 1.4 + d.phase) * 0.25;
+            d.grp.rotation.z = Math.sin(elapsed * 1.6 + d.phase) * 0.05;
+          }
+        }
       }
       if (lobbyAuntie) {
         if (auntieChatTimer > 0) {
