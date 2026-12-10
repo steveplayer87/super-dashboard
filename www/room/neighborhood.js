@@ -1913,7 +1913,7 @@ function createLobbyTileTexture() {
       const frontMidX = -625.0, frontMidZ = -305.5;
       const fdx = -663.0 - (-586.0), fdz = -311.0 - (-288.0);
       const flen = Math.hypot(fdx, fdz);
-      const fnx = fdz / flen, fnz = -fdx / flen; // Outward normal toward 元化路 & 銀河廣場
+      const fnx = -fdz / flen, fnz = fdx / flen; // Outward normal toward 元化路 & 銀河廣場 (-Z outward!)
       const sogoYaw = Math.atan2(fnx, fnz);      // Local +Z faces directly out onto 元化路!
 
       const sogoFrontGrp = new THREE.Group();
