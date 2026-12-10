@@ -562,7 +562,7 @@ function createLobbyTileTexture() {
   return tex;
 }
 
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), skyMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 20), skyMat);
   skyDome.renderOrder = -1000;
   skyDome.frustumCulled = false;
   skyDome.userData.isSkyDome = true;
@@ -843,11 +843,25 @@ function createLobbyTileTexture() {
       );
     }
 
-    // ── 3. 老街溪 (Single Clean Deep River Channel + Translucent Water) ──
+    // ── 3. 老街溪 (Single Clean Deep River Channel + Lush Grassy Riverside Banks + Translucent Water) ──
     const waterGeos = [];
+    const riverBankGrassGeos = [];
     for (const seg of riverSegs) {
       const rGeo = buildCurbedRibbonGeo(seg, 18.5, -1.25, 0, getBankY, 10);
       if (rGeo) waterGeos.push(prepForMerge(rGeo));
+      // Lush green grassy riverside embankments flanking BOTH sides of 老街溪!
+      const bankL = buildSidewalkGeo(seg, 19.2, 11.5, -0.10, getBankY, 1);
+      const bankR = buildSidewalkGeo(seg, 19.2, 11.5, -0.10, getBankY, -1);
+      if (bankL) riverBankGrassGeos.push(prepForMerge(bankL));
+      if (bankR) riverBankGrassGeos.push(prepForMerge(bankR));
+    }
+    if (riverBankGrassGeos.length > 0) {
+      const grassBankMesh = new THREE.Mesh(
+        mergeGeometries(riverBankGrassGeos, false),
+        new THREE.MeshStandardMaterial({ color: 0x4f8a4b, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+      );
+      grassBankMesh.receiveShadow = true;
+      worldGroup.add(grassBankMesh);
     }
     if (waterGeos.length > 0) {
       waterMaterial = new THREE.MeshStandardMaterial({
@@ -942,8 +956,9 @@ function createLobbyTileTexture() {
           if (swR) sidewalkGeos.push(prepForMerge(swR));
           if (seg.length >= 2) driveablePaths.push({ pts: seg, name: rName });
 
-          // ONLY ONE bridge with white concrete guardrails (新明橋 over 老街溪)
+          // ONLY ONE bridge with white concrete guardrails + solid concrete bridge piers (新明橋 over 老街溪)
           if (isBridge) {
+            const pierMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 });
             for (let i = 1; i < seg.length; i++) {
               const [ax, az] = seg[i - 1];
               const [bx, bz] = seg[i];
@@ -963,6 +978,17 @@ function createLobbyTileTexture() {
                 rail.rotateY(yaw);
                 rail.translate(rx, baseY + 0.56, rz);
                 bridgeRailGeos.push(prepForMerge(rail));
+              }
+              // Solid concrete bridge piers (橋墩) descending into 老街溪 riverbed!
+              const pierH = 7.5;
+              const pierCap = new THREE.Mesh(new THREE.BoxGeometry(roadW + swW * 2, 0.9, 1.8), pierMat);
+              pierCap.rotation.y = yaw;
+              pierCap.position.set(mx, baseY - 0.85, mz);
+              worldGroup.add(pierCap);
+              for (const pSide of [-4.6, 0, 4.6]) {
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.02, pierH, 10), pierMat);
+                col.position.set(mx + nx * pSide, baseY - 0.85 - pierH * 0.5, mz + nz * pSide);
+                worldGroup.add(col);
               }
             }
           }
@@ -999,9 +1025,34 @@ function createLobbyTileTexture() {
       ));
     }
     if (sidewalkGeos.length > 0) {
+      // Procedural refined stone-brick paver texture (石磚人行道紋路) for 元化路 & community sidewalks!
+      const swC = document.createElement('canvas');
+      swC.width = 256; swC.height = 256;
+      const swCtx = swC.getContext('2d');
+      swCtx.fillStyle = '#c9bfb3';
+      swCtx.fillRect(0, 0, 256, 256);
+      const brickPalette = ['#cfc5b8', '#c3b8aa', '#d7cec2', '#b8aca0'];
+      const bw = 64, bh = 32;
+      for (let row = 0; row < 8; row++) {
+        const xOff = (row % 2) * (bw / 2);
+        for (let col = -1; col < 5; col++) {
+          swCtx.fillStyle = brickPalette[(row * 3 + col + 8) % brickPalette.length];
+          swCtx.fillRect(col * bw + xOff + 2, row * bh + 2, bw - 4, bh - 4);
+        }
+      }
+      swCtx.strokeStyle = 'rgba(72,64,56,0.35)';
+      swCtx.lineWidth = 2;
+      for (let row = 0; row <= 8; row++) {
+        swCtx.beginPath(); swCtx.moveTo(0, row * bh); swCtx.lineTo(256, row * bh); swCtx.stroke();
+      }
+      const swTex = new THREE.CanvasTexture(swC);
+      swTex.colorSpace = THREE.SRGBColorSpace;
+      swTex.wrapS = THREE.RepeatWrapping;
+      swTex.wrapT = THREE.RepeatWrapping;
+      swTex.repeat.set(28, 28);
       worldGroup.add(new THREE.Mesh(
         mergeGeometries(sidewalkGeos, false),
-        new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+        new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
       ));
     }
     if (laneMarkGeos.length > 0) {
@@ -1701,12 +1752,127 @@ function createLobbyTileTexture() {
     });
 
     if (sogoGeos.length > 0) {
+      // Detailed Far Eastern SOGO Zhongli Store (遠東 SOGO 中壢店):
+      // Champagne stone + glass bands, 1F-2F colonnade arcade (騎樓柱子), entrance signage,
+      // famous 「小小世界時鐘」 (It's a Small World Clock) with colorful dolls, street trees & lamps!
+      const sogoGrp = new THREE.Group();
+      const sogoTexC = document.createElement('canvas');
+      sogoTexC.width = 256; sogoTexC.height = 512;
+      const sCtx = sogoTexC.getContext('2d');
+      sCtx.fillStyle = '#e6d8c3';
+      sCtx.fillRect(0, 0, 256, 512);
+      for (let fy = 24; fy < 490; fy += 42) {
+        sCtx.fillStyle = '#53687e';
+        sCtx.fillRect(10, fy, 236, 18);
+        sCtx.fillStyle = '#c5b092';
+        sCtx.fillRect(0, fy + 22, 256, 6);
+      }
+      const sogoFacadeTex = new THREE.CanvasTexture(sogoTexC);
+      sogoFacadeTex.colorSpace = THREE.SRGBColorSpace;
+      sogoFacadeTex.wrapS = THREE.RepeatWrapping;
+      sogoFacadeTex.wrapT = THREE.RepeatWrapping;
+      sogoFacadeTex.repeat.set(3, 1);
+
       const sogoMesh = new THREE.Mesh(
         mergeGeometries(sogoGeos, false),
-        new THREE.MeshStandardMaterial({ color: 0xf4e4c9, roughness: 0.62, metalness: 0.12, emissive: 0x3b2410, emissiveIntensity: 0.18 })
+        new THREE.MeshStandardMaterial({ map: sogoFacadeTex, roughness: 0.42, metalness: 0.22 })
       );
-      worldGroup.add(sogoMesh);
-      register?.(sogoMesh, 'landmark_sogo', '遠東 SOGO 中壢店', '位於元化路與新生路口的遠東 SOGO 中壢店，從民權經典往東跨越老街溪就能看到！');
+      sogoGrp.add(sogoMesh);
+
+      // Architectural storefront & plaza facing 元化路二段 (South-East edge of SOGO B#0: x ≈ -635, z ≈ -313.. -318)
+      const sogoBaseY = getBankY(-635, -315) + 0.55;
+      const sogoStoneMat = new THREE.MeshStandardMaterial({ color: 0xdfd1bc, roughness: 0.65 });
+      const sogoDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b2f2a, roughness: 0.55, metalness: 0.25 });
+      const sogoGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.3, metalness: 0.78 });
+      const sogoGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff7dd, emissive: 0xffd67a, emissiveIntensity: 1.2 });
+
+      // 1) Front Arcade Colonnade Pillars (騎樓柱子) + Overhang Canopy along 元化路 frontage (x: -678..-594, z = -316.5)
+      const arcadeRoof = new THREE.Mesh(new THREE.BoxGeometry(86, 1.1, 6.4), sogoStoneMat);
+      arcadeRoof.position.set(-636, sogoBaseY + 6.4, -315.2);
+      sogoGrp.add(arcadeRoof);
+      for (let px = -676; px <= -596; px += 10) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.4, 1.15), sogoStoneMat);
+        pillar.position.set(px, sogoBaseY + 3.2, -317.8);
+        const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.75, 1.42), sogoDarkMat);
+        pBase.position.set(px, sogoBaseY + 0.38, -317.8);
+        sogoGrp.add(pillar, pBase);
+      }
+
+      // 2) Main Entrance Glass Doors + Hanging Luminous "遠東 SOGO" Signboard (大門門口標誌)
+      const makeSogoSignTex = (text, bg = '#8b1e2d', fg = '#fff7e6') => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = '#e6c27a'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = fg; ctx.font = 'bold 58px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 66);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      const entranceSign = new THREE.Mesh(
+        new THREE.BoxGeometry(14.5, 2.8, 0.55),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO 中壢店'), emissive: 0x3a0c12, emissiveIntensity: 0.45 })
+      );
+      entranceSign.position.set(-636, sogoBaseY + 8.3, -318.2);
+      const roofSign = new THREE.Mesh(
+        new THREE.BoxGeometry(22.0, 4.6, 0.8),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#991b1b', '#ffffff'), emissive: 0x551111, emissiveIntensity: 0.6 })
+      );
+      roofSign.position.set(-636, sogoBaseY + 43.2, -313.6);
+      sogoGrp.add(entranceSign, roofSign);
+
+      // 3) Famous 「小小世界時鐘」 (It's a Small World Clock) mounted prominently above the SOGO Main Entrance!
+      const clockGrp = new THREE.Group();
+      clockGrp.position.set(-636, sogoBaseY + 14.8, -315.4);
+      const clockBack = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.4, 0.85), new THREE.MeshStandardMaterial({ color: 0xf7e8c8, roughness: 0.45 }));
+      const clockTrim = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.55, 1.05), sogoGoldMat);
+      clockTrim.position.y = 2.85;
+      const clockBaseLedge = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.65, 1.55), new THREE.MeshStandardMaterial({ color: 0x2b6cb0, roughness: 0.5 }));
+      clockBaseLedge.position.set(0, -2.75, -0.35);
+      const dialRing = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.35, 24), sogoGoldMat);
+      dialRing.rotation.x = Math.PI / 2;
+      dialRing.position.set(0, 0.55, -0.52);
+      const dialFace = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.38, 24), sogoGlowMat);
+      dialFace.rotation.x = Math.PI / 2;
+      dialFace.position.set(0, 0.55, -0.55);
+      const handH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.1), sogoDarkMat);
+      handH.position.set(0.25, 0.78, -0.78); handH.rotation.z = -0.6;
+      const handM = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.25, 0.1), sogoDarkMat);
+      handM.position.set(-0.18, 0.98, -0.80); handM.rotation.z = 0.35;
+      clockGrp.add(clockBack, clockTrim, clockBaseLedge, dialRing, dialFace, handH, handM);
+      const dollColors = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0xec4899, 0x8b5cf6, 0x06b6d4, 0xf97316];
+      for (let d = 0; d < 8; d++) {
+        const dx = -4.55 + d * 1.3;
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 8), new THREE.MeshStandardMaterial({ color: dollColors[d], roughness: 0.55 }));
+        body.position.set(dx, -1.85, -0.75);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.6 }));
+        head.position.set(dx, -1.22, -0.75);
+        clockGrp.add(body, head);
+      }
+      sogoGrp.add(clockGrp);
+
+      // 4) SOGO Storefront Street Trees (行道樹) & Ornate Street Lamps (路燈) along 元化路 plaza
+      const sTreeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+      const sTreeLeafMat = new THREE.MeshStandardMaterial({ color: 0x3c8b4e, roughness: 0.85 });
+      const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.5, metalness: 0.7 });
+      for (let sx = -676; sx <= -596; sx += 13) {
+        if (Math.abs(sx + 636) < 9) continue;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 8), sTreeTrunkMat);
+        tr.position.set(sx, sogoBaseY + 1.6, -321.5);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 1), sTreeLeafMat);
+        cr.position.set(sx, sogoBaseY + 4.2, -321.5);
+        const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.2, 8), lampPoleMat);
+        lp.position.set(sx + 4.2, sogoBaseY + 2.6, -321.8);
+        const lg = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), sogoGlowMat);
+        lg.position.set(sx + 4.2, sogoBaseY + 5.3, -321.8);
+        sogoGrp.add(tr, cr, lp, lg);
+      }
+
+      worldGroup.add(sogoGrp);
+      register?.(sogoGrp, 'landmark_sogo', '遠東 SOGO 中壢店', '位於元化路與新生路口的遠東 SOGO 中壢店，設有騎樓石柱、大門標誌、行道樹路燈與招牌小小世界時鐘！');
     }
     if (hotelGeos.length > 0) {
       const hotelMesh = new THREE.Mesh(
@@ -1720,7 +1886,7 @@ function createLobbyTileTexture() {
       worldGroup.add(new THREE.Mesh(mergeGeometries(civicGeos, false), new THREE.MeshStandardMaterial({ color: 0xc8dde6, roughness: 0.68, metalness: 0.14 })));
     }
 
-    // ── 6. Traffic Lights at Key Intersections ──────────────────────────
+    // ── 6. Intersections: Clean Center Box, Stop Lines, Crosswalks, Curb Ramps & Corner Traffic Lights ──
     const intersections = [
       toWorldPt([125, 38]),    // 民權路 × 元化路二段
       toWorldPt([5, 42]),      // 民權路 × 光明公園口
@@ -1728,10 +1894,97 @@ function createLobbyTileTexture() {
       toWorldPt([115, -240]),  // 元化路二段 × 中豐路
       toWorldPt([105, -510])   // 元化路二段 × 新生路 (SOGO 口)
     ];
+    const interAsphaltMat = new THREE.MeshStandardMaterial({
+      color: 0x414854,
+      roughness: 0.90,
+      metalness: 0.04,
+      polygonOffset: true,
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5
+    });
+    const interWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.72,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.10,
+      polygonOffset: true,
+      polygonOffsetFactor: -7,
+      polygonOffsetUnits: -7
+    });
+    const rampStoneMat = new THREE.MeshStandardMaterial({
+      color: 0xbcb6aa,
+      roughness: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4
+    });
+    const tactileMat = new THREE.MeshStandardMaterial({
+      color: 0xeab308,
+      roughness: 0.75,
+      polygonOffset: true,
+      polygonOffsetFactor: -6,
+      polygonOffsetUnits: -6
+    });
+
     intersections.forEach(([ix, iz], idx) => {
+      const baseY = getBankY(ix, iz) + 0.58;
+      const interGrp = new THREE.Group();
+      interGrp.position.set(ix, baseY, iz);
+
+      // 1) Clean empty asphalt intersection box (masks overlapping road lane lines in the center)
+      const centerPad = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.10, 17.6), interAsphaltMat);
+      centerPad.position.set(0, 0.14, 0);
+      interGrp.add(centerPad);
+
+      // 2) Zebra crosswalks (斑馬線) + Stop lines (停止線) on all 4 approaches (N, S, E, W)
+      const approaches = [
+        { x: 0, z: 10.6, rot: 0, stopSign: 1 },
+        { x: 0, z: -10.6, rot: Math.PI, stopSign: 1 },
+        { x: 10.6, z: 0, rot: Math.PI / 2, stopSign: 1 },
+        { x: -10.6, z: 0, rot: -Math.PI / 2, stopSign: 1 }
+      ];
+      for (const ap of approaches) {
+        const apGrp = new THREE.Group();
+        apGrp.position.set(ap.x, 0.21, ap.z);
+        apGrp.rotation.y = ap.rot;
+        // 7 crisp zebra stripes spanning the crosswalk width
+        for (let s = -3; s <= 3; s++) {
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 3.0), interWhiteMat);
+          stripe.position.set(s * 1.45, 0, 0);
+          apGrp.add(stripe);
+        }
+        // White stop line (停止線) on the approaching right-side lanes behind the crosswalk
+        const stopLine = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.03, 0.48), interWhiteMat);
+        stopLine.position.set(2.8, 0, 2.65 * ap.stopSign);
+        apGrp.add(stopLine);
+        interGrp.add(apGrp);
+      }
+
+      // 3) Recessed sloped pedestrian curb ramps (凹進去斜坡 + 導盲磚) at all 4 sidewalk corners
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          // Two sloped ramps per corner: one facing X crosswalk, one facing Z crosswalk
+          const rampZ = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 1.9), rampStoneMat);
+          rampZ.position.set(sx * 9.8, 0.24, sz * 11.4);
+          rampZ.rotation.x = sz * 0.10;
+          const tactZ = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 0.34), tactileMat);
+          tactZ.position.set(sx * 9.8, 0.21, sz * 10.55);
+
+          const rampX = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 2.4), rampStoneMat);
+          rampX.position.set(sx * 11.4, 0.24, sz * 9.8);
+          rampX.rotation.z = -sx * 0.10;
+          const tactX = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 2.2), tactileMat);
+          tactX.position.set(sx * 10.55, 0.21, sz * 9.8);
+
+          interGrp.add(rampZ, tactZ, rampX, tactX);
+        }
+      }
+      worldGroup.add(interGrp);
+
+      // 4) Traffic light offset cleanly onto the sidewalk corner (NEVER in the middle of the road!)
       const tl = makeTrafficLightMesh();
-      tl.position.set(ix, getBankY(ix, iz) + 0.55, iz);
-      tl.rotation.y = (idx % 2) * (Math.PI / 2);
+      tl.position.set(ix + 10.8, baseY + 0.12, iz + 10.8);
+      tl.rotation.y = Math.PI + (idx % 2) * (Math.PI / 2);
       fxGroup.add(tl);
       trafficLights.push({ mats: tl.userData.mats, phaseOffset: idx * 3.1 });
     });

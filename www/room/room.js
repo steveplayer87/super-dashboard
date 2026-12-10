@@ -785,8 +785,8 @@ export function buildRoom(scene, tex, getCharacterPositions = () => []) {
     const grp = new THREE.Group();
     grp.position.y = baseY;
 
-    // Full Square Community Courtyard Garden filling the entire interior block between the textured towers (x: 11.1..55.2, z: -6.1..31.8)
-    const plaza = makeBox(44.2, 0.16, 38.0, courtyardPaverMat, 33.2, -0.08, 12.85, false);
+    // Full Square Community Courtyard Garden starting cleanly at x = 12.98 (ZERO overlap/flicker with 1F lobbyFloor x: 6.92..12.92!)
+    const plaza = makeBox(42.22, 0.16, 38.0, courtyardPaverMat, 34.09, -0.08, 12.85, false);
     plaza.name = 'walkable_floor';
     grp.add(plaza);
 

@@ -240,8 +240,11 @@ export function createChristmasAndSnow(scene, register) {
     scene.add(lines);
     return { lines, geo, speeds, bounds, count };
   }
-  const indoorRain = makeRainSystem(520, { xMin: -2.0, xMax: 11.0, yMin: 0.05, yMax: 2.65, zMin: -2.25, zMax: 12.7 });
-  const lobbyRain = makeRainSystem(340, { xMin: 1.5, xMax: 13.5, yMin: 0.05, yMax: 4.2, zMin: 9.8, zMax: 27.5 });
+  // World-wide rain curtain (follows camera anywhere across Zhongli!) while snow stays localized around our home/room
+  const worldRain = makeRainSystem(2200, { xMin: -80, xMax: 80, yMin: -32, yMax: 42, zMin: -80, zMax: 80 });
+  const indoorRain = makeRainSystem(480, { xMin: -2.0, xMax: 11.0, yMin: 0.05, yMax: 2.65, zMin: -2.25, zMax: 12.7 });
+  const lobbyRain = makeRainSystem(260, { xMin: 1.5, xMax: 13.5, yMin: 0.05, yMax: 4.2, zMin: 9.8, zMax: 27.5 });
+  worldRain.lines.frustumCulled = false;
 
   function updateRainSystem(sys, dt) {
     if (!sys.lines.visible) return;
@@ -366,16 +369,18 @@ export function createChristmasAndSnow(scene, register) {
     setIndoorSnow(enabled) {
       indoorSnow.points.visible = enabled;
       lobbySnow.points.visible = enabled;
+      worldRain.lines.visible = false;
       indoorRain.lines.visible = false;
       lobbyRain.lines.visible = false;
     },
     setIndoorRain(enabled) {
+      worldRain.lines.visible = enabled;
       indoorRain.lines.visible = enabled;
       lobbyRain.lines.visible = enabled;
       indoorSnow.points.visible = false;
       lobbySnow.points.visible = false;
     },
-    update(dt, elapsed) {
+    update(dt, elapsed, cam) {
       // Santa Sleigh orbits exclusively around 民權經典 (Home) & 光明公園 (+X West)
       if (!dynamicFxEnabled) return;
       if (!santaFlightActive) {
@@ -462,6 +467,10 @@ export function createChristmasAndSnow(scene, register) {
       updateSnowSystem(outdoorSnow, dt, elapsed);
       updateSnowSystem(indoorSnow, dt, elapsed);
       updateSnowSystem(lobbySnow, dt, elapsed);
+      if (cam && worldRain.lines.visible) {
+        worldRain.lines.position.set(cam.position.x, 0, cam.position.z);
+        updateRainSystem(worldRain, dt);
+      }
       updateRainSystem(indoorRain, dt);
       updateRainSystem(lobbyRain, dt);
     }

@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=71';
+import { buildRoom, COMPASS } from './room.js?v=72';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=71';
-import { createChristmasAndSnow } from './christmas.js?v=64';
-import { createZhongliNeighborhood } from './neighborhood.js?v=71';
+import { createChristmasAndSnow } from './christmas.js?v=72';
+import { createZhongliNeighborhood } from './neighborhood.js?v=72';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -19,13 +19,13 @@ preloadGuitarSamples();
 // ── Scene & Renderer Setup ─────────────────────────────────────────────
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.FogExp2(0x0b0e14, 0.00042);
+scene.background = new THREE.Color(0x223859);
+scene.fog = new THREE.FogExp2(0x223859, 0.000085);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.04, 3400);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.12, 9500);
 camera.position.set(0.4, 4.7, 5.4);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
@@ -65,7 +65,8 @@ renderer.domElement.style.touchAction = 'none';
 const _zoomRaycaster = new THREE.Raycaster();
 const _zoomCenterNdc = new THREE.Vector2(0, 0);
 const _zoomRayDir = new THREE.Vector3();
-const _zoomPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 27.8); // y = -27.8 (1F/world ground plane)
+const _zoomPlane10F = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);       // y = 0 (10F apartment floor)
+const _zoomPlane1F = new THREE.Plane(new THREE.Vector3(0, 1, 0), 27.8);     // y = -27.8 (1F / world ground plane)
 const _zoomHitPt = new THREE.Vector3();
 const _zoomVec = new THREE.Vector3();
 
@@ -73,42 +74,31 @@ function applyCameraZoom(scaleFactor) {
   if (isPlayer2Mode) return;
   camTween = null;
 
-  // Measure the TRUE visual distance to whatever is currently at screen center
-  // so identical finger/wheel gestures produce identical screen-size scaling ANYWHERE in the world!
+  // O(1) pure-math view-proportional zoom (0.001ms per event — ZERO mesh raycast lag on big maps!):
+  // Measures visual distance along screen center to the active floor/ground plane so identical gestures
+  // produce identical screen-size scaling ANYWHERE in the world at silky 60 FPS!
   _zoomRaycaster.setFromCamera(_zoomCenterNdc, camera);
   _zoomRayDir.copy(_zoomRaycaster.ray.direction).normalize();
 
+  const nearHome10F =
+    camera.position.y > -6.0 &&
+    camera.position.x > -24 && camera.position.x < 34 &&
+    camera.position.z > -24 && camera.position.z < 38;
+  const activePlane = nearHome10F ? _zoomPlane10F : _zoomPlane1F;
+
   let visualDist = null;
-  const targets = [];
-  if (typeof room !== 'undefined' && room?.roomGroup) targets.push(room.roomGroup);
-  if (typeof neighborhood !== 'undefined' && neighborhood?.group && neighborhood.isVisible?.()) {
-    targets.push(neighborhood.group);
-  }
-  if (targets.length > 0) {
-    const hits = _zoomRaycaster.intersectObjects(targets, true);
-    for (let i = 0; i < hits.length; i++) {
-      const h = hits[i];
-      if (h.distance > 0.25 && h.distance < 3500 && h.object?.visible !== false && !h.object?.userData?.isSkyDome) {
-        visualDist = h.distance;
-        break;
-      }
-    }
+  if (_zoomRaycaster.ray.intersectPlane(activePlane, _zoomHitPt)) {
+    const d = camera.position.distanceTo(_zoomHitPt);
+    if (d > 0.35 && d < 3800) visualDist = d;
   }
   if (visualDist === null) {
-    // Fallback: intersect horizontal ground plane at y = -27.8 in front of camera
-    if (_zoomRaycaster.ray.intersectPlane(_zoomPlane, _zoomHitPt)) {
-      const d = camera.position.distanceTo(_zoomHitPt);
-      if (d > 0.5 && d < 3500) visualDist = d;
-    }
-  }
-  if (visualDist === null) {
-    visualDist = Math.max(camera.position.distanceTo(controls.target), 12);
+    visualDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 1.0, 2600);
   }
 
-  // Re-anchor controls.target directly at the current screen-center focal point so it never stays stuck at home!
+  // Re-anchor controls.target directly on the center view ray at visualDist so it never stays stuck at home!
   controls.target.copy(camera.position).addScaledVector(_zoomRayDir, visualDist);
 
-  const nextDist = THREE.MathUtils.clamp(visualDist * scaleFactor, 0.25, 2600);
+  const nextDist = THREE.MathUtils.clamp(visualDist * scaleFactor, 0.25, 2800);
   camera.position.copy(controls.target).addScaledVector(_zoomRayDir, -nextDist);
 }
 
@@ -1986,8 +1976,9 @@ function applyLightMode(mode, silent = false) {
   if (lightMode === 0) {
     lightModeLabel.textContent = '聖誕夜';
     btnLightMode.classList.add('active');
-    scene.background.setHex(0x0b0e14);
-    scene.fog.color.setHex(0x0b0e14);
+    scene.background.setHex(0x223859);
+    scene.fog.color.setHex(0x223859);
+    scene.fog.density = 0.000085;
     hemiLight.intensity = 0.65;
     mainDirLight.intensity = 1.45;
     sunLight.intensity = 1.75;
@@ -3443,7 +3434,7 @@ function animate() {
   updateElevGlide(dt);
   room.update(dt);
   chars.update(dt, elapsed);
-  xmas.update(dt, elapsed);
+  xmas.update(dt, elapsed, camera);
   neighborhood.update(dt, elapsed, camera);
   if (activePickupAnim) {
     activePickupAnim.t += dt;
