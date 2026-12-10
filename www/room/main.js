@@ -6,11 +6,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=72';
+import { buildRoom, COMPASS } from './room.js?v=73';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=71';
 import { createChristmasAndSnow } from './christmas.js?v=72';
-import { createZhongliNeighborhood } from './neighborhood.js?v=72';
+import { createZhongliNeighborhood } from './neighborhood.js?v=73';
 import { createStickerSystem } from './stickers.js?v=52';
 import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
 
@@ -19,8 +19,8 @@ preloadGuitarSamples();
 // ── Scene & Renderer Setup ─────────────────────────────────────────────
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x223859);
-scene.fog = new THREE.FogExp2(0x223859, 0.000085);
+scene.background = new THREE.Color(0x74b0e6);
+scene.fog = new THREE.FogExp2(0xbddaf5, 0.000045);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.12, 9500);
 camera.position.set(0.4, 4.7, 5.4);
@@ -48,14 +48,14 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = true;
-controls.screenSpacePanning = true;
+controls.screenSpacePanning = false; // Horizontal ground-plane panning (never floats into sky or plunges underground!)
 controls.panSpeed = 1.25;
 controls.touches = {
   ONE: THREE.TOUCH.ROTATE,
   TWO: THREE.TOUCH.DOLLY_PAN
 };
-controls.maxPolarAngle = Math.PI * 0.96;
-controls.minDistance = 0.06;
+controls.maxPolarAngle = Math.PI * 0.485; // Strict above-ground horizon limit (never goes underground!)
+controls.minDistance = 0.25;
 controls.maxDistance = 2400;
 controls.zoomToCursor = false;
 controls.zoomSpeed = 3.6;
@@ -69,6 +69,33 @@ const _zoomPlane10F = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);       // y
 const _zoomPlane1F = new THREE.Plane(new THREE.Vector3(0, 1, 0), 27.8);     // y = -27.8 (1F / world ground plane)
 const _zoomHitPt = new THREE.Vector3();
 const _zoomVec = new THREE.Vector3();
+
+// O(1) Re-anchor OrbitControls rotation pivot directly onto the visible floor/ground plane in front of the camera
+// Prevents orbiting around infinity when looking at shallow angles or after panning far across the city!
+function reanchorOrbitTargetToGround() {
+  if (isPlayer2Mode) return;
+  _zoomRaycaster.setFromCamera(_zoomCenterNdc, camera);
+  _zoomRayDir.copy(_zoomRaycaster.ray.direction).normalize();
+  const nearHome10F =
+    camera.position.y > -6.0 &&
+    camera.position.x > -24 && camera.position.x < 34 &&
+    camera.position.z > -24 && camera.position.z < 38;
+  const activePlane = nearHome10F ? _zoomPlane10F : _zoomPlane1F;
+  if (_zoomRaycaster.ray.intersectPlane(activePlane, _zoomHitPt)) {
+    const d = camera.position.distanceTo(_zoomHitPt);
+    if (d >= 0.8 && d <= 450) {
+      controls.target.copy(_zoomHitPt);
+      return;
+    }
+  }
+  const fallbackD = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 1.5, 220);
+  controls.target.copy(camera.position).addScaledVector(_zoomRayDir, fallbackD);
+  const floorMinY = nearHome10F ? 0.0 : -27.8;
+  if (controls.target.y < floorMinY) controls.target.y = floorMinY;
+}
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) reanchorOrbitTargetToGround();
+}, { passive: true });
 
 function applyCameraZoom(scaleFactor) {
   if (isPlayer2Mode) return;
@@ -1540,6 +1567,28 @@ renderer.domElement.addEventListener('pointerup', (e) => {
           opened ? '現在可以直接走出社區大廳到光輝二街人行道！' : '大門已上鎖關閉，再次點擊可重新開啟。'
         );
         return;
+      } else if (interactId && interactId.startsWith('main_lobby_sofa_')) {
+        const sofaSeats = {
+          main_lobby_sofa_0: { pos: new THREE.Vector3(37.45, -27.8, -17.5), facing: -Math.PI / 2, label: '社區大廳仿古三人沙發' },
+          main_lobby_sofa_1: { pos: new THREE.Vector3(36.45, -27.8, -19.75), facing: 0, label: '社區大廳仿古單人沙發（南側）' },
+          main_lobby_sofa_2: { pos: new THREE.Vector3(36.45, -27.8, -15.25), facing: Math.PI, label: '社區大廳仿古單人沙發（北側）' }
+        };
+        const s = sofaSeats[interactId] || sofaSeats.main_lobby_sofa_0;
+        const seatY = -27.8 + 0.62;
+        SFX.click();
+        if (isPlayer2Mode) {
+          toggleP2SitAt(s.pos, seatY, s.facing, s.label);
+        } else {
+          chars.startSitAt(s.pos, seatY, s.facing, s.label, { waypoints: [s.pos] });
+        }
+        const auntieLine = neighborhood.notifyPlayerSatInLobby?.(s.pos.x, s.pos.z) || '哎呀！回來啦～坐著休息一下吧！';
+        showInfo(`坐上${s.label} — 社區大媽林阿姨走過來聊天`, `林阿姨：「${auntieLine}」`);
+        return;
+      } else if (interactId === 'main_lobby_auntie') {
+        SFX.click();
+        const auntieLine = neighborhood.getNextAuntieLine?.() || '哎呀！吃飽沒？';
+        showInfo('社區熱心大媽（林阿姨）', `林阿姨：「${auntieLine}」`);
+        return;
       } else if (interactId && interactId.startsWith('santa_gift_')) {
         // Click a placed Santa gift box to open it (revealing its unique 3D mini toy + Christmas blessing!)
         const root = obj;
@@ -1976,9 +2025,9 @@ function applyLightMode(mode, silent = false) {
   if (lightMode === 0) {
     lightModeLabel.textContent = '聖誕夜';
     btnLightMode.classList.add('active');
-    scene.background.setHex(0x223859);
-    scene.fog.color.setHex(0x223859);
-    scene.fog.density = 0.000085;
+    scene.background.setHex(0x74b0e6);
+    scene.fog.color.setHex(0xbddaf5);
+    scene.fog.density = 0.000045;
     hemiLight.intensity = 0.65;
     mainDirLight.intensity = 1.45;
     sunLight.intensity = 1.75;
@@ -3425,6 +3474,18 @@ function animate() {
       }
     }
     controls.update();
+    // Anti-underground clamp: never allow the orbit camera to dip beneath ground/floor!
+    const near10F =
+      camera.position.x > -24 && camera.position.x < 34 &&
+      camera.position.z > -24 && camera.position.z < 38 &&
+      controls.target.y > -6.0;
+    const minGroundY = near10F ? -0.15 : -27.15;
+    if (camera.position.y < minGroundY) camera.position.y = minGroundY;
+    if (controls.target.y < (near10F ? -0.5 : -27.8)) controls.target.y = near10F ? -0.5 : -27.8;
+
+    // Performance boost in city bird's-eye view: skip heavy per-frame shadow-map re-renders when zoomed far out!
+    const orbitDist = camera.position.distanceTo(controls.target);
+    renderer.shadowMap.autoUpdate = orbitDist <= 75;
   }
 
   // Pause heavy 3D rendering ONLY when interactive Phone/Computer iframe overlay is actually open (never during 3D pocket animation!)

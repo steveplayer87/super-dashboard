@@ -387,35 +387,37 @@ function makeSkyDomeTexture(mode) {
       ctx.fill();
     }
   } else if (mode === 2) {
-    grad.addColorStop(0.0, '#02040a');
-    grad.addColorStop(0.45, '#070c18');
-    grad.addColorStop(0.58, '#0c1322');
-    grad.addColorStop(1.0, '#05070b');
+    // Clear deep-blue starry night (never pitch black!)
+    grad.addColorStop(0.0, '#16284c');
+    grad.addColorStop(0.42, '#223d6e');
+    grad.addColorStop(0.58, '#2f528a');
+    grad.addColorStop(1.0, '#1e3257');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 160; i++) {
       const sx = (i * 197) % 512;
       const sy = (i * 89) % 230;
-      const a = 0.25 + ((i * 37) % 60) / 100;
+      const a = 0.35 + ((i * 37) % 60) / 100;
       ctx.fillStyle = `rgba(226, 238, 255, ${a})`;
       ctx.fillRect(sx, sy, 1.5, 1.5);
     }
   } else {
-    grad.addColorStop(0.0, '#070d1d');
-    grad.addColorStop(0.38, '#101d38');
-    grad.addColorStop(0.52, '#1c2b48');
-    grad.addColorStop(0.62, '#131a29');
-    grad.addColorStop(1.0, '#0b0e14');
+    // Default shared sky (mode 0): clear soft sky-blue afternoon/daylight gradient with soft clouds (NEVER dark/black!)
+    grad.addColorStop(0.0, '#3a7bc4');
+    grad.addColorStop(0.32, '#74b0e6');
+    grad.addColorStop(0.50, '#bddaf5');
+    grad.addColorStop(0.64, '#d6e7f7');
+    grad.addColorStop(1.0, '#b5cae0');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 180; i++) {
-      const sx = (i * 211) % 512;
-      const sy = (i * 73) % 235;
-      const r = (i % 7 === 0) ? 1.8 : 1.1;
-      const a = 0.35 + ((i * 53) % 60) / 100;
-      ctx.fillStyle = `rgba(241, 245, 255, ${a})`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+    const clouds = [
+      [85, 145, 76, 16], [210, 128, 92, 18], [355, 155, 82, 15],
+      [455, 138, 66, 14], [140, 198, 96, 16], [315, 206, 108, 18]
+    ];
+    for (const [cx, cy, rx, ry] of clouds) {
       ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -539,7 +541,8 @@ export function createZhongliNeighborhood(scene, register, walkableFloors) {
     map: skyTextures[0],
     side: THREE.BackSide,
     depthWrite: false,
-    fog: false
+    fog: false,
+    toneMapped: false
   });
 function createLobbyTileTexture() {
   const c = document.createElement('canvas');
@@ -578,6 +581,19 @@ function createLobbyTileTexture() {
   let mainLobbyGateOpen = false;
   let mainLobbyGateAngle = 0;
   window._mainLobbyGateOpen = false;
+  let lobbyAuntie = null;
+  let auntieTargetX = 33.6, auntieTargetZ = -14.2;
+  let auntieChatting = false;
+  let auntieChatTimer = 0;
+  let auntieLineIdx = 0;
+  const AUNTIE_LINES = [
+    '哎呀！回來啦～吃飽沒？剛看你那隻阿鵝胖嘟嘟的超可愛捏！',
+    '你知不知道對面 SOGO 週年慶人超多，剛剛我去逛一圈腿都要斷了～',
+    '這幾天中壢風有點大，出門記得多穿一件外套喔，不要著涼了！',
+    '我們社區這個新大廳裝潢完真的很氣派對不對？坐這邊吹冷氣聊天最舒服了～',
+    '等一下要不要去光明公園走走？老街溪旁邊傍晚散步很舒服喔！',
+    '對了，剛剛管家說樓下信箱有你的包裹，記得去拿喔！'
+  ];
 
   const movingVehicles = [];
   const movingPeople = [];
@@ -1434,18 +1450,18 @@ function createLobbyTileTexture() {
           lobbyLight2.position.set(32.8, baseGround + lobbyH - 1.6, -13.0);
           lobbyGrp.add(lobbyLight1, lobbyLight2);
 
-          // ── EAST SIDE (-X, x ≈ 28.4, z ≈ -17.5): Antique Reception Counter (東邊仿古接待櫃檯) ──
+          // ── EAST SIDE (-X, x ≈ 28.4, z ≈ -17.5): Antique Reception Counter (東邊仿古接待櫃檯，合理高度 0.96m) ──
           const deskGrp = new THREE.Group();
-          deskGrp.position.set(28.5, baseGround + 0.46, -17.5);
-          // Carved walnut counter body + dark emperador marble countertop + brass inlay strips
-          const counterBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.04, 4.8), walnutMat);
-          counterBody.position.set(0.35, 0.52, 0);
-          const counterTop = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 5.0), darkMarbleMat);
-          counterTop.position.set(0.35, 1.07, 0);
-          const brassTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 4.82), brassMat);
-          brassTrimTop.position.set(0.95, 0.96, 0);
+          deskGrp.position.set(28.5, baseGround + 0.14, -17.5);
+          // Carved walnut counter body (0.90m) + dark emperador marble countertop (0.94m total — ergonomic!) + brass inlay strips
+          const counterBody = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.90, 4.8), walnutMat);
+          counterBody.position.set(0.35, 0.45, 0);
+          const counterTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.07, 5.0), darkMarbleMat);
+          counterTop.position.set(0.35, 0.935, 0);
+          const brassTrimTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 4.82), brassMat);
+          brassTrimTop.position.set(0.90, 0.84, 0);
           const brassTrimBot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 4.82), brassMat);
-          brassTrimBot.position.set(0.95, 0.08, 0);
+          brassTrimBot.position.set(0.90, 0.08, 0);
           // Decorative fluted walnut feature back-wall behind counter (against east wall x = 27.4)
           const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.8, 5.6), walnutMat);
           backPanel.position.set(-0.98, 1.9, 0);
@@ -1453,23 +1469,23 @@ function createLobbyTileTexture() {
           backFrame.position.set(-0.92, 2.55, 0);
           const backPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.20, 1.05, 2.65), darkMarbleMat);
           backPlaque.position.set(-0.91, 2.55, 0);
-          // Warm banker desk lamp + small desktop monitor + floral vase on counter
-          const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.38, 8), brassMat);
-          lampStem.position.set(0.25, 1.30, -1.6);
+          // Warm banker desk lamp + small desktop monitor + floral vase resting cleanly on 0.97m marble top
+          const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.34, 8), brassMat);
+          lampStem.position.set(0.25, 1.14, -1.6);
           const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 12), warmGlowMat);
-          lampShade.position.set(0.25, 1.50, -1.6);
-          const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.54), ironMat);
-          monitor.position.set(0.10, 1.34, 0.3);
-          const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.32, 10), brassMat);
-          vase.position.set(0.38, 1.27, 1.65);
-          const bouquet = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 1), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.7 }));
-          bouquet.position.set(0.38, 1.54, 1.65);
+          lampShade.position.set(0.25, 1.33, -1.6);
+          const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.52), ironMat);
+          monitor.position.set(0.12, 1.16, 0.3);
+          const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.28, 10), brassMat);
+          vase.position.set(0.38, 1.11, 1.65);
+          const bouquet = new THREE.Mesh(new THREE.DodecahedronGeometry(0.20, 1), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.7 }));
+          bouquet.position.set(0.38, 1.36, 1.65);
           deskGrp.add(counterBody, counterTop, brassTrimTop, brassTrimBot, backPanel, backFrame, backPlaque, lampStem, lampShade, monitor, vase, bouquet);
           lobbyGrp.add(deskGrp);
 
-          // ── WEST SIDE (+X, x ≈ 36.4, z ≈ -17.5): Antique Sofa Lounge Area (西邊仿古沙發區) ──
+          // ── WEST SIDE (+X, x ≈ 36.3, z ≈ -17.5): Sittable Antique Sofa Lounge Area (西邊仿古沙發區，點擊可坐下！) ──
           const loungeGrp = new THREE.Group();
-          loungeGrp.position.set(36.3, baseGround + 0.46, -17.5);
+          loungeGrp.position.set(36.3, baseGround + 0.14, -17.5);
           // Antique Persian-style woven rug with gold border
           const rugBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.025, 6.2), rugTrimMat);
           rugBase.position.set(0.15, 0.014, 0);
@@ -1501,12 +1517,54 @@ function createLobbyTileTexture() {
             sf.add(base, seatCush, back, armL, armR);
             return sf;
           };
-          // Main 3-seat vintage sofa along West wall (facing East toward reception) + 2 side armchairs
-          loungeGrp.add(
-            buildAntiqueSofa(2.8, 1.15, 0, -Math.PI / 2),
-            buildAntiqueSofa(1.15, 0.15, -2.25, 0),
-            buildAntiqueSofa(1.15, 0.15, 2.25, Math.PI)
-          );
+          // Main 3-seat vintage sofa along West wall (facing East toward reception) + 2 side armchairs (ALL CLICKABLE TO SIT!)
+          const mainSofa3 = buildAntiqueSofa(2.8, 1.15, 0, -Math.PI / 2);
+          const sideSofaN = buildAntiqueSofa(1.15, 0.15, -2.25, 0);
+          const sideSofaS = buildAntiqueSofa(1.15, 0.15, 2.25, Math.PI);
+          loungeGrp.add(mainSofa3, sideSofaN, sideSofaS);
+          register?.(mainSofa3, 'main_lobby_sofa_0', '社區大廳仿古三人沙發', '點擊即可坐到社區大廳沙發休息，社區熱心大媽還會過來找你聊天喔！');
+          register?.(sideSofaN, 'main_lobby_sofa_1', '社區大廳仿古單人沙發（南側）', '點擊即可坐到社區大廳沙發休息，社區熱心大媽還會過來找你聊天喔！');
+          register?.(sideSofaS, 'main_lobby_sofa_2', '社區大廳仿古單人沙發（北側）', '點擊即可坐到社區大廳沙發休息，社區熱心大媽還會過來找你聊天喔！');
+
+          // ── Friendly Chatting Community Auntie (社區熱心大媽・林阿姨) in the Main Lobby ──
+          const auntieGrp = new THREE.Group();
+          auntieGrp.position.set(33.6, baseGround + 0.14, -14.2);
+          const aSkin = new THREE.MeshStandardMaterial({ color: 0xf4cfb4, roughness: 0.7 });
+          const aCardigan = new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.72 }); // Rose-pink floral cardigan
+          const aPants = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+          const aHair = new THREE.MeshStandardMaterial({ color: 0x2d2420, roughness: 0.85 });
+          const aBag = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
+          const aLegL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.64, 0.12), aPants);
+          aLegL.position.set(-0.08, 0.32, 0);
+          const aLegR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.64, 0.12), aPants);
+          aLegR.position.set(0.08, 0.32, 0);
+          const aTorso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.52, 0.24), aCardigan);
+          aTorso.position.set(0, 0.90, 0);
+          const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), aSkin);
+          aHead.position.set(0, 1.32, 0);
+          const aPermHair = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), aHair);
+          aPermHair.position.set(0, 1.36, -0.03);
+          const aHairBun = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), aHair);
+          aHairBun.position.set(0, 1.44, -0.13);
+          const aArmL = new THREE.Group();
+          aArmL.position.set(-0.22, 1.12, 0);
+          const aArmLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), aCardigan);
+          aArmLMesh.position.y = -0.20;
+          const aTote = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.26), aBag);
+          aTote.position.set(-0.04, -0.46, 0.04);
+          aArmL.add(aArmLMesh, aTote);
+          const aArmR = new THREE.Group();
+          aArmR.position.set(0.22, 1.12, 0);
+          const aArmRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), aCardigan);
+          aArmRMesh.position.y = -0.20;
+          const aHandR = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), aSkin);
+          aHandR.position.y = -0.43;
+          aArmR.add(aArmRMesh, aHandR);
+          auntieGrp.add(aLegL, aLegR, aTorso, aHead, aPermHair, aHairBun, aArmL, aArmR);
+          auntieGrp.userData = { legL: aLegL, legR: aLegR, armR: aArmR };
+          lobbyGrp.add(auntieGrp);
+          lobbyAuntie = auntieGrp;
+          register?.(auntieGrp, 'main_lobby_auntie', '社區熱心大媽（林阿姨）', '熱心的社區鄰居林阿姨，坐在大廳沙發上她就會走過來找你閒話家常喔！');
           // Antique marble-top & brass coffee table in the center of the sofa group
           const tableTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 1.75), darkMarbleMat);
           tableTop.position.set(-0.15, 0.46, 0);
@@ -1596,11 +1654,12 @@ function createLobbyTileTexture() {
           gateInteractRoot.add(mainLobbyGatePivotL, mainLobbyGatePivotR);
           lobbyGrp.add(gateInteractRoot);
           if (typeof register === 'function') {
-            register(gateInteractRoot, {
-              interactId: 'main_lobby_iron_gate',
-              title: '社區大廳鐵製大門',
-              desc: '點擊可開啟或關閉社區大廳雙開鐵閘門，開啟後可直接走到光輝二街人行道！'
-            });
+            register(
+              gateInteractRoot,
+              'main_lobby_iron_gate',
+              '社區大廳鐵製大門',
+              '點擊可開啟或關閉社區大廳雙開鐵閘門，開啟後可直接走到光輝二街人行道！'
+            );
           }
 
           // ── Compact Square Rain Canopy Arch (方形頂拱，遮雨用) strictly over sidewalk (z: -31.8..-29.2, NOT onto road!) ──
@@ -2168,9 +2227,63 @@ function createLobbyTileTexture() {
     isMainLobbyGateOpen() {
       return mainLobbyGateOpen;
     },
+    notifyPlayerSatInLobby(seatX, seatZ) {
+      // Auntie walks right over near the player's sofa (offset toward the lobby center so she doesn't clip!)
+      auntieTargetX = Math.min(34.9, Math.max(32.2, seatX - 1.45));
+      auntieTargetZ = seatZ + (seatZ < -17.5 ? 1.15 : -1.15);
+      auntieChatting = true;
+      auntieChatTimer = 14.0;
+      const line = AUNTIE_LINES[auntieLineIdx % AUNTIE_LINES.length];
+      auntieLineIdx++;
+      return line;
+    },
+    getNextAuntieLine() {
+      const line = AUNTIE_LINES[auntieLineIdx % AUNTIE_LINES.length];
+      auntieLineIdx++;
+      auntieChatting = true;
+      auntieChatTimer = 8.0;
+      return line;
+    },
     update(dt, elapsed, cam) {
       if (cam) {
         skyDome.position.copy(cam.position);
+      }
+      if (lobbyAuntie) {
+        if (auntieChatTimer > 0) {
+          auntieChatTimer = Math.max(0, auntieChatTimer - dt);
+          if (auntieChatTimer === 0) auntieChatting = false;
+        }
+        const tx = auntieChatting ? auntieTargetX : 33.4 + Math.sin(elapsed * 0.25) * 1.4;
+        const tz = auntieChatting ? auntieTargetZ : -14.0 + Math.cos(elapsed * 0.20) * 1.6;
+        const dx = tx - lobbyAuntie.position.x;
+        const dz = tz - lobbyAuntie.position.z;
+        const dist = Math.hypot(dx, dz);
+        const { legL, legR, armR } = lobbyAuntie.userData || {};
+        if (dist > 0.14) {
+          const step = Math.min(dist, dt * 1.65);
+          lobbyAuntie.position.x += (dx / dist) * step;
+          lobbyAuntie.position.z += (dz / dist) * step;
+          lobbyAuntie.rotation.y = Math.atan2(dx, dz);
+          if (legL && legR) {
+            const swing = Math.sin(elapsed * 7.5) * 0.35;
+            legL.rotation.x = swing;
+            legR.rotation.x = -swing;
+          }
+          if (armR) armR.rotation.x = -Math.sin(elapsed * 7.5) * 0.25;
+        } else {
+          if (legL && legR) { legL.rotation.x *= 0.85; legR.rotation.x *= 0.85; }
+          if (auntieChatting) {
+            // Turn toward the sofa lounge (+X) and wave warmly while chatting!
+            lobbyAuntie.rotation.y = Math.atan2(36.8 - lobbyAuntie.position.x, -17.5 - lobbyAuntie.position.z);
+            if (armR) {
+              armR.rotation.x = -1.25;
+              armR.rotation.z = Math.sin(elapsed * 8.0) * 0.32;
+            }
+          } else if (armR) {
+            armR.rotation.x *= 0.85;
+            armR.rotation.z *= 0.85;
+          }
+        }
       }
       if (mainLobbyGatePivotL && mainLobbyGatePivotR) {
         const targetAngle = mainLobbyGateOpen ? Math.PI * 0.5 : 0;
