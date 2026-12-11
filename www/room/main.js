@@ -6,13 +6,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createRoomTextures } from './textures.js?v=52';
-import { buildRoom, COMPASS } from './room.js?v=73';
+import { buildRoom, COMPASS } from './room.js?v=77';
 window.ROOM_COMPASS = COMPASS;
 import { createCharacters } from './characters.js?v=71';
 import { createChristmasAndSnow } from './christmas.js?v=72';
-import { createZhongliNeighborhood } from './neighborhood.js?v=75';
+import { createZhongliNeighborhood } from './neighborhood.js?v=77';
 import { createStickerSystem } from './stickers.js?v=52';
-import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=52';
+import { toggleBgm, preloadGuitarSamples, playRealGuitarNote, GUITAR_NOTES, cycleKeyboardTone, getKeyboardTone, SFX, unlockAudio, playPianoNote, playGuitarFreq } from './audio.js?v=77';
 
 preloadGuitarSamples();
 
@@ -100,33 +100,17 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 function applyCameraZoom(scaleFactor) {
   if (isPlayer2Mode) return;
   camTween = null;
-
-  // O(1) pure-math view-proportional zoom (0.001ms per event — ZERO mesh raycast lag on big maps!):
-  // Measures visual distance along screen center to the active floor/ground plane so identical gestures
-  // produce identical screen-size scaling ANYWHERE in the world at silky 60 FPS!
-  _zoomRaycaster.setFromCamera(_zoomCenterNdc, camera);
-  _zoomRayDir.copy(_zoomRaycaster.ray.direction).normalize();
-
-  const nearHome10F =
-    camera.position.y > -6.0 &&
-    camera.position.x > -24 && camera.position.x < 34 &&
-    camera.position.z > -24 && camera.position.z < 38;
-  const activePlane = nearHome10F ? _zoomPlane10F : _zoomPlane1F;
-
-  let visualDist = null;
-  if (_zoomRaycaster.ray.intersectPlane(activePlane, _zoomHitPt)) {
-    const d = camera.position.distanceTo(_zoomHitPt);
-    if (d > 0.35 && d < 3800) visualDist = d;
+  // Smooth, jitter-free exponential zoom directly along current camera-to-target vector (zero plane-snap hitch!)
+  _zoomVec.subVectors(camera.position, controls.target);
+  const curDist = Math.max(0.25, _zoomVec.length());
+  const nextDist = THREE.MathUtils.clamp(curDist * scaleFactor, 0.25, 2400);
+  _zoomVec.multiplyScalar(nextDist / curDist);
+  camera.position.copy(controls.target).add(_zoomVec);
+  // Gently pull target height toward street level (-24) only when smoothly zooming far out into city scale
+  if (nextDist > 55 && controls.target.y > -24) {
+    const blend = Math.min(1, (nextDist - 55) / 140) * 0.12;
+    controls.target.y = THREE.MathUtils.lerp(controls.target.y, -24, blend);
   }
-  if (visualDist === null) {
-    visualDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 1.0, 2600);
-  }
-
-  // Re-anchor controls.target directly on the center view ray at visualDist so it never stays stuck at home!
-  controls.target.copy(camera.position).addScaledVector(_zoomRayDir, visualDist);
-
-  const nextDist = THREE.MathUtils.clamp(visualDist * scaleFactor, 0.25, 2800);
-  camera.position.copy(controls.target).addScaledVector(_zoomRayDir, -nextDist);
 }
 
 // Prevent Safari macOS/iOS native page pinch-zoom from hijacking 3D zoom
@@ -1981,16 +1965,26 @@ const camPresets = {
   overview: { pos: new THREE.Vector3(0.4, 4.7, 5.4), target: new THREE.Vector3(0, 0.7, -0.1) },
   desk: { pos: new THREE.Vector3(0.35, 1.8, 0.35), target: new THREE.Vector3(0.38, 0.95, -1.85) },
   bed: { pos: new THREE.Vector3(1.05, 1.75, 0.75), target: new THREE.Vector3(-1.2, 0.55, -0.4) },
-  goose: { pos: new THREE.Vector3(0, 1.35, 1.45), target: new THREE.Vector3(0, 0.28, 0.2) }
+  goose: { pos: new THREE.Vector3(0, 1.35, 1.45), target: new THREE.Vector3(0, 0.28, 0.2) },
+  city: { pos: new THREE.Vector3(165, 128, -175), target: new THREE.Vector3(-90, -24, -45) }
 };
 
 document.querySelectorAll('[data-cam]').forEach((btn) => {
   btn.addEventListener('click', () => {
     SFX.click();
+    if (isPlayer2Mode) togglePlayer2Mode(false);
     document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     const key = btn.dataset.cam;
-    if (key === 'goose') {
+    if (key === 'city') {
+      if (!neighborhood.isVisible()) {
+        neighborhood.setVisible(true);
+        const lw = document.getElementById('layer-world');
+        if (lw) lw.checked = true;
+      }
+      camTween = { pos: camPresets.city.pos.clone(), target: camPresets.city.target.clone() };
+      showInfo('城市鳥瞰斜下視角', '從中壢街區高空斜下俯瞰社區、光明公園、老街溪與遠東 SOGO！');
+    } else if (key === 'goose') {
       const gp = chars.gooseRoot.position.clone();
       camTween = {
         pos: gp.clone().add(new THREE.Vector3(-0.35, 1.35, 1.45)),
@@ -2271,11 +2265,8 @@ document.getElementById('btn-aerial-zhongli')?.addEventListener('click', () => {
   }
   if (roomTitleMenu) roomTitleMenu.classList.remove('open');
   camTween = {
-    startPos: camera.position.clone(),
-    endPos: new THREE.Vector3(260, 240, -250),
-    startTarget: controls.target.clone(),
-    endTarget: new THREE.Vector3(-120, -10, -20),
-    t: 0
+    pos: new THREE.Vector3(165, 128, -175),
+    target: new THREE.Vector3(-90, -24, -45)
   };
   showInfo('鳥瞰中壢街區', '從民權經典與光明公園往東俯瞰老街溪、A22 站一路到遠東 SOGO 中壢店！點右上角「全景」可隨時飛回房間。');
 });
@@ -3004,20 +2995,39 @@ function togglePlayer2Mode(force = null) {
   SFX.click();
   if (isPlayer2Mode) {
     preP2Cam = { pos: camera.position.clone(), target: controls.target.clone() };
-    const curBaseY = room.getFloorBaseY ? room.getFloorBaseY() : 0;
-    // Spawn First-Person right where the user is currently looking instead of resetting to bedroom!
+    // Spawn FPV right at the user's current / closest viewed location (10F room, 1F lobby, OR any Zhongli street!) — NEVER force 10F room respawn!
     const lookDir = new THREE.Vector3();
     camera.getWorldDirection(lookDir);
-    const spawnCandidates = [
-      { x: controls.target.x, z: controls.target.z },
-      { x: camera.position.x, z: camera.position.z },
-      { x: p2Pos.x, z: p2Pos.z }
-    ];
-    for (const sc of spawnCandidates) {
-      if (room.isOverSolidFloor(sc.x, sc.z)) {
-        p2Pos.set(sc.x, curBaseY + P2_EYE_HEIGHT, sc.z);
-        break;
+    const tx = controls.target.x, ty = controls.target.y, tz = controls.target.z;
+    const in10FRoomZone = (ty > -8.0) && (tx >= -6.5 && tx <= 11.5 && tz >= -5.5 && tz <= 15.5);
+    if (in10FRoomZone && room.isOverSolidFloor(tx, tz)) {
+      room.setBuildingFloor?.('10F');
+      p2Pos.set(tx, 0 + P2_EYE_HEIGHT, tz);
+    } else if (!in10FRoomZone && neighborhood.isInsideBounds?.(tx, tz)) {
+      // Looking at 1F lobby, courtyard, alley, park, or SOGO -> spawn right there on the ground!
+      let sx = tx, sz = tz;
+      if (neighborhood.isBlockedByBuilding?.(sx, sz)) {
+        // Nudge slightly toward the camera ray until clear of building walls
+        const toCamX = camera.position.x - sx;
+        const toCamZ = camera.position.z - sz;
+        const len = Math.hypot(toCamX, toCamZ) || 1;
+        for (let step = 2; step <= 26; step += 2) {
+          const cx = sx + (toCamX / len) * step;
+          const cz = sz + (toCamZ / len) * step;
+          if (!neighborhood.isBlockedByBuilding?.(cx, cz)) {
+            sx = cx; sz = cz; break;
+          }
+        }
       }
+      room.setBuildingFloor?.('1F');
+      const gy = (sx >= 6.5 && sx <= 40 && sz >= -29.5 && sz <= 18)
+        ? -27.8
+        : (neighborhood.getGroundY?.(sx, sz) ?? -27.8) + 0.55;
+      p2Pos.set(sx, gy + P2_EYE_HEIGHT, sz);
+    } else {
+      // Fallback: spawn at the clay character's current location (or keep last p2Pos)
+      const cp = chars.playerGroup.position;
+      p2Pos.set(cp.x, cp.y + P2_EYE_HEIGHT, cp.z);
     }
     if (Math.hypot(lookDir.x, lookDir.z) > 0.05) {
       p2Yaw = Math.atan2(-lookDir.x, -lookDir.z);
@@ -3201,11 +3211,11 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
       if (activeVehicle.type === 'scooter') {
-        SFX.bonk();
-        showInfo(activeVehicle.title, '叭叭！SYM JET SL 喇叭響起！');
+        SFX.scooterHorn?.();
+        showInfo(activeVehicle.title, '叭—叭—！SYM JET SL 喇叭響起！');
       } else {
-        SFX.pickup();
-        showInfo(activeVehicle.title, '叮鈴鈴！YouBike 2.0 車鈴響起！');
+        SFX.bikeBell?.();
+        showInfo(activeVehicle.title, '叮鈴～叮鈴！YouBike 2.0 金屬車鈴響起！');
       }
       return;
     }
@@ -3660,6 +3670,22 @@ function refreshVehicleHud() {
       vehHudStatusEl.textContent = '借車騎行中！騎靠近光明公園站或銀河廣場站空柱將自動還車';
     }
   }
+  const hornBtn = document.createElement('button');
+  hornBtn.type = 'button';
+  hornBtn.className = 'btn';
+  hornBtn.style.cssText = 'height:28px;padding:0 9px;font-size:11.5px;';
+  hornBtn.textContent = veh.type === 'scooter' ? '按喇叭 (Space)' : '按車鈴 (Space)';
+  hornBtn.addEventListener('click', () => {
+    if (veh.type === 'scooter') {
+      SFX.scooterHorn?.();
+      showInfo(veh.title, '叭—叭—！SYM JET SL 喇叭響起！');
+    } else {
+      SFX.bikeBell?.();
+      showInfo(veh.title, '叮鈴～叮鈴！YouBike 2.0 金屬車鈴響起！');
+    }
+  });
+  vehHudActionsEl.appendChild(hornBtn);
+
   const disBtn = document.createElement('button');
   disBtn.type = 'button';
   disBtn.className = 'btn';
@@ -3687,6 +3713,7 @@ function dismountVehicle(silent = false) {
   } else {
     chars.playerGroup.position.set(sideX, groundY, sideZ);
   }
+  if (veh.type === 'scooter') SFX.updateScooterEngine?.(0, 0, false);
   const title = veh.title;
   activeVehicle = null;
   activeVehSteer = 0;
@@ -3723,6 +3750,7 @@ function mountOrToggleVehicle(veh) {
       target: new THREE.Vector3(p.x, p.y + 1.0, p.z)
     };
   }
+  if (veh.type === 'scooter') SFX.scooterStart?.();
   refreshVehicleHud();
   if (veh.type === 'youbike' && veh.locked) {
     showInfo(
@@ -3831,6 +3859,9 @@ function updateActiveVehicle(dt) {
     }
   }
 
+  if (veh.type === 'scooter') {
+    SFX.updateScooterEngine?.(veh.speed, throttle, true);
+  }
   if (vehHudSpeedEl) {
     vehHudSpeedEl.textContent = `${Math.round(Math.abs(veh.speed) * 3.6)} km/h`;
   }
@@ -3918,18 +3949,27 @@ function animate() {
     if (camera.position.y < minGroundY) camera.position.y = minGroundY;
     if (controls.target.y < (near10F ? -0.5 : -27.8)) controls.target.y = near10F ? -0.5 : -27.8;
 
-    // Performance boost in city bird's-eye view: skip heavy per-frame shadow-map re-renders when zoomed far out!
+    // Performance boost in room-to-city transition & aerial view: disable live shadow-map rebuilds beyond 24m!
     const orbitDist = camera.position.distanceTo(controls.target);
-    renderer.shadowMap.autoUpdate = orbitDist <= 75;
+    renderer.shadowMap.autoUpdate = orbitDist <= 24;
+    window._lastOrbitDist = orbitDist;
   }
 
   // Pause heavy 3D rendering ONLY when interactive Phone/Computer iframe overlay is actually open (never during 3D pocket animation!)
   if (document.hidden || phoneOverlay?.classList.contains('open') || appModal?.classList.contains('open')) return;
 
+  window._frameTick = (window._frameTick || 0) + 1;
+  const distOut = isPlayer2Mode ? 0 : (window._lastOrbitDist || 0);
   updatePhonePocketAnim(dt);
   updateElevGlide(dt);
-  room.update(dt);
-  chars.update(dt, elapsed);
+  // Throttle detailed indoor room & character animations when zoomed far out to city scale -> silky 60 FPS zoom!
+  if (distOut <= 45) {
+    room.update(dt);
+    chars.update(dt, elapsed);
+  } else if (distOut <= 130 && (window._frameTick % 3 === 0)) {
+    room.update(dt * 3);
+    chars.update(dt * 3, elapsed);
+  }
   xmas.update(dt, elapsed, camera);
   neighborhood.update(dt, elapsed, camera);
   if (activePickupAnim) {
