@@ -384,6 +384,124 @@ export const SFX = {
     playTone(880, 0.09, 'sine', 0.08, 0.07);
     playTone(1174.6, 0.18, 'sine', 0.085, 0.16);
   },
+  // Realistic metallic YouBike 2.0 bicycle bell ("叮鈴～叮鈴！")
+  bikeBell() {
+    unlockAudio();
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const partials = [
+      { f: 1860, a: 0.11, d: 0.55 },
+      { f: 3735, a: 0.065, d: 0.42 },
+      { f: 5310, a: 0.035, d: 0.28 },
+      { f: 7180, a: 0.018, d: 0.18 }
+    ];
+    for (const hitOff of [0, 0.14]) {
+      for (const p of partials) {
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(p.f, now + hitOff);
+        g.gain.setValueAtTime(0.0001, now + hitOff);
+        g.gain.linearRampToValueAtTime(p.a, now + hitOff + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + hitOff + p.d);
+        osc.connect(g).connect(c.destination);
+        osc.start(now + hitOff);
+        osc.stop(now + hitOff + p.d + 0.02);
+      }
+    }
+  },
+  // Realistic Taiwan 125cc scooter dual-tone horn ("叭—叭—")
+  scooterHorn() {
+    unlockAudio();
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    for (const hitOff of [0, 0.17]) {
+      const dur = hitOff === 0 ? 0.12 : 0.20;
+      const filt = c.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = 1150;
+      filt.Q.value = 1.6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.001, now + hitOff);
+      g.gain.linearRampToValueAtTime(0.09, now + hitOff + 0.012);
+      g.gain.setValueAtTime(0.085, now + hitOff + dur - 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + hitOff + dur);
+      filt.connect(g).connect(c.destination);
+      for (const freq of [415, 523]) {
+        const osc = c.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + hitOff);
+        osc.connect(filt);
+        osc.start(now + hitOff);
+        osc.stop(now + hitOff + dur + 0.02);
+      }
+    }
+  },
+  // SYM Z.R.S.G. zero-delay ignition start hum
+  scooterStart() {
+    unlockAudio();
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const filt = c.createBiquadFilter();
+    const g = c.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(52, now);
+    osc.frequency.exponentialRampToValueAtTime(118, now + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.42);
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(320, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    osc.connect(filt).connect(g).connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.48);
+  },
+  // Continuous 125cc scooter engine purr modulated by speed & throttle
+  updateScooterEngine(speed, throttle, active) {
+    const c = getCtx();
+    if (!c || c.state !== 'running') return;
+    if (!active) {
+      if (this._engGain) {
+        try {
+          this._engGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.08);
+        } catch {}
+      }
+      return;
+    }
+    if (!this._engOsc) {
+      const osc = c.createOscillator();
+      const sub = c.createOscillator();
+      const filt = c.createBiquadFilter();
+      const gain = c.createGain();
+      osc.type = 'sawtooth';
+      sub.type = 'triangle';
+      filt.type = 'lowpass';
+      filt.frequency.value = 240;
+      gain.gain.value = 0.0001;
+      osc.connect(filt);
+      sub.connect(filt);
+      filt.connect(gain).connect(c.destination);
+      osc.start();
+      sub.start();
+      this._engOsc = osc;
+      this._engSub = sub;
+      this._engFilt = filt;
+      this._engGain = gain;
+    }
+    const now = c.currentTime;
+    const spd = Math.min(28, Math.abs(speed || 0));
+    const thr = Math.max(0, throttle || 0);
+    const baseFreq = 46 + spd * 3.1 + thr * 18;
+    this._engOsc.frequency.setTargetAtTime(baseFreq, now, 0.06);
+    this._engSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+    this._engFilt.frequency.setTargetAtTime(210 + spd * 24 + thr * 160, now, 0.06);
+    this._engGain.gain.setTargetAtTime(0.032 + (spd / 28) * 0.038 + thr * 0.018, now, 0.06);
+  },
   dogBark() {
     playTone(320, 0.08, 'sawtooth', 0.075, 0);
     playTone(460, 0.09, 'sawtooth', 0.07, 0.11);
