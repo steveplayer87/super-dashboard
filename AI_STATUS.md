@@ -290,7 +290,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - API：新增 Responses API chat、內建 web search、create_reminder／capture_idea／save_long_term_memory function tools、server-side instructions、memory/history/data endpoints，以及 Realtime transcription client-secret endpoint。瀏覽器透過 WebRTC 直接傳送語音至 OpenAI；永久 API key 留在 Worker Secret。
 - Worker 部署：已部署至 `https://super-dashboard-weather.jispig28.workers.dev`；最新部署版本 ID `11e66c67-d3f3-4ef0-a84c-0bbb46998d26`。D1 migration 成功。`GET /api/database/page` 回 200 HTML；未授權的 `/api/assistant/settings` 回 401；既有 `/api/weather` 回 200。
 - 版本：Web／Marketing Version 54；所有 Xcode targets Build Number 48。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致（最後同步雜湊 `63a52e184484b2200992d7b9d72fadd8bf0f2003889aebe03d9cabb0f4055553`）。
-- 驗證：Worker ES module syntax、7 個 inline JavaScript blocks、`plutil -lint`、`git diff --check` 通過。Xcode 指定 iPhone 17 Pro build 成功，v54／Build 48 簽署產物通過 codesign verify；存在專案既有 Swift／資產警告。實機安裝命令已啟動，但 devicectl 尚未回報完成；不能標記已安裝。
+- 驗證：Worker ES module syntax、7 個 inline JavaScript blocks、`plutil -lint`、`git diff --check` 通過。Xcode 指定 iPhone 17 Pro build 成功，v54／Build 48 簽署產物通過 codesign verify；存在專案既有 Swift／資產警告。實機安裝成功：`devicectl` 回報 App installed，bundle ID `com.steveplayer87.superdashboard`，安裝於 iPhone 17 Pro（阿鵝五號）。未啟動 App，尚未做實機畫面驗收。
 - 安全／待完成：Cloudflare 已部署但尚未確認 `OPENAI_API_KEY` 與 `DASHBOARD_ACCESS_TOKEN` secrets 已設定；使用者需在安全 Terminal 提示輸入 OpenAI Platform 建立的 API key，並把終端機產生的 Dashboard access token 輸入 App 的「超級標板 → 資料庫」設定。未設定前聊天／語音 API 會拒絕或回報未設定。
 - 功能限制：提醒目前可寫入 D1 並回報建立結果，尚未整合排程觸發與 iOS 推播／本機通知。語音辨識使用 `gpt-live-transcribe`；尚待 API key 設定後實際測試即時字幕與麥克風權限。
 - 下一步：完成兩個 Wrangler secrets；確認 iPhone 17 Pro v54／Build 48 安裝狀態；再測試聊天、網路搜尋、建立想法、建立提醒、記憶 CRUD、歷史讀取、資料庫網頁更新及即時語音。
