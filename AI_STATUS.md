@@ -294,3 +294,11 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 安全／待完成：Cloudflare 已部署但尚未確認 `OPENAI_API_KEY` 與 `DASHBOARD_ACCESS_TOKEN` secrets 已設定；使用者需在安全 Terminal 提示輸入 OpenAI Platform 建立的 API key，並把終端機產生的 Dashboard access token 輸入 App 的「超級標板 → 資料庫」設定。未設定前聊天／語音 API 會拒絕或回報未設定。
 - 功能限制：提醒目前可寫入 D1 並回報建立結果，尚未整合排程觸發與 iOS 推播／本機通知。語音辨識使用 `gpt-live-transcribe`；尚待 API key 設定後實際測試即時字幕與麥克風權限。
 - 下一步：完成兩個 Wrangler secrets；確認 iPhone 17 Pro v54／Build 48 安裝狀態；再測試聊天、網路搜尋、建立想法、建立提醒、記憶 CRUD、歷史讀取、資料庫網頁更新及即時語音。
+
+## 2026-12-14 語音輸入修正
+- 修正 WebRTC 語音停止流程：停止錄音時先送出 `input_audio_buffer.commit`，等待最終 transcription completed 事件，不再直接關閉連線造成尾段文字遺失。
+- 即時 transcript 改為累積 delta，完成後寫入聊天輸入框並觸發 input event。
+- 加入錄音中紅色呼吸動畫與整理尾段語音時的處理狀態動畫。
+- 語音完成後保留文字供使用者編輯，再由既有聊天送出流程傳送。
+- 已通過前端 JavaScript `node --check`、`npx cap sync ios`、iOS generic Debug build。
+- 尚需在實機驗證：連續重複詞尾段辨識、停止後最終文字事件，以及送出聊天。
