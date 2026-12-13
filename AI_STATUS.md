@@ -1,20 +1,17 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-13T23:27:53+08:00（Asia/Taipei）
+> 最後更新：2026-12-14T00:46:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
-## 0. 最新交付狀態（2026-12-13，v53 / Build 47）
+## 0. 最新整合版本（2026-12-14，v58 / Build 50）
 
-- 本輪以遠端 main 基準 aeabe15b8c6e1975ba850b087999607f779845af 建立獨立 worktree／分支 fix/ios-launcher-photo-ux；原本使用者工作區的既有修改與未追蹤資料均未碰觸。 功能提交 e1991d16e292b95353889b002f796d42cfe2b9d8 已推送至 origin/main，推送後遠端 SHA 比對一致。
-- Dynamic Island 啟動器依參考圖修正為十個外部 App：Gemini、Safari、Spotify、LINE、Google 地圖、ChatGPT、米家、Notion、照片、皮克敏；全部改用 Live Activity Link 直接交給 iOS 開啟，不經超級儀表板中介頁。
-- 米家、皮克敏圖示素材改用語意明確的 AppLauncherMiHome、AppLauncherPikmin 資產名稱；修正舊 Defender／阿鵝管家標籤與特殊內部頁面動作。
-- 啟動器建立 Live Activity 後，補上既有 expandQuickCopyIsland() 提醒更新流程；系統日常時間使用 TimelineView 每秒更新時、分、秒。
-- 相片檢視器改為單純 scale 縮放；移除縮放時工具列淡出；上方標題與底部功能列留在媒體容器外，不隨水平滑動位移。水平滑動達畫面寬度一半才預覽更新日期／地點並切換；垂直上滑 60px 開啟資訊面板，下滑 60px 關閉／收合。
-- 移除相片檢視器資訊 i 按鈕；上滑資訊面板提供「地圖／相機／詳細資料」三個入口。地圖使用相片座標或地點文字，相機回到原生相機入口，詳細資料定位到後設資料區。
-- 版本同步：APP_VERSION／公告／系統資訊／Xcode MARKETING_VERSION = 53；CURRENT_PROJECT_VERSION = 47。
-- 驗證：6 個 inline JavaScript 區塊 node --check 通過；Swift parser、plutil -lint、git diff --check 通過；npx cap sync ios 完成且 www/index.html 與 Capacitor 載入副本 SHA-256 相同；iPhone 17 Pro Simulator Xcode build 成功（Build 47）。
-- Simulator 的 ActivityKit 日誌確認啟動器 Live Activity 已建立，WidgetRenderer 已取得 Dynamic Island expanded view collection；Simulator 的系統畫面擷取未能穩定呈現展開中的 Dynamic Island 畫面。Safari 的 x-safari-https URL 已在 Simulator 確認啟動 MobileSafari；Simulator 未安裝第三方 App，米家、皮克敏等目標 App 的實際跳轉仍需在使用者 iPhone 上驗證。
-- 下一步：在使用者 iPhone 上確認十個 App 的跳轉、Dynamic Island 展開與三次每日自動重啟；再以真實相片／Live Photo 驗收相片庫手勢與記憶體表現。
+- 整合基底：`origin/main`（含 v53 iOS 修正及 v75 虛擬房間更新）。
+- 已合併：`feat/super-board-assistant-mvp`，納入 v54/v55 超級標板助理、Cloudflare D1 資料服務、Apple 原生繁體中文語音聽寫、Markdown 回覆與房間返回主畫面。
+- 保留：十格 Dynamic Island App 啟動器、系統秒數時鐘、啟動器捷徑、PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源及原生相機橋接。
+- Cloudflare：D1 遠端 migration 狀態為無待套用項目；Worker 已部署，版本 ID `09cfdd78-668c-4511-aed3-1960e860ff61`。資料庫頁 API 回 200、助理未授權請求正確回 401、CORS preflight 回 200。
+- 版本同步：Web `APP_VERSION`／更新公告／Xcode `MARKETING_VERSION` = 58；所有 Xcode targets `CURRENT_PROJECT_VERSION` = 50。
+- 相片庫架構註記：目前整合來源可確認的是 Web PhotoVault 搭配 iOS 原生 PhotoKit／相機橋接；沒有獨立 SwiftUI 相片庫整頁原始碼，不將既有原生匯入／相機橋接誤標為整頁原生化。
+- 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Worker ES module syntax、Swift parser、`plutil -lint`、`git diff --check` 通過；Capacitor Web 載入副本與 `www/index.html` SHA-256 一致；iOS generic Debug build 成功，產物為 v58／Build 50。`cap sync` 的 Web copy 成功，但 plugin update 階段因隔離 worktree 未安裝 Node 相依套件而未完成；Xcode 以既有 Swift Package Manager 依賴完成建置。
 
 ## 1. 專案目標
 

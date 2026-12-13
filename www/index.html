@@ -5722,7 +5722,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v55 · iOS 原生語音、Markdown 與房間返回修正</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v58 · 超級標板助理、原生語音與相片庫整合</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6705,8 +6705,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v55</h2>
+    <h2 id="updateNotesTitle">已更新至 v58</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>整合更新（v58）</strong><ul><li>整合超級標板 GPT 助理、Cloudflare D1 對話／記憶／提醒資料與資料庫入口</li><li>整合 Apple 原生 iOS 繁體中文語音聽寫、助理 Markdown 顯示與房間返回主畫面控制</li><li>保留十格 Dynamic Island App 啟動器、系統秒數時鐘與快捷啟動捷徑</li><li>整合既有 PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源與原生相機橋接</li><li>以目前遠端主線的 v75 虛擬房間內容為基礎，避免舊工作目錄覆蓋較新的場景更新</li></ul></div>
       <div class="update-notes-group"><strong>新增與修正（v55）</strong><ul><li>超級快捷鍵新增 Apple 原生 iOS 語音辨識，啟動後直接開始繁體中文聽寫</li><li>3D 虛擬房間新增返回主畫面控制</li><li>超級標板助理回覆支援 Markdown 格式</li><li>保留相片庫既有 Swift 原生相片匯入、媒體讀取與相機橋接</li></ul></div>
       <div class="update-notes-group"><strong>新增（v54）</strong><ul><li>首頁改為「超級標板」GPT 助理，整合聊天、語音輸入、預設指令、長期記憶與對話紀錄</li><li>新增 Cloudflare D1 後端，集中儲存對話、提醒、想法與長期記憶</li><li>資料庫分頁改為載入後端即時提供的網頁，支援更新網頁內容</li><li>原有快捷項目、捷徑與虛擬房間保留為次級入口</li></ul></div>
       <div class="update-notes-group"><strong>新增與修正（v53）</strong><ul><li>Dynamic Island 十格 App 啟動器修正：米家與皮克敏直達正確 App，更新十個圖示與啟動網址</li><li>相片檢視器改為單純縮放；上下工具列固定，水平滑動過半才更新日期與地點</li><li>向上滑動開啟地點、相機與詳細資料面板；下滑關閉門檻降低並移除資訊 i 按鈕</li><li>動態島新增十格 App 快速啟動器，採兩排五欄、使用參考圖 App 圖示，並加入系統本地時間秒數顯示</li><li>新增「啟動 App 快速啟動器」捷徑動作，可由個人自動化重新啟動 Live Activity</li><li>相片庫升級媒體資料分層：列表只載入縮圖與後設資料，原圖／影片在檢視時才讀取，關閉後釋放記憶體</li><li>舊相片資料逐筆遷移至獨立媒體儲存區，移除完整 Base64 原圖的 localStorage 重複快取</li></ul></div>
@@ -8870,7 +8871,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v55';
+  var APP_VERSION = 'v58';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
