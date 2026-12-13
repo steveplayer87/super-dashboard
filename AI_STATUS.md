@@ -280,3 +280,17 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 綠色盾牌圖示暫標為 Defender，但啟動 URL scheme 尚未確認，該格先保持停用。
 - 個人自動化需在 iPhone「捷徑」App 手動建立；三次／日相隔 8 小時沒有緩衝，若要降低 Live Activity 中斷機率，四次／日較穩妥。
 - 真正 Dynamic Island 展開、各 App Universal Link 是否在該手機直接交給已安裝 App，以及自動化背景重啟，需在實機驗收。
+
+
+## v54 / Build 48｜超級標板 GPT 助理 MVP（2026-12-13）
+
+- 工作區：隔離 worktree `/private/tmp/super-dashboard-assistant-mvp`，分支 `feat/super-board-assistant-mvp`，基於 `origin/main` `9a1d07f`。原始 `/Users/steveplayer87/Projects/super-dashboard` 的未提交修改及未追蹤資料完整保留，未被覆蓋或納入本次提交。
+- UI：首頁 Dashboard 預設顯示「超級標板」GPT 助理；新增聊天、語音輸入入口、預設指令、長期記憶、資料庫管理、對話紀錄；原有虛擬房間與快捷項目／捷徑改為次級入口。資料庫分頁改為載入 Cloudflare Worker 提供的後端 HTML。
+- 後端：沿用 `super-dashboard-weather` Worker，新增 D1 binding `DB`；建立 D1 `super-dashboard-assistant`（APAC，ID `f64ac59a-876d-412a-9c62-901ec93a000b`）並成功套用 `0001_superboard_assistant.sql`。Schema 包含 assistant_settings、conversations、messages、memories、assistant_items（reminder／idea）、database_page。
+- API：新增 Responses API chat、內建 web search、create_reminder／capture_idea／save_long_term_memory function tools、server-side instructions、memory/history/data endpoints，以及 Realtime transcription client-secret endpoint。瀏覽器透過 WebRTC 直接傳送語音至 OpenAI；永久 API key 留在 Worker Secret。
+- Worker 部署：已部署至 `https://super-dashboard-weather.jispig28.workers.dev`；最新部署版本 ID `11e66c67-d3f3-4ef0-a84c-0bbb46998d26`。D1 migration 成功。`GET /api/database/page` 回 200 HTML；未授權的 `/api/assistant/settings` 回 401；既有 `/api/weather` 回 200。
+- 版本：Web／Marketing Version 54；所有 Xcode targets Build Number 48。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致（最後同步雜湊 `63a52e184484b2200992d7b9d72fadd8bf0f2003889aebe03d9cabb0f4055553`）。
+- 驗證：Worker ES module syntax、7 個 inline JavaScript blocks、`plutil -lint`、`git diff --check` 通過。Xcode 指定 iPhone 17 Pro build 成功，v54／Build 48 簽署產物通過 codesign verify；存在專案既有 Swift／資產警告。實機安裝命令已啟動，但 devicectl 尚未回報完成；不能標記已安裝。
+- 安全／待完成：Cloudflare 已部署但尚未確認 `OPENAI_API_KEY` 與 `DASHBOARD_ACCESS_TOKEN` secrets 已設定；使用者需在安全 Terminal 提示輸入 OpenAI Platform 建立的 API key，並把終端機產生的 Dashboard access token 輸入 App 的「超級標板 → 資料庫」設定。未設定前聊天／語音 API 會拒絕或回報未設定。
+- 功能限制：提醒目前可寫入 D1 並回報建立結果，尚未整合排程觸發與 iOS 推播／本機通知。語音辨識使用 `gpt-live-transcribe`；尚待 API key 設定後實際測試即時字幕與麥克風權限。
+- 下一步：完成兩個 Wrangler secrets；確認 iPhone 17 Pro v54／Build 48 安裝狀態；再測試聊天、網路搜尋、建立想法、建立提醒、記憶 CRUD、歷史讀取、資料庫網頁更新及即時語音。

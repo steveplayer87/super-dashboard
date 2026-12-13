@@ -4752,6 +4752,24 @@
 
     <!-- ===== 頁面一:儀錶板 ===== -->
     <div class="page" id="page-dashboard">
+      <section id="superboard-assistant" class="superboard-assistant">
+        <div class="superboard-heading"><div><div class="superboard-eyebrow">PERSONAL AI WORKSPACE</div><h1>超級標板</h1><p>你的個人助理與知識入口</p></div><div class="superboard-status"><span class="superboard-status-dot"></span>已連線介面</div></div>
+        <div class="superboard-chat-card">
+          <div class="superboard-chat-top"><div class="superboard-avatar"><i data-lucide="sparkles"></i></div><div class="superboard-chat-title"><strong>GPT 助理</strong><span>可以聊天、記錄想法、建立提醒與搜尋資訊</span></div><button class="superboard-icon-btn" id="sbHistoryBtn" aria-label="對話紀錄" title="對話紀錄"><i data-lucide="history"></i></button></div>
+          <div id="sbMessages" class="superboard-messages"><div class="sb-welcome"><div class="sb-welcome-icon"><i data-lucide="message-circle"></i></div><strong>今天有什麼想處理的？</strong><span>直接說出來即可，不需要先分類。</span><div class="sb-suggestions"><button type="button" data-prompt="幫我整理一下今天要做的事">整理今天</button><button type="button" data-prompt="記住一個想法：">記錄想法</button><button type="button" data-prompt="幫我查一下">搜尋研究</button></div></div></div>
+          <div class="sb-composer"><textarea id="sbInput" rows="1" placeholder="傳送訊息給超級助理…"></textarea><div class="sb-composer-actions"><button type="button" class="superboard-icon-btn" id="sbVoiceBtn" aria-label="語音輸入" title="語音輸入"><i data-lucide="mic"></i></button><span id="sbVoiceStatus" class="sb-voice-status"></span><button type="button" class="sb-send-btn" id="sbSendBtn" aria-label="傳送訊息"><i data-lucide="arrow-up"></i></button></div></div>
+          <div id="sbLiveTranscript" class="sb-live-transcript" aria-live="polite"></div>
+        </div>
+        <div class="superboard-tools-grid">
+          <button type="button" class="sb-tool" data-panel="instructions"><span class="sb-tool-icon violet"><i data-lucide="sliders-horizontal"></i></span><span><b>預設指令</b><small>調整助理行為</small></span><i data-lucide="chevron-right"></i></button>
+          <button type="button" class="sb-tool" data-panel="memory"><span class="sb-tool-icon teal"><i data-lucide="brain"></i></span><span><b>長期記憶</b><small>管理重要資訊</small></span><i data-lucide="chevron-right"></i></button>
+          <button type="button" class="sb-tool" data-panel="data"><span class="sb-tool-icon amber"><i data-lucide="database"></i></span><span><b>資料庫</b><small>管理儲存內容</small></span><i data-lucide="chevron-right"></i></button>
+          <button type="button" class="sb-tool" data-panel="history"><span class="sb-tool-icon blue"><i data-lucide="messages-square"></i></span><span><b>對話紀錄</b><small>延續之前的對話</small></span><i data-lucide="chevron-right"></i></button>
+        </div>
+        <div class="superboard-secondary-actions"><button type="button" id="sbOpenRoom"><i data-lucide="box"></i> 虛擬房間</button><button type="button" id="sbOpenQuick"><i data-lucide="grid-2x2"></i> 快捷項目與捷徑</button></div>
+        <div id="sbPanel" class="sb-panel" hidden><div class="sb-panel-head"><strong id="sbPanelTitle">設定</strong><button type="button" id="sbPanelClose" class="superboard-icon-btn" aria-label="關閉"><i data-lucide="x"></i></button></div><div id="sbPanelBody"></div></div>
+      </section>
+      <div id="superboard-legacy-tools" hidden>
       <div class="section">
         <div class="section-title"><span class="section-icon teal" id="iconCopySection"></span>快捷項目</div>
         <div class="grid" id="copyGrid"></div>
@@ -4806,24 +4824,13 @@
     </div>
 
 
+      </div>
+    </div>
+
     <!-- ===== 頁面二：資料庫 ===== -->
     <div class="page" id="page-database" style="display:none;">
-      <div class="database-toolbar">
-        <div><h1 class="database-title">資料庫</h1><div class="database-subtitle">資料以通用 JSON 格式保存在本機；可匯入 webhook 回應，不會將 HTML 當網頁執行。</div></div>
-        <button type="button" class="btn done" id="databaseAddBtn" style="min-height:40px;">新增</button>
-      </div>
-      <div class="database-config">
-        <div style="font-size:12px;font-weight:750;color:var(--text);">外部資料來源</div>
-        <div style="font-size:10.5px;color:var(--text-muted);margin:4px 0 8px;line-height:1.45;">填入回傳 JSON 陣列或 { "items": [...] } 的 HTTPS webhook。同步內容會先寫入本機。</div>
-        <input class="database-input" id="databaseEndpoint" type="url" placeholder="https://your-worker.example/api/database/items">
-        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
-          <button type="button" class="btn" id="databaseSaveEndpoint">儲存來源</button>
-          <button type="button" class="btn" id="databaseSyncNow">立即同步</button>
-          <span id="databaseSyncStatus" style="font-size:10px;color:var(--text-muted);"></span>
-        </div>
-      </div>
-      <div id="databaseRecords" aria-live="polite"></div>
-      <div id="databaseEmpty" class="database-config" style="text-align:center;color:var(--text-muted);font-size:12px;">尚無資料。可新增 JSON 紀錄，或設定 webhook 後同步。</div>
+      <div class="database-remote-head"><div><h1 class="database-title">資料庫</h1><div class="database-subtitle">由 Cloudflare 後端即時提供頁面與資料</div></div><button type="button" class="superboard-icon-btn" id="databaseReloadBtn" aria-label="重新載入"><i data-lucide="refresh-cw"></i></button></div>
+      <iframe id="databaseRemoteFrame" title="超級標板資料庫" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-downloads" src="about:blank"></iframe>
     </div>
 
     <!-- ===== 頁面三：相片庫 ===== -->
@@ -5717,7 +5724,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v53 · Dynamic Island App 直啟與相片檢視手勢修正</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v54 · 超級標板 GPT 助理與雲端資料庫</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6064,7 +6071,7 @@
 
 
   <nav class="tabbar">
-    <button type="button" class="tab active" data-tab="dashboard" id="tabBtnDashboard" onclick="window.switchPage('dashboard')"><span class="icon" id="tabIconDashboard"></span><span class="txt">儀錶板</span></button>
+    <button type="button" class="tab active" data-tab="dashboard" id="tabBtnDashboard" onclick="window.switchPage('dashboard')"><span class="icon" id="tabIconDashboard"></span><span class="txt">標板</span></button>
     <button type="button" class="tab" data-tab="database" id="tabBtnDatabase" onclick="window.switchPage('database')"><span class="icon" id="tabIconDatabase"></span><span class="txt">資料庫</span></button>
     <button type="button" class="tab" data-tab="photos" id="tabBtnPhotos" onclick="window.switchPage('photos')"><span class="icon" id="tabIconPhotos"></span><span class="txt">相片庫</span></button>
     <button type="button" class="tab" data-tab="finance" id="tabBtnFinance" onclick="window.switchPage('finance')"><span class="icon" id="tabIconFinance"></span><span class="txt">財務</span></button>
@@ -6700,8 +6707,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v53</h2>
+    <h2 id="updateNotesTitle">已更新至 v54</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>新增（v54）</strong><ul><li>首頁改為「超級標板」GPT 助理，整合聊天、語音輸入、預設指令、長期記憶與對話紀錄</li><li>新增 Cloudflare D1 後端，集中儲存對話、提醒、想法與長期記憶</li><li>資料庫分頁改為載入後端即時提供的網頁，支援更新網頁內容</li><li>原有快捷項目、捷徑與虛擬房間保留為次級入口</li></ul></div>
       <div class="update-notes-group"><strong>新增與修正（v53）</strong><ul><li>Dynamic Island 十格 App 啟動器修正：米家與皮克敏直達正確 App，更新十個圖示與啟動網址</li><li>相片檢視器改為單純縮放；上下工具列固定，水平滑動過半才更新日期與地點</li><li>向上滑動開啟地點、相機與詳細資料面板；下滑關閉門檻降低並移除資訊 i 按鈕</li><li>動態島新增十格 App 快速啟動器，採兩排五欄、使用參考圖 App 圖示，並加入系統本地時間秒數顯示</li><li>新增「啟動 App 快速啟動器」捷徑動作，可由個人自動化重新啟動 Live Activity</li><li>相片庫升級媒體資料分層：列表只載入縮圖與後設資料，原圖／影片在檢視時才讀取，關閉後釋放記憶體</li><li>舊相片資料逐筆遷移至獨立媒體儲存區，移除完整 Base64 原圖的 localStorage 重複快取</li></ul></div>
       <div class="update-notes-group"><strong>修正（v51）</strong><ul><li>修正第一人稱模式點擊時未從畫面正中央十字準星發射射線的問題（鎖定游標與移動點擊皆準確對應十字中心，瞄準可互動物件時十字會亮藍提示）</li><li>微調玄關木櫃上紅色復古電話與大便玩偶的高度與尺寸，確保服貼櫃面且大便眼睛朝外端正站立</li></ul></div>
       <div class="update-notes-group"><strong>更新（v50）</strong><ul><li>阿鵝客廳籠子重製：低矮黑鐵欄杆、黃底盤、護城河吊橋式前門與綠白重力飲水器，點外面地板可叫阿鵝走出籠子，修正腳穿模並加快吃飼料速度</li><li>電梯梯廳與車廂貼圖升級：參考圖腰板牆面、黑花崗岩門框、滅火器、米白與黑色大理石地板、僅正面鏡面、修正閃爍並加入開門 5 秒自動關閉</li><li>全室與細節修復：門把區域可開門、電視花圈翻正、玄關大便端正與電話服貼、下層櫃門可開啟、水晶吊燈僅上方燈泡亮橘燈、洗手檯水龍頭可流水、陽台新增仙人掌、全戶統一白瓷磚與西側外牆瓷磚補回</li><li>體驗升級：第一人稱從當前畫面原地進入、燈光狀態自動儲存、電視再增 2 台、手機版維持橫向控制列、貼貼紙新增縮放滑桿、走過去拿起物品（區分黏土人與第一人稱手）、純水平旋轉且放下後自動退出拿取模式</li></ul></div>
@@ -7438,7 +7446,7 @@ window.switchPage = function(page) {
     if (page === 'more') {
       window.showMoreSubView('hub');
     }
-    if (page === 'database' && typeof window.syncDashboardDatabase === 'function') window.syncDashboardDatabase();
+    if (page === 'database' && typeof window.loadSuperBoardDatabasePage === 'function') window.loadSuperBoardDatabasePage();
     if (page === 'finance' && typeof renderFinance === 'function') {
       renderFinance();
     }
@@ -7449,7 +7457,7 @@ window.switchPage = function(page) {
       t.classList.toggle('active', t.dataset.tab === (page === 'wallet' ? 'finance' : page));
     });
     var brandTitle = document.getElementById('brandTitle');
-    if (brandTitle) brandTitle.textContent = page === 'wallet' ? '超級錢包' : (page === 'database' ? '資料庫' : (page === 'photos' ? '相片庫' : (page === 'finance' ? '財務' : '超級儀錶板')));
+    if (brandTitle) brandTitle.textContent = page === 'wallet' ? '超級錢包' : (page === 'database' ? '資料庫' : (page === 'photos' ? '相片庫' : (page === 'finance' ? '財務' : '超級標板')));
     if (typeof window._updateAddCardBtnVisibility === 'function') {
       window._updateAddCardBtnVisibility();
     }
@@ -8863,7 +8871,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v53';
+  var APP_VERSION = 'v54';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -16097,7 +16105,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   }
 
   function syncVrHomeVisibility(page) {
-    var active = (page || 'dashboard') === 'dashboard';
+    var active = (page || 'dashboard') === 'room';
     document.body.classList.toggle('vr-home-active', active);
     if (!active) setDrawerOpen(false);
     if (active && frame && !frame.getAttribute('src')) {
@@ -16141,6 +16149,28 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 })();
 </script>
 
+\n<style id="superboard-assistant-style">
+#superboard-assistant{max-width:760px;margin:0 auto;padding:4px 0 22px;color:var(--text);}
+.superboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 2px 18px}.superboard-eyebrow{font-size:9px;letter-spacing:1.8px;color:var(--teal);font-weight:800}.superboard-heading h1{font-size:25px;line-height:1.2;margin:5px 0 4px;font-weight:850;letter-spacing:-.5px}.superboard-heading p{font-size:11px;color:var(--text-muted);margin:0}.superboard-status{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text-muted);white-space:nowrap;padding:7px 9px;border:1px solid var(--border);border-radius:99px}.superboard-status-dot{width:6px;height:6px;border-radius:50%;background:#38c995;box-shadow:0 0 8px #38c995}.superboard-chat-card{background:linear-gradient(160deg,rgba(41,56,77,.62),rgba(18,26,40,.96));border:1px solid rgba(148,163,184,.2);border-radius:20px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.18)}.superboard-chat-top{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid rgba(148,163,184,.14)}.superboard-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#d7c4ff;background:rgba(139,92,246,.17)}.superboard-avatar svg{width:19px;height:19px}.superboard-chat-title{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.superboard-chat-title strong{font-size:13px}.superboard-chat-title span{font-size:10px;color:var(--text-muted);line-height:1.35}.superboard-icon-btn{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.035);color:var(--text);cursor:pointer}.superboard-icon-btn svg{width:17px;height:17px}.superboard-messages{height:min(43vh,390px);min-height:230px;overflow:auto;padding:16px 13px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}.sb-welcome{margin:auto;display:flex;align-items:center;flex-direction:column;text-align:center;gap:8px;padding:20px 8px}.sb-welcome-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:rgba(63,169,164,.12);color:var(--teal)}.sb-welcome-icon svg{width:23px;height:23px}.sb-welcome strong{font-size:15px}.sb-welcome>span{font-size:11px;color:var(--text-muted)}.sb-suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:8px}.sb-suggestions button{border:1px solid var(--border);border-radius:99px;background:rgba(255,255,255,.035);color:var(--text);font-size:10px;padding:8px 11px;min-height:34px}.sb-message{max-width:88%;padding:10px 12px;border-radius:14px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.sb-message.user{align-self:flex-end;background:rgba(63,169,164,.18);border:1px solid rgba(63,169,164,.24)}.sb-message.assistant{align-self:flex-start;background:rgba(255,255,255,.055);border:1px solid var(--border)}.sb-message small{display:block;margin-top:5px;color:var(--text-muted);font-size:9px}.sb-composer{margin:0 11px 11px;border:1px solid rgba(148,163,184,.25);background:rgba(5,10,20,.36);border-radius:16px;padding:8px 8px 7px}.sb-composer textarea{display:block;width:100%;min-height:38px;max-height:120px;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13px;line-height:1.5;padding:5px 5px 8px;box-sizing:border-box}.sb-composer-actions{display:flex;align-items:center;gap:8px}.sb-composer-actions .superboard-icon-btn{border:0;background:transparent;width:34px;height:34px;flex-basis:34px}.sb-voice-status{flex:1;min-width:0;font-size:10px;color:var(--teal)}.sb-send-btn{width:36px;height:36px;border:0;border-radius:12px;background:var(--teal);color:#06191a;display:grid;place-items:center;cursor:pointer}.sb-send-btn svg{width:18px;height:18px}.sb-live-transcript{padding:0 14px 9px;font-size:10px;color:var(--teal);min-height:0}.superboard-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.sb-tool{min-width:0;display:flex;align-items:center;gap:9px;text-align:left;padding:11px 10px;border:1px solid var(--border);border-radius:15px;background:var(--panel);color:var(--text);min-height:65px;cursor:pointer}.sb-tool>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.sb-tool b{font-size:11.5px;white-space:nowrap}.sb-tool small{font-size:9.5px;color:var(--text-muted);white-space:nowrap}.sb-tool>svg{width:14px;height:14px;flex-shrink:0;color:var(--text-muted)}.sb-tool-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px}.sb-tool-icon svg{width:17px;height:17px}.sb-tool-icon.violet{background:rgba(139,92,246,.15);color:#b69aff}.sb-tool-icon.teal{background:rgba(45,190,170,.14);color:#52d7c4}.sb-tool-icon.amber{background:rgba(245,158,11,.14);color:#fbbf24}.sb-tool-icon.blue{background:rgba(59,130,246,.15);color:#7eb4ff}.superboard-secondary-actions{display:flex;gap:9px;margin-top:12px}.superboard-secondary-actions button{min-width:0;flex:1;min-height:42px;display:flex;justify-content:center;align-items:center;gap:7px;border:1px solid var(--border);border-radius:13px;background:transparent;color:var(--text);font-size:11px;font-weight:700}.superboard-secondary-actions svg{width:15px;height:15px}.sb-panel{margin-top:12px;border:1px solid var(--border);border-radius:16px;background:var(--panel);padding:13px}.sb-panel[hidden]{display:none}.sb-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sb-panel-head strong{font-size:13px}.sb-field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.sb-field label{font-size:10px;color:var(--text-muted)}.sb-field textarea,.sb-field input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px;font:inherit;font-size:12px;outline:none}.sb-field textarea{min-height:100px;resize:vertical}.sb-panel-action{min-height:38px;padding:0 13px;border:1px solid var(--border);border-radius:10px;background:rgba(63,169,164,.13);color:var(--text);font-size:11px;font-weight:700}.sb-list-row{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid var(--border);font-size:11px}.sb-list-row:last-child{border-bottom:0}.sb-list-row span{flex:1;min-width:0;overflow-wrap:anywhere}.sb-list-row button{border:0;background:transparent;color:#ef8585;padding:4px}.sb-list-empty{font-size:11px;color:var(--text-muted);padding:14px 0}.sb-record-list{max-height:260px;overflow:auto}.sb-live-transcript:not(:empty){min-height:24px}.database-remote-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 12px}.database-remote-head>div{min-width:0}#databaseRemoteFrame{width:100%;height:calc(100dvh - 190px);min-height:420px;border:1px solid var(--border);border-radius:15px;background:#101827}#superboard-legacy-tools{padding-top:12px}body.vr-home-active #superboard-assistant{display:none!important}body.vr-home-active #superboard-legacy-tools{display:block!important}body.vr-home-active.vr-drawer-open #superboard-assistant{display:none!important}body.vr-home-active.vr-drawer-open #superboard-legacy-tools{display:block!important}@media(max-width:380px){.superboard-heading h1{font-size:22px}.superboard-tools-grid{gap:7px}.sb-tool{padding:9px 8px;gap:7px}.sb-tool-icon{width:30px;height:30px;flex-basis:30px}.sb-tool b{font-size:10.5px}.sb-tool small{font-size:9px}.superboard-secondary-actions button{font-size:10px}}
+</style>\n
+\n<script id="superboard-assistant-script">
+(function(){
+'use strict';
+var API='https://super-dashboard-weather.jispig28.workers.dev',TOKEN_KEY='superboard_access_token_v1',CONV_KEY='superboard_conversation_v1',convId=null,recognition=null,recorder=null;
+function el(id){return document.getElementById(id)}function token(){try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}}function headers(extra){return Object.assign({'Content-Type':'application/json','Authorization':'Bearer '+token()},extra||{})}function safe(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}function status(t){var n=el('sbVoiceStatus');if(n)n.textContent=t||''}function drawIcons(){document.querySelectorAll('#superboard-assistant [data-lucide]').forEach(function(node){var name=node.getAttribute('data-lucide'),aliases={'history':'clock','message-circle':'bot','mic':'zap','arrow-up':'arrow-right','sliders-horizontal':'settings','brain':'lightbulb','database':'clipboard','messages-square':'clipboard','box':'package','grid-2x2':'layout-dashboard','refresh-cw':'loader-2'};if(typeof window.icon==='function')node.innerHTML=window.icon(aliases[name]||name);else if(typeof icon==='function')node.innerHTML=icon(aliases[name]||name)})}
+function message(role,text){var host=el('sbMessages');if(!host)return;var welcome=host.querySelector('.sb-welcome');if(welcome)welcome.remove();var node=document.createElement('div');node.className='sb-message '+role;node.textContent=text;host.appendChild(node);host.scrollTop=host.scrollHeight;return node}
+function openPanel(name){var panel=el('sbPanel'),body=el('sbPanelBody'),title=el('sbPanelTitle');if(!panel||!body)return;panel.hidden=false;var views={instructions:['預設指令','<div class="sb-field"><label>助理預設指令</label><textarea id="sbInstructions" placeholder="設定助理的語氣、規則與工作方式…"></textarea></div><button class="sb-panel-action" id="sbSaveInstructions">儲存至後端</button>'],memory:['長期記憶','<div class="sb-field"><label>新增一筆長期記憶</label><textarea id="sbMemoryInput" placeholder="例如：我目前的專案方向、偏好或重要背景…"></textarea></div><button class="sb-panel-action" id="sbAddMemory">儲存記憶</button><div class="sb-record-list" id="sbMemoryList"></div>'],data:['資料庫','<div class="sb-field"><label>後端資料庫內容</label><div class="sb-record-list" id="sbDataList"></div></div><div class="sb-field"><label>存取金鑰（僅儲存在本機）</label><input id="sbAccessToken" type="password" autocomplete="off" placeholder="Worker 存取金鑰"></div><button class="sb-panel-action" id="sbSaveToken">儲存連線設定</button><div class="sb-field"><label>資料庫網頁 HTML（儲存後會由後端直接提供）</label><textarea id="sbPageHtml" placeholder="可貼上自訂 HTML 網頁內容…"></textarea></div><button class="sb-panel-action" id="sbSavePageHtml">更新後端網頁</button>'],history:['對話紀錄','<div class="sb-record-list" id="sbHistoryList"></div>']};var v=views[name]||views.data;title.textContent=v[0];body.innerHTML=v[1];if(name==='instructions')loadInstructions();if(name==='memory')loadMemories();if(name==='data')loadData();if(name==='history')loadHistory();if(name==='instructions')el('sbSaveInstructions').onclick=saveInstructions;if(name==='memory')el('sbAddMemory').onclick=addMemory;if(name==='data'){el('sbAccessToken').value=token();el('sbSaveToken').onclick=function(){localStorage.setItem(TOKEN_KEY,el('sbAccessToken').value.trim());alert('連線設定已儲存');loadData()};el('sbSavePageHtml').onclick=async function(){try{await api('/api/database/page',{method:'PUT',body:JSON.stringify({html:el('sbPageHtml').value})});alert('後端網頁已更新')}catch(e){alert(e.message)}};api('/api/database/page-source').then(function(d){el('sbPageHtml').value=d.html||''}).catch(function(){})}drawIcons()}
+async function api(path,opts){if(!token())throw Error('請先到「資料庫」設定 Worker 存取金鑰');var r=await fetch(API+path,Object.assign({headers:headers(),cache:'no-store'},opts||{}));var data=await r.json().catch(function(){return {}});if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}
+async function loadInstructions(){try{var d=await api('/api/assistant/settings');el('sbInstructions').value=d.instructions||''}catch(e){el('sbInstructions').value='';status(e.message)}}async function saveInstructions(){try{await api('/api/assistant/settings',{method:'PUT',body:JSON.stringify({instructions:el('sbInstructions').value})});alert('預設指令已儲存')}catch(e){alert(e.message)}}
+async function loadMemories(){var host=el('sbMemoryList');try{var d=await api('/api/assistant/memories');host.innerHTML=d.items.length?d.items.map(function(x){return '<div class="sb-list-row" data-id="'+safe(x.id)+'"><span>'+safe(x.content)+'</span><button type="button" data-delete-memory="'+safe(x.id)+'">刪除</button></div>'}).join(''):'<div class="sb-list-empty">目前沒有長期記憶</div>';host.onclick=async function(e){var b=e.target.closest('[data-delete-memory]');if(!b)return;await api('/api/assistant/memories/'+encodeURIComponent(b.dataset.deleteMemory),{method:'DELETE'});loadMemories()}}catch(e){host.textContent=e.message}}async function addMemory(){var v=el('sbMemoryInput').value.trim();if(!v)return;try{await api('/api/assistant/memories',{method:'POST',body:JSON.stringify({content:v})});el('sbMemoryInput').value='';loadMemories()}catch(e){alert(e.message)}}
+async function loadData(){var host=el('sbDataList');try{var d=await api('/api/assistant/data');host.innerHTML=d.items.length?d.items.map(function(x){return '<div class="sb-list-row"><span><b>'+safe(x.kind)+'</b> · '+safe(x.title||x.content||x.id)+'</span></div>'}).join(''):'<div class="sb-list-empty">資料庫目前是空的</div>'}catch(e){host.textContent=e.message}}async function loadHistory(){var host=el('sbHistoryList');try{var d=await api('/api/assistant/conversations');host.innerHTML=d.items.length?d.items.map(function(x){return '<button type="button" class="sb-list-row" data-conversation="'+safe(x.id)+'" style="width:100%;text-align:left;background:transparent;color:var(--text);border-left:0;border-right:0;border-top:0"><span>'+safe(x.title||'新對話')+'<small>'+safe(x.updated_at||'')+'</small></span></button>'}).join(''):'<div class="sb-list-empty">尚無對話紀錄</div>';host.onclick=async function(e){var b=e.target.closest('[data-conversation]');if(!b)return;convId=b.dataset.conversation;localStorage.setItem(CONV_KEY,convId);await loadConversation()}}catch(e){host.textContent=e.message}}async function loadConversation(){try{var d=await api('/api/assistant/conversations/'+encodeURIComponent(convId)+'/messages');el('sbMessages').innerHTML='';d.items.forEach(function(m){message(m.role,m.content)})}catch(e){status(e.message)}}
+async function send(){var input=el('sbInput'),text=input.value.trim();if(!text)return;if(!token()){openPanel('data');alert('先設定 Worker 存取金鑰，才能連接助理後端。');return}input.value='';input.style.height='auto';message('user',text);var pending=message('assistant','正在思考…');el('sbSendBtn').disabled=true;try{var d=await api('/api/assistant/chat',{method:'POST',body:JSON.stringify({message:text,conversation_id:convId})});if(d.conversation_id){convId=d.conversation_id;localStorage.setItem(CONV_KEY,convId)}pending.textContent=d.reply||'已完成。';if(d.actions&&d.actions.length){var extra=document.createElement('small');extra.textContent=d.actions.map(function(a){return a.label}).join(' · ');pending.appendChild(extra)}}catch(e){pending.textContent='連線失敗：'+e.message}finally{el('sbSendBtn').disabled=false}}
+async function startVoice(){var live=el('sbLiveTranscript');if(!token()){openPanel('data');alert('先設定 Worker 存取金鑰才能啟動語音辨識。');return}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('此裝置不支援麥克風');return}try{status('正在取得語音連線…');var secret=await api('/api/assistant/realtime',{method:'POST',body:JSON.stringify({})});var stream=await navigator.mediaDevices.getUserMedia({audio:true});var pc=new RTCPeerConnection();stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});var channel=pc.createDataChannel('oai-events');channel.onmessage=function(e){try{var d=JSON.parse(e.data);if(d.type==='conversation.item.input_audio_transcription.delta'){live.textContent=(live.textContent||'')+d.delta}if(d.type==='conversation.item.input_audio_transcription.completed'){var finalText=d.transcript||live.textContent;el('sbInput').value=finalText;live.textContent='';stopVoice();status('辨識完成，可編輯後送出')}}catch(err){}};var offer=await pc.createOffer();await pc.setLocalDescription(offer);var response=await fetch('https://api.openai.com/v1/realtime/calls',{method:'POST',headers:{Authorization:'Bearer '+secret.value,'Content-Type':'application/sdp'},body:offer.sdp});if(!response.ok)throw Error('語音服務 HTTP '+response.status);var answer=await response.text();await pc.setRemoteDescription({type:'answer',sdp:answer});window.__sbVoice={pc:pc,stream:stream};status('正在聆聽…點擊麥克風停止');el('sbVoiceBtn').classList.add('recording')}catch(e){status('語音啟動失敗：'+e.message);stopVoice()}}function stopVoice(){if(window.__sbVoice){window.__sbVoice.stream.getTracks().forEach(function(t){t.stop()});window.__sbVoice.pc.close();window.__sbVoice=null}el('sbVoiceBtn').classList.remove('recording')}
+function init(){var saved=localStorage.getItem(CONV_KEY);if(saved)convId=saved;el('sbSendBtn').onclick=send;el('sbInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});el('sbInput').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'});el('sbVoiceBtn').onclick=function(){if(window.__sbVoice){stopVoice();status('已停止語音')}else startVoice()};el('sbHistoryBtn').onclick=function(){openPanel('history')};el('sbPanelClose').onclick=function(){el('sbPanel').hidden=true};document.querySelectorAll('.sb-tool').forEach(function(b){b.onclick=function(){openPanel(b.dataset.panel)}});document.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){el('sbInput').value=b.dataset.prompt;el('sbInput').focus()}});el('sbOpenRoom').onclick=function(){window.openSuperBoardRoom()};el('sbOpenQuick').onclick=function(){var wrap=el('superboard-legacy-tools');wrap.hidden=false;wrap.scrollIntoView({behavior:'smooth',block:'start'})};el('databaseReloadBtn').onclick=loadDatabasePage;try{drawIcons();if(token()&&convId)loadConversation()}catch(e){}}
+function loadDatabasePage(){var f=el('databaseRemoteFrame');if(f)f.src=API+'/api/database/page#token='+encodeURIComponent(token())+'&ts='+Date.now()}window.loadSuperBoardDatabasePage=loadDatabasePage;window.openSuperBoardRoom=function(){document.body.classList.add('vr-home-active');var f=el('vrHomeFrame');if(f&&!f.src)f.src='./room/index.html?host=superdashboard'};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>\n
 </body>
 </html>
 

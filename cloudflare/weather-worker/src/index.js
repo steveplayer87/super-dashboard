@@ -3,69 +3,45 @@ const ICONS = {
   cloud: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#c5d5e5" d="M17 49a13 13 0 1 1 3-25 17 17 0 0 1 33 7 10 10 0 0 1-3 18z"/></svg>',
   rain: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#c5d5e5" d="M14 39a12 12 0 1 1 3-23 16 16 0 0 1 31 7 9 9 0 0 1-3 16z"/><g stroke="#75c9ff" stroke-width="4" stroke-linecap="round"><path d="m21 45-3 8m17-8-3 8m17-8-3 8"/></g></svg>'
 };
-
-function cors(origin) {
-  return {
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin'
-  };
-}
-function json(data, status, origin, extra = {}) {
-  return new Response(JSON.stringify(data), { status: status || 200, headers: { ...cors(origin), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const origin = request.headers.get('Origin') || '*';
-    if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
-
-    const iconMatch = url.pathname.match(/^\/api\/weather-icons\/(sun|cloud|rain)\.svg$/);
-    if (request.method === 'GET' && iconMatch) {
-      return new Response(ICONS[iconMatch[1]], { headers: { ...cors(origin), 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
-    }
-
-    if (url.pathname === '/api/weather' && request.method === 'GET') {
-      if (!env.CWA_API_KEY) return json({ error: 'weather_service_not_configured' }, 503, origin);
-      const city = (url.searchParams.get('city') || '臺北市').slice(0, 12);
-      const district = (url.searchParams.get('district') || '中正區').slice(0, 12);
-      const upstream = new URL('https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-061');
-      upstream.searchParams.set('Authorization', env.CWA_API_KEY);
-      upstream.searchParams.set('LocationName', district);
-      upstream.searchParams.set('ElementName', '溫度,天氣現象,12小時降雨機率');
-      const response = await fetch(upstream, { headers: { Accept: 'application/json' }, cf: { cacheTtl: 900, cacheEverything: true } });
-      if (!response.ok) return json({ error: 'cwa_upstream_failed', status: response.status }, 502, origin);
-      const body = await response.json();
-      const location = body?.records?.Locations?.[0]?.Location?.find(x => x.LocationName === district) || body?.records?.Locations?.[0]?.Location?.[0];
-      if (!location) return json({ error: 'cwa_location_missing' }, 502, origin);
-      const element = (name) => location.WeatherElement?.find(x => x.ElementName === name)?.Time || [];
-      const now = Date.now();
-      const temperatures = element('溫度');
-      const selected = temperatures.find(t => Date.parse(t.DataTime || t.StartTime) >= now) || temperatures[temperatures.length - 1];
-      const temp = selected?.ElementValue?.[0]?.Temperature ?? selected?.ElementValue?.[0]?.value ?? null;
-      const weather = element('天氣現象')[0]?.ElementValue?.[0]?.Weather ?? '多雲';
-      const pop = element('12小時降雨機率')[0]?.ElementValue?.[0]?.ProbabilityOfPrecipitation ?? '0';
-      const rainy = /雨|雷/.test(weather) || Number(pop) >= 35;
-      const icon = rainy ? 'rain' : (/晴/.test(weather) ? 'sun' : 'cloud');
-      return json({ city, district, temperature: temp === null ? null : Number(temp), weather, rainProbability: Number(pop) || 0, icon, iconUrl: `${url.origin}/api/weather-icons/${icon}.svg`, updatedAt: new Date().toISOString() }, 200, origin, { 'Cache-Control': 'public, max-age=900' });
-    }
-
-    if (url.pathname === '/api/database/items' && request.method === 'GET') {
-      const stored = await env.DATABASE.get('items', 'json');
-      return json({ version: 1, items: Array.isArray(stored) ? stored : [] }, 200, origin);
-    }
-    if (url.pathname === '/api/database/items' && request.method === 'POST') {
-      if (!env.DATABASE_WRITE_TOKEN || request.headers.get('Authorization') !== `Bearer ${env.DATABASE_WRITE_TOKEN}`) return json({ error: 'unauthorized' }, 401, origin);
-      let body;
-      try { body = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, origin); }
-      const items = Array.isArray(body) ? body : body?.items;
-      if (!Array.isArray(items) || items.length > 1000) return json({ error: 'items_must_be_array_max_1000' }, 400, origin);
-      await env.DATABASE.put('items', JSON.stringify(items));
-      return json({ version: 1, count: items.length, updatedAt: new Date().toISOString() }, 200, origin);
-    }
-    return json({ error: 'not_found' }, 404, origin);
-  }
-};
+const json=(data,status=200,origin='*',extra={})=>new Response(JSON.stringify(data),{status,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','Vary':'Origin','Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...extra}});
+const html=(body,status=200)=>new Response(body,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'"}});
+const now=()=>new Date().toISOString();
+const id=()=>crypto.randomUUID();
+async function readBody(req){try{return await req.json()}catch{return null}}
+function authorized(req,env){return !!env.DASHBOARD_ACCESS_TOKEN&&req.headers.get('Authorization')===`Bearer ${env.DASHBOARD_ACCESS_TOKEN}`}
+async function requireAuth(req,env,origin){if(!authorized(req,env))return json({error:'unauthorized'},401,origin);return null}
+async function respond(env,input){const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(input)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error?.message||`OpenAI HTTP ${r.status}`);return data}
+function outputText(data){const parts=(data.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==='output_text');const body=data.output_text||parts.map(x=>x.text).join('\n');const refs=parts.flatMap(x=>x.annotations||[]).filter(x=>x.type==='url_citation').map(x=>({title:x.title||x.url,url:x.url}));const unique=[...new Map(refs.map(x=>[x.url,x])).values()];return body+(unique.length?'\n\n資料來源：\n'+unique.map(x=>'- ['+x.title+']('+x.url+')').join('\n'):'')}
+const toolDefs=[
+ {type:'web_search'},
+ {type:'function',name:'create_reminder',description:'Create a reminder only when the user clearly asks to be reminded or schedules a reminder. Return the reminder details.',parameters:{type:'object',properties:{title:{type:'string'},content:{type:'string'},due_at:{type:'string',description:'ISO 8601 datetime with timezone, or empty if no exact time was given'}},required:['title','content','due_at'],additionalProperties:false}},
+ {type:'function',name:'capture_idea',description:'Save an unstructured idea or something the user explicitly wants remembered as a retrievable idea. Do not ask them to classify it.',parameters:{type:'object',properties:{title:{type:'string'},content:{type:'string'}},required:['title','content'],additionalProperties:false}},
+ {type:'function',name:'save_long_term_memory',description:'Save a stable personal preference, background fact, or ongoing project detail only when the user explicitly asks to remember it or it is clearly durable and useful.',parameters:{type:'object',properties:{content:{type:'string'}},required:['content'],additionalProperties:false}}
+];
+async function executeTool(env,call){const a=JSON.parse(call.arguments||'{}');const stamp=now();if(call.name==='create_reminder'){const key=id();await env.DB.prepare('INSERT INTO assistant_items(id,kind,title,content,due_at,created_at) VALUES(?,?,?,?,?,?)').bind(key,'reminder',String(a.title||'提醒').slice(0,160),String(a.content||'').slice(0,4000),a.due_at||null,stamp).run();return {ok:true,id:key,label:`已建立提醒：${a.title}${a.due_at?'（'+a.due_at+'）':''}`}}
+ if(call.name==='capture_idea'){const key=id();await env.DB.prepare('INSERT INTO assistant_items(id,kind,title,content,created_at) VALUES(?,?,?,?,?)').bind(key,'idea',String(a.title||'未命名想法').slice(0,160),String(a.content||'').slice(0,6000),stamp).run();return {ok:true,id:key,label:`已收錄想法：${a.title}`}}
+ if(call.name==='save_long_term_memory'){const key=id();await env.DB.prepare('INSERT INTO memories(id,content,created_at) VALUES(?,?,?)').bind(key,String(a.content||'').slice(0,4000),stamp).run();return {ok:true,id:key,label:'已儲存長期記憶'}}
+ return {error:'unknown_tool'};}
+async function defaultPage(){return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>超級標板資料庫</title><style>*{box-sizing:border-box}body{margin:0;padding:22px;background:#101827;color:#e8edf5;font:14px -apple-system,BlinkMacSystemFont,sans-serif}h1{font-size:21px;margin:0 0 6px}.sub{color:#98a6b9;font-size:11px;margin-bottom:18px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.stat,.card{border:1px solid #2c394c;background:#172235;border-radius:14px;padding:13px;min-width:0}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:#9cabc0}.section{font-weight:750;margin:20px 0 8px}.item{padding:12px 0;border-bottom:1px solid #2a3749}.item:last-child{border:0}.kind{font-size:9px;color:#70d5c5;text-transform:uppercase}.title{font-weight:700;margin:4px 0}.body{font-size:11px;color:#aab6c7;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.empty{font-size:11px;color:#8c9bb0;padding:12px 0}a{color:#80b9ff}</style><h1>個人資料庫</h1><div class="sub">資料即時來自 Cloudflare D1 · 自動更新</div><div class="stats" id="stats"><div class="stat"><b>—</b><span>想法</span></div><div class="stat"><b>—</b><span>提醒</span></div><div class="stat"><b>—</b><span>記憶</span></div></div><div class="section">最近收錄</div><div class="card" id="items"><div class="empty">正在讀取後端資料…</div></div><script>fetch('/api/assistant/data',{headers:{Authorization:'Bearer '+(localStorage.getItem('superboard_access_token_v1')||'')}}).then(r=>r.json()).then(d=>{let a=d.items||[],n=k=>a.filter(x=>x.kind===k).length;document.querySelector('#stats').innerHTML=[['idea','想法'],['reminder','提醒'],['memory','記憶']].map(([k,t])=>'<div class="stat"><b>'+n(k)+'</b><span>'+t+'</span></div>').join('');document.querySelector('#items').innerHTML=a.length?a.slice(0,40).map(x=>'<div class="item"><div class="kind">'+x.kind+'</div><div class="title">'+esc(x.title||'')+'</div><div class="body">'+esc(x.content||'')+(x.due_at?'\\n'+esc(x.due_at):'')+'</div></div>').join(''):'<div class="empty">資料庫目前是空的。你可以在 GPT 助理中記錄想法或建立提醒。</div>'}).catch(e=>document.querySelector('#items').textContent='載入失敗：'+e.message);function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</script></html>`}
+export default {async fetch(request,env){const url=new URL(request.url),origin=request.headers.get('Origin')||'*';if(request.method==='OPTIONS')return new Response(null,{headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Max-Age':'86400','Vary':'Origin'}});
+ const iconMatch=url.pathname.match(/^\/api\/weather-icons\/(sun|cloud|rain)\.svg$/);if(request.method==='GET'&&iconMatch)return new Response(ICONS[iconMatch[1]],{headers:{'Access-Control-Allow-Origin':origin,'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'public,max-age=86400'}});
+ if(url.pathname==='/api/weather'&&request.method==='GET'){if(!env.CWA_API_KEY)return json({error:'weather_service_not_configured'},503,origin);const city=(url.searchParams.get('city')||'臺北市').slice(0,12),district=(url.searchParams.get('district')||'中正區').slice(0,12),upstream=new URL('https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-061');upstream.searchParams.set('Authorization',env.CWA_API_KEY);upstream.searchParams.set('LocationName',district);upstream.searchParams.set('ElementName','溫度,天氣現象,12小時降雨機率');const response=await fetch(upstream,{headers:{Accept:'application/json'},cf:{cacheTtl:900,cacheEverything:true}});if(!response.ok)return json({error:'cwa_upstream_failed',status:response.status},502,origin);const body=await response.json(),location=body?.records?.Locations?.[0]?.Location?.find(x=>x.LocationName===district)||body?.records?.Locations?.[0]?.Location?.[0];if(!location)return json({error:'cwa_location_missing'},502,origin);const element=name=>location.WeatherElement?.find(x=>x.ElementName===name)?.Time||[],temperatures=element('溫度'),selected=temperatures.find(t=>Date.parse(t.DataTime||t.StartTime)>=Date.now())||temperatures[temperatures.length-1],temp=selected?.ElementValue?.[0]?.Temperature??null,weather=element('天氣現象')[0]?.ElementValue?.[0]?.Weather??'多雲',pop=element('12小時降雨機率')[0]?.ElementValue?.[0]?.ProbabilityOfPrecipitation??'0',rainy=/雨|雷/.test(weather)||Number(pop)>=35,icon=rainy?'rain':(/晴/.test(weather)?'sun':'cloud');return json({city,district,temperature:temp===null?null:Number(temp),weather,rainProbability:Number(pop)||0,icon,iconUrl:`${url.origin}/api/weather-icons/${icon}.svg`,updatedAt:now()},200,origin,{'Cache-Control':'public,max-age=900'});}
+ if(url.pathname==='/api/database/page'&&request.method==='GET'){const row=await env.DB.prepare('SELECT html FROM database_page WHERE id=?').bind('main').first();let page=row?.html||await defaultPage();page=page.replace("localStorage.getItem('superboard_access_token_v1')||''","decodeURIComponent((location.hash.match(/token=([^&]*)/)||[])[1]||'')");return html(page);}
+ if(url.pathname.startsWith('/api/assistant/')){const auth=await requireAuth(request,env,origin);if(auth)return auth;if(!env.OPENAI_API_KEY&&url.pathname.startsWith('/api/assistant/chat'))return json({error:'openai_api_key_missing'},503,origin);
+ if(url.pathname==='/api/assistant/settings'&&request.method==='GET'){const row=await env.DB.prepare('SELECT instructions,updated_at FROM assistant_settings WHERE id=?').bind('main').first();return json({instructions:row?.instructions||'',updated_at:row?.updated_at||null},200,origin)}
+ if(url.pathname==='/api/assistant/settings'&&request.method==='PUT'){const b=await readBody(request);if(!b||typeof b.instructions!=='string'||b.instructions.length>12000)return json({error:'invalid_instructions'},400,origin);await env.DB.prepare('INSERT INTO assistant_settings(id,instructions,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET instructions=excluded.instructions,updated_at=excluded.updated_at').bind('main',b.instructions,now()).run();return json({ok:true},200,origin)}
+ if(url.pathname==='/api/assistant/memories'&&request.method==='GET'){const {results}=await env.DB.prepare('SELECT id,content,created_at FROM memories ORDER BY created_at DESC LIMIT 100').all();return json({items:results},200,origin)}
+ if(url.pathname==='/api/assistant/memories'&&request.method==='POST'){const b=await readBody(request);if(!b||typeof b.content!=='string'||!b.content.trim()||b.content.length>4000)return json({error:'invalid_memory'},400,origin);const key=id();await env.DB.prepare('INSERT INTO memories(id,content,created_at) VALUES(?,?,?)').bind(key,b.content.trim(),now()).run();return json({ok:true,id:key},201,origin)}
+ const memDelete=url.pathname.match(/^\/api\/assistant\/memories\/([\w-]+)$/);if(memDelete&&request.method==='DELETE'){await env.DB.prepare('DELETE FROM memories WHERE id=?').bind(memDelete[1]).run();return json({ok:true},200,origin)}
+ if(url.pathname==='/api/assistant/data'&&request.method==='GET'){const {results}=await env.DB.prepare("SELECT id,kind,title,content,due_at,status,created_at FROM assistant_items UNION ALL SELECT id,'memory' AS kind,'長期記憶' AS title,content,NULL AS due_at,'active' AS status,created_at FROM memories ORDER BY created_at DESC LIMIT 200").all();return json({items:results},200,origin)}
+ if(url.pathname==='/api/assistant/conversations'&&request.method==='GET'){const {results}=await env.DB.prepare('SELECT id,title,created_at,updated_at FROM conversations ORDER BY updated_at DESC LIMIT 50').all();return json({items:results},200,origin)}
+ const msgMatch=url.pathname.match(/^\/api\/assistant\/conversations\/([\w-]+)\/messages$/);if(msgMatch&&request.method==='GET'){const {results}=await env.DB.prepare('SELECT role,content,created_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 300').bind(msgMatch[1]).all();return json({items:results},200,origin)}
+ if(url.pathname==='/api/assistant/realtime'&&request.method==='POST'){if(!env.OPENAI_API_KEY)return json({error:'openai_api_key_missing'},503,origin);const upstream=await fetch('https://api.openai.com/v1/realtime/client_secrets',{method:'POST',headers:{Authorization:`Bearer ${env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({session:{type:'transcription',audio:{input:{transcription:{model:'gpt-live-transcribe',language:'zh-tw'}}}}})});const d=await upstream.json().catch(()=>({}));if(!upstream.ok)return json({error:d.error?.message||'realtime_token_failed'},502,origin);return json({value:d.value||d.client_secret?.value,expires_at:d.expires_at},200,origin)}
+ if(url.pathname==='/api/assistant/chat'&&request.method==='POST'){const b=await readBody(request);if(!b||typeof b.message!=='string'||!b.message.trim()||b.message.length>12000)return json({error:'invalid_message'},400,origin);let conversationId=typeof b.conversation_id==='string'&&b.conversation_id.length<80?b.conversation_id:id();let conv=await env.DB.prepare('SELECT id,title FROM conversations WHERE id=?').bind(conversationId).first();if(!conv){await env.DB.prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?)').bind(conversationId,b.message.trim().slice(0,48),now(),now()).run()}await env.DB.prepare('INSERT INTO messages(id,conversation_id,role,content,created_at) VALUES(?,?,?,?,?)').bind(id(),conversationId,'user',b.message.trim(),now()).run();const {results:history}=await env.DB.prepare('SELECT role,content FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 16').bind(conversationId).all();const {results:memories}=await env.DB.prepare('SELECT content FROM memories ORDER BY created_at DESC LIMIT 30').all();const setting=await env.DB.prepare('SELECT instructions FROM assistant_settings WHERE id=?').bind('main').first();const localNow=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());const instructions=["你是超級標板的個人 GPT 助理，使用繁體中文（台灣）。語氣自然、直接、清楚。提醒事項只有在使用者明確要求提醒時才建立，建立後要清楚告知；使用者隨口記錄的想法可直接收錄，不要要求分類；研究與搜尋應使用網路搜尋工具，整理重點並附上可點擊的來源連結；不可假裝已執行未執行的動作。若使用者說『記住』且內容屬長期偏好或背景，使用 save_long_term_memory。不要把普通聊天自動轉成提醒。",'目前台灣時間：'+localNow+'（Asia/Taipei）。建立提醒時請轉成含 +08:00 時區的 ISO 8601。',setting?.instructions||'',memories.length?'長期記憶：\n'+memories.map(x=>'- '+x.content).join('\n'):''].filter(Boolean).join('\n\n');let input=history.reverse().map(x=>({role:x.role,content:x.content}));let result=await respond(env,{model:env.ASSISTANT_MODEL||'gpt-5.4',instructions,input,tools:toolDefs,tool_choice:'auto',parallel_tool_calls:false});let actions=[];for(let round=0;round<3;round++){const calls=(result.output||[]).filter(x=>x.type==='function_call');if(!calls.length)break;const outputs=[];for(const call of calls){let out;try{out=await executeTool(env,call);if(out.label)actions.push({label:out.label})}catch(e){out={error:e.message}}outputs.push({type:'function_call_output',call_id:call.call_id,output:JSON.stringify(out)})}result=await respond(env,{model:env.ASSISTANT_MODEL||'gpt-5.4',instructions,input:input.concat(result.output||[],outputs),tools:toolDefs,tool_choice:'auto',parallel_tool_calls:false});}const reply=outputText(result)||'已收到。';await env.DB.prepare('INSERT INTO messages(id,conversation_id,role,content,created_at) VALUES(?,?,?,?,?)').bind(id(),conversationId,'assistant',reply,now()).run();await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(now(),conversationId).run();return json({conversation_id:conversationId,reply,actions},200,origin)}
+ }
+ if(url.pathname==='/api/database/page-source'&&request.method==='GET'){const auth=await requireAuth(request,env,origin);if(auth)return auth;const row=await env.DB.prepare('SELECT html FROM database_page WHERE id=?').bind('main').first();return json({html:row?.html||''},200,origin)}
+ if(url.pathname==='/api/database/page'&&request.method==='PUT'){const auth=await requireAuth(request,env,origin);if(auth)return auth;const b=await readBody(request);if(!b||typeof b.html!=='string'||b.html.length>500000)return json({error:'invalid_html'},400,origin);await env.DB.prepare('INSERT INTO database_page(id,html,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET html=excluded.html,updated_at=excluded.updated_at').bind('main',b.html,now()).run();return json({ok:true,updated_at:now()},200,origin)}
+ if(url.pathname==='/api/database/items'&&request.method==='GET'){const stored=await env.DATABASE.get('items','json');return json({version:1,items:Array.isArray(stored)?stored:[]},200,origin)}
+ if(url.pathname==='/api/database/items'&&request.method==='POST'){if(!env.DATABASE_WRITE_TOKEN||request.headers.get('Authorization')!==`Bearer ${env.DATABASE_WRITE_TOKEN}`)return json({error:'unauthorized'},401,origin);const body=await readBody(request),items=Array.isArray(body)?body:body?.items;if(!Array.isArray(items)||items.length>1000)return json({error:'items_must_be_array_max_1000'},400,origin);await env.DATABASE.put('items',JSON.stringify(items));return json({version:1,count:items.length,updatedAt:now()},200,origin)}
+ return json({error:'not_found'},404,origin);
+}};
