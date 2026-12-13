@@ -995,6 +995,12 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         super.viewDidAppear(animated)
         becomeFirstResponder()
         setupDelegatesAndHandlers()
+        if let transcript = UserDefaults.standard.string(forKey: "nativeSpeechLatestTranscript"), !transcript.isEmpty {
+            let isFinal = UserDefaults.standard.bool(forKey: "nativeSpeechLatestIsFinal")
+            let payload = (try? JSONSerialization.data(withJSONObject: ["text": transcript, "isFinal": isFinal])) ?? Data("{}".utf8)
+            let json = String(data: payload, encoding: .utf8) ?? "{}"
+            webView?.evaluateJavaScript("if(window.onNativeSpeechResult){var r=\(json);window.onNativeSpeechResult(r.text,r.isFinal,null);}")
+        }
         if ProcessInfo.processInfo.arguments.contains("--photo-stress") {
             UIApplication.shared.isIdleTimerDisabled = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 18.0) { [weak self] in
@@ -1053,6 +1059,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             try session.setActive(true, options: .notifyOthersOnDeactivation)
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
+            request.contextualStrings = ["主頁", "資料庫", "相片庫", "超級儀表板", "阿鵝", "中壢", "桃園", "捷運", "台鐵", "高鐵", "行事曆", "提醒", "想法", "虛擬房間"]
             if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
             nativeSpeechRequest = request
             let input = nativeSpeechEngine.inputNode
@@ -1067,6 +1074,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                 guard let self else { return }
                 if let result {
                     let text = result.bestTranscription.formattedString
+                    UserDefaults.standard.set(text, forKey: "nativeSpeechLatestTranscript")
+                    UserDefaults.standard.set(result.isFinal, forKey: "nativeSpeechLatestIsFinal")
                     let payload = (try? JSONSerialization.data(withJSONObject: ["text": text, "isFinal": result.isFinal])) ?? Data("{}".utf8)
                     let json = String(data: payload, encoding: .utf8) ?? "{}"
                     DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult){var r=\(json);window.onNativeSpeechResult(r.text, r.isFinal, null);}") }
@@ -1098,7 +1107,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         nativeSpeechRequest = nil
         nativeSpeechTask = nil
         nativeSpeechActive = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let isBackground = UIApplication.shared.applicationState == .background
+        if !isBackground {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         evaluateSpeechJS("if(window.onNativeSpeechStopped)window.onNativeSpeechStopped();")
     }
 

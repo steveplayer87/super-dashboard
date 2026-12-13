@@ -312,3 +312,15 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；Markdown 渲染／HTML 跳脫測試通過；Info.plist／pbxproj `plutil -lint` 通過；`git diff --check` 通過；六個頁面 DOM 容器歸屬檢查通過。
 - 建置／安裝：指定 iPhone 17 Pro「阿鵝五號」Xcode build 成功；v55／Build 49 已安裝，`devicectl device info apps` 確認版本 55／Build 49。尚未在實機完成原生語音收音、捷徑觸發、房間返回及各分頁視覺驗收。
 - 下一步：使用者於 iPhone 的「捷徑 → 超級快捷鍵」選擇「iOS 語音辨識」測試權限與聽寫；再檢查返回房間與其他分頁排版。相片庫若要求整頁 SwiftUI 原生化，需另立明確遷移工作，不能把現有原生相片橋接誤稱為整頁 Swift UI。
+
+
+## 2026-12-14 v59 / Build 51｜主頁、背景語音與 3D 房間導覽
+
+- 版本：Web／Marketing Version 59；所有 Xcode targets Build Number 51。
+- 首頁移除「超級標板」大標題，底部 Dashboard 分頁改名「主頁」；頂部品牌標示同步使用「主頁」。
+- 3D 房間返回入口移入房間左上角「我的房間箱庭」資訊卡片，透過 iframe postMessage 返回主頁；移除原本覆蓋在 3D 畫面上的獨立返回按鈕。
+- 原生 Apple Speech 使用 `zh-TW`，加入台灣繁體詞彙提示；首頁麥克風改呼叫原生語音辨識 Deep Link。Info.plist 啟用 `UIBackgroundModes=audio`，語音辨識期間維持背景音訊工作階段，並保存辨識文字供回到前景後回填。
+- iOS 背景收音受系統語音辨識時長／中斷限制；目前完成背景音訊模式與原生辨識接線，仍需實機鎖定螢幕／切換 App 測試，不宣稱可無限時常駐。
+- `npx cap sync ios` 成功；Web 資產已同步至 iOS bundle。`node --check`（助理與房間整合腳本）、Swift parser、`plutil -lint`、`git diff --check` 通過。
+- 目前分支清理盤點：`feat/super-board-assistant-mvp`、`feat/keyboard-traffic-signs`、`experiment/share-confirm-flow` 均已包含於 `origin/main`；`feat/virtual-room-home` 尚有 5 筆獨有提交，含 v77 房間資產／程式，暫時保留避免誤刪尚未整合的房間內容。
+- 建置／安裝：指定 iPhone 17 Pro build 成功，v59／Build 51 已安裝；`devicectl` 確認版本 59／Build 51，簽章驗證通過。背景語音需使用者實機切換 App／鎖定螢幕驗收。

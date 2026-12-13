@@ -2593,6 +2593,12 @@ renderer.domElement.addEventListener('touchend', resetTwoFinger, { capture: true
 renderer.domElement.addEventListener('touchcancel', resetTwoFinger, { capture: true, passive: true });
 
 // Room Title Card ("我的房間箱庭") expandable menu -> integrates Super Dashboard Quick Drawer!
+const roomReturnHome = document.getElementById('room-return-home');
+roomReturnHome?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  try { window.parent?.postMessage({ type: 'exit-room-to-dashboard' }, '*'); } catch {}
+});
 const roomTitlePill = document.getElementById('room-title-pill');
 const roomTitleMenu = document.getElementById('room-title-menu');
 const btnOpenSuperQuick = document.getElementById('btn-open-super-quick');
