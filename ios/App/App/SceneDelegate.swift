@@ -5,6 +5,7 @@ import UserNotifications
 import WebKit
 import Photos
 import PhotosUI
+import Speech
 import UniformTypeIdentifiers
 import AVFoundation
 import CoreLocation
@@ -892,6 +893,11 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     private var lastSensitiveShakeAt: TimeInterval = 0
     private var shakeAboveThreshold = false
     private var lastWebContentRecoveryAt: TimeInterval = 0
+    private let nativeSpeechEngine = AVAudioEngine()
+    private var nativeSpeechRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var nativeSpeechTask: SFSpeechRecognitionTask?
+    private var nativeSpeechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
+    private var nativeSpeechActive = false
 
     private func startSensitiveShakeDetection() {
         guard shakeMotionManager.isAccelerometerAvailable, !shakeMotionManager.isAccelerometerActive else { return }
@@ -1008,6 +1014,92 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         NotificationManager.checkAndReportStatus()
         startSensitiveShakeDetection()
         NotificationManager.scheduleUpdateNotification(version: "v33")
+    }
+
+    private func evaluateSpeechJS(_ script: String) {
+        webView?.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    // MARK: - Apple 原生語音辨識（不經 OpenAI API）
+    func startNativeSpeechRecognition() {
+        guard !nativeSpeechActive else { return }
+        guard let recognizer = nativeSpeechRecognizer, recognizer.isAvailable else {
+            evaluateSpeechJS("if(window.onNativeSpeechResult)window.onNativeSpeechResult('',true,'Apple 語音辨識目前不可用');")
+            return
+        }
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            guard let self else { return }
+            guard status == .authorized else {
+                DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult)window.onNativeSpeechResult('',true,'尚未允許語音辨識權限');") }
+                return
+            }
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                DispatchQueue.main.async {
+                    guard granted else {
+                        self.evaluateSpeechJS("if(window.onNativeSpeechResult)window.onNativeSpeechResult('',true,'尚未允許麥克風權限');")
+                        return
+                    }
+                    self.beginNativeSpeechSession(recognizer: recognizer)
+                }
+            }
+        }
+    }
+
+    private func beginNativeSpeechSession(recognizer: SFSpeechRecognizer) {
+        stopNativeSpeechRecognition()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth, .duckOthers])
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+            nativeSpeechRequest = request
+            let input = nativeSpeechEngine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            input.removeTap(onBus: 0)
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
+            nativeSpeechEngine.prepare()
+            try nativeSpeechEngine.start()
+            nativeSpeechActive = true
+            evaluateSpeechJS("if(window.onNativeSpeechStarted)window.onNativeSpeechStarted();")
+            nativeSpeechTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                guard let self else { return }
+                if let result {
+                    let text = result.bestTranscription.formattedString
+                    let payload = (try? JSONSerialization.data(withJSONObject: ["text": text, "isFinal": result.isFinal])) ?? Data("{}".utf8)
+                    let json = String(data: payload, encoding: .utf8) ?? "{}"
+                    DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult){var r=\(json);window.onNativeSpeechResult(r.text, r.isFinal, null);}") }
+                    if result.isFinal { self.stopNativeSpeechRecognition() }
+                }
+                if let error {
+                    let message = error.localizedDescription
+                    let payload = (try? JSONSerialization.data(withJSONObject: ["message": message])) ?? Data("{}".utf8)
+                    let json = String(data: payload, encoding: .utf8) ?? "{}"
+                    DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult){var e=\(json);window.onNativeSpeechResult('',true,e.message);}") }
+                    self.stopNativeSpeechRecognition()
+                }
+            }
+        } catch {
+            nativeSpeechActive = false
+            let message = error.localizedDescription
+            let payload = (try? JSONSerialization.data(withJSONObject: ["message": message])) ?? Data("{}".utf8)
+            let json = String(data: payload, encoding: .utf8) ?? "{}"
+            evaluateSpeechJS("if(window.onNativeSpeechResult){var e=\(json);window.onNativeSpeechResult('',true,e.message);}")
+            stopNativeSpeechRecognition()
+        }
+    }
+
+    func stopNativeSpeechRecognition() {
+        if nativeSpeechEngine.isRunning { nativeSpeechEngine.stop() }
+        nativeSpeechEngine.inputNode.removeTap(onBus: 0)
+        nativeSpeechRequest?.endAudio()
+        nativeSpeechTask?.cancel()
+        nativeSpeechRequest = nil
+        nativeSpeechTask = nil
+        nativeSpeechActive = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        evaluateSpeechJS("if(window.onNativeSpeechStopped)window.onNativeSpeechStopped();")
     }
 
     private func setupDelegatesAndHandlers() {
@@ -2522,6 +2614,37 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
 
         if urlStr.contains("spotify-callback") {
             SpotifyRemoteManager.shared.handleCallbackURL(url)
+            return
+        }
+
+        if urlStr.contains("stop-ios-speech") {
+            DispatchQueue.main.async {
+                for scene in UIApplication.shared.connectedScenes {
+                    guard let windowScene = scene as? UIWindowScene else { continue }
+                    for window in windowScene.windows {
+                        if let mainVC = window.rootViewController as? MainViewController {
+                            mainVC.stopNativeSpeechRecognition()
+                            return
+                        }
+                    }
+                }
+            }
+            return
+        }
+
+        if urlStr.contains("ios-speech") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                for scene in UIApplication.shared.connectedScenes {
+                    guard let windowScene = scene as? UIWindowScene else { continue }
+                    for window in windowScene.windows {
+                        if let mainVC = window.rootViewController as? MainViewController {
+                            mainVC.webView?.evaluateJavaScript("if(window.switchPage)window.switchPage('dashboard');")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { mainVC.startNativeSpeechRecognition() }
+                            return
+                        }
+                    }
+                }
+            }
             return
         }
 

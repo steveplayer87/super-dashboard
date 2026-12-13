@@ -280,3 +280,38 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 綠色盾牌圖示暫標為 Defender，但啟動 URL scheme 尚未確認，該格先保持停用。
 - 個人自動化需在 iPhone「捷徑」App 手動建立；三次／日相隔 8 小時沒有緩衝，若要降低 Live Activity 中斷機率，四次／日較穩妥。
 - 真正 Dynamic Island 展開、各 App Universal Link 是否在該手機直接交給已安裝 App，以及自動化背景重啟，需在實機驗收。
+
+
+## v54 / Build 48｜超級標板 GPT 助理 MVP（2026-12-13）
+
+- 工作區：隔離 worktree `/private/tmp/super-dashboard-assistant-mvp`，分支 `feat/super-board-assistant-mvp`，基於 `origin/main` `9a1d07f`。原始 `/Users/steveplayer87/Projects/super-dashboard` 的未提交修改及未追蹤資料完整保留，未被覆蓋或納入本次提交。
+- UI：首頁 Dashboard 預設顯示「超級標板」GPT 助理；新增聊天、語音輸入入口、預設指令、長期記憶、資料庫管理、對話紀錄；原有虛擬房間與快捷項目／捷徑改為次級入口。資料庫分頁改為載入 Cloudflare Worker 提供的後端 HTML。
+- 後端：沿用 `super-dashboard-weather` Worker，新增 D1 binding `DB`；建立 D1 `super-dashboard-assistant`（APAC，ID `f64ac59a-876d-412a-9c62-901ec93a000b`）並成功套用 `0001_superboard_assistant.sql`。Schema 包含 assistant_settings、conversations、messages、memories、assistant_items（reminder／idea）、database_page。
+- API：新增 Responses API chat、內建 web search、create_reminder／capture_idea／save_long_term_memory function tools、server-side instructions、memory/history/data endpoints，以及 Realtime transcription client-secret endpoint。瀏覽器透過 WebRTC 直接傳送語音至 OpenAI；永久 API key 留在 Worker Secret。
+- Worker 部署：已部署至 `https://super-dashboard-weather.jispig28.workers.dev`；最新部署版本 ID `11e66c67-d3f3-4ef0-a84c-0bbb46998d26`。D1 migration 成功。`GET /api/database/page` 回 200 HTML；未授權的 `/api/assistant/settings` 回 401；既有 `/api/weather` 回 200。
+- 版本：Web／Marketing Version 54；所有 Xcode targets Build Number 48。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致（最後同步雜湊 `63a52e184484b2200992d7b9d72fadd8bf0f2003889aebe03d9cabb0f4055553`）。
+- 驗證：Worker ES module syntax、7 個 inline JavaScript blocks、`plutil -lint`、`git diff --check` 通過。Xcode 指定 iPhone 17 Pro build 成功，v54／Build 48 簽署產物通過 codesign verify；存在專案既有 Swift／資產警告。實機安裝成功：`devicectl` 回報 App installed，bundle ID `com.steveplayer87.superdashboard`，安裝於 iPhone 17 Pro（阿鵝五號）。未啟動 App，尚未做實機畫面驗收。
+- 安全／待完成：Cloudflare 已部署但尚未確認 `OPENAI_API_KEY` 與 `DASHBOARD_ACCESS_TOKEN` secrets 已設定；使用者需在安全 Terminal 提示輸入 OpenAI Platform 建立的 API key，並把終端機產生的 Dashboard access token 輸入 App 的「超級標板 → 資料庫」設定。未設定前聊天／語音 API 會拒絕或回報未設定。
+- 功能限制：提醒目前可寫入 D1 並回報建立結果，尚未整合排程觸發與 iOS 推播／本機通知。語音辨識使用 `gpt-live-transcribe`；尚待 API key 設定後實際測試即時字幕與麥克風權限。
+- 下一步：完成兩個 Wrangler secrets；確認 iPhone 17 Pro v54／Build 48 安裝狀態；再測試聊天、網路搜尋、建立想法、建立提醒、記憶 CRUD、歷史讀取、資料庫網頁更新及即時語音。
+
+## 2026-12-14 語音輸入修正
+- 修正 WebRTC 語音停止流程：停止錄音時先送出 `input_audio_buffer.commit`，等待最終 transcription completed 事件，不再直接關閉連線造成尾段文字遺失。
+- 即時 transcript 改為累積 delta，完成後寫入聊天輸入框並觸發 input event。
+- 加入錄音中紅色呼吸動畫與整理尾段語音時的處理狀態動畫。
+- 語音完成後保留文字供使用者編輯，再由既有聊天送出流程傳送。
+- 已通過前端 JavaScript `node --check`、`npx cap sync ios`、iOS generic Debug build。
+- 尚需在實機驗證：連續重複詞尾段辨識、停止後最終文字事件，以及送出聊天。
+
+## 2026-12-14 v55 / Build 49｜穩定版面回復與原生語音
+
+- 分支：`feat/super-board-assistant-mvp`；本輪沿用隔離 worktree，未碰觸原始工作目錄。
+- 排版根因：助理首頁包裝層多出一個 `</div>`，提前關閉 `.content`，使資料庫、相片庫、財務、錢包與更多分頁脫離原本版面容器。已移除多餘閉合標籤；HTML 結構檢查確認六個頁面都重新位於 `.content` 內。
+- 原生語音：新增 `SuperShortcutOption.iosSpeechRecognition`（顯示名稱「iOS 語音辨識」）；捷徑開啟 `superdashboard://ios-speech` 後回到助理首頁並自動啟動 Apple Speech Framework `SFSpeechRecognizer`（`zh-TW`），結果即時寫入聊天輸入框。支援按麥克風停止；新增 Speech Recognition 權限說明。此路徑不呼叫 OpenAI Realtime API。
+- 3D 房間：新增固定返回主畫面的按鈕；進入房間時明確切換至 room 狀態，返回時恢復 Dashboard 助理頁。
+- Markdown：助理訊息與歷史訊息支援標題、粗體、斜體、刪除線、行內程式碼、程式碼區塊、清單、引用、分隔線與 HTTP(S) 連結；先跳脫 HTML，避免把模型回覆當任意 HTML 執行。
+- 相片庫核對：目前頁面 UI 仍是 Web PhotoVault；Swift 原生端負責 PHPicker、Photos 資產列舉、原始媒體讀取／刪除、App Group 檔案與原生相機橋接。此分支沒有獨立 SwiftUI 相片庫整頁；本輪保留既有原生橋接與 Web UI，不宣稱已完成整頁原生化。
+- 版本：Web／Marketing Version 55；所有 Xcode targets Build 49。`npx cap sync ios` 完成，`www/index.html` 與 Capacitor 載入副本 SHA-256 一致。
+- 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；Markdown 渲染／HTML 跳脫測試通過；Info.plist／pbxproj `plutil -lint` 通過；`git diff --check` 通過；六個頁面 DOM 容器歸屬檢查通過。
+- 建置／安裝：指定 iPhone 17 Pro「阿鵝五號」Xcode build 成功；v55／Build 49 已安裝，`devicectl device info apps` 確認版本 55／Build 49。尚未在實機完成原生語音收音、捷徑觸發、房間返回及各分頁視覺驗收。
+- 下一步：使用者於 iPhone 的「捷徑 → 超級快捷鍵」選擇「iOS 語音辨識」測試權限與聽寫；再檢查返回房間與其他分頁排版。相片庫若要求整頁 SwiftUI 原生化，需另立明確遷移工作，不能把現有原生相片橋接誤稱為整頁 Swift UI。

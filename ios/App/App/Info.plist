@@ -49,6 +49,8 @@
 	<string>靠近掃碼器或讀卡機</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>需要麥克風權限以在儀表板相機錄影時同步錄製聲音。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>使用 Apple 原生語音辨識，將你的語音轉成超級標板聊天文字。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>需要存取相簿以將常用項目的圖片安全儲存至您的照片 App 中。</string>
 	<key>NSPhotoLibraryUsageDescription</key>

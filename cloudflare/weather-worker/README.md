@@ -1,22 +1,47 @@
 # Super Dashboard Cloudflare Worker
 
-This Worker proxies CWA forecasts without exposing the CWA token in the iOS bundle. Configure `CWA_API_KEY` and `DATABASE_WRITE_TOKEN` with `wrangler secret put`; do not commit either value. The weather icon SVGs are served from this Worker at `/api/weather-icons/{sun,cloud,rain}.svg`.
+This Worker serves CWA weather, the existing KV JSON endpoint, and the Super Board assistant. Keep all provider credentials in Wrangler secrets; never put `OPENAI_API_KEY` in the app bundle or Git.
 
-## API contract
+## Existing APIs
 
-- `GET /api/weather?city=臺北市&district=中正區` returns `{ city, district, temperature, weather, rainProbability, icon, iconUrl, updatedAt }`.
-- `GET /api/database/items` returns `{ version: 1, items: [...] }` from the `DATABASE` KV namespace.
-- `POST /api/database/items` accepts `{ "items": [...] }` (maximum 1,000 records) and requires `Authorization: Bearer <DATABASE_WRITE_TOKEN>`.
+- `GET /api/weather?city=臺北市&district=中正區` returns CWA forecast data.
+- `GET /api/database/items` reads the legacy KV JSON collection.
+- `POST /api/database/items` accepts `{ "items": [...] }` and requires `DATABASE_WRITE_TOKEN`.
+- `GET /api/database/page` serves the current HTML page stored in D1 (or a built-in database page when no custom page has been saved).
+- `PUT /api/database/page` replaces the served HTML page; requires `DASHBOARD_ACCESS_TOKEN`.
 
-Database records use the shared JSON form `{ "id": "stable-id", "title": "display title", "data": { ... } }`. The app stores synchronized responses locally. A Notion automation or any webhook can publish this format to the authenticated POST endpoint; the Worker never evaluates HTML or JavaScript from records.
+## Super Board assistant APIs
 
-## Deployment
+All `/api/assistant/*` endpoints require `Authorization: Bearer <DASHBOARD_ACCESS_TOKEN>`.
 
-After Cloudflare OAuth, create a Workers KV namespace and replace the placeholder `id` in `wrangler.toml`. Then set both secrets in the Wrangler prompts and run `npx wrangler deploy` from this directory. Keep secret entry interactive; never put tokens on the command line or in files.
+- `POST /api/assistant/chat` — Responses API chat, conversation persistence, web search, and tool execution for reminders, ideas and long-term memory.
+- `POST /api/assistant/realtime` — issues a short-lived Realtime transcription client secret. The browser uses it for direct WebRTC audio streaming; the permanent OpenAI API key remains in Worker Secrets.
+- `GET|PUT /api/assistant/settings` — read/update the server-side default instructions.
+- `GET|POST /api/assistant/memories` and `DELETE /api/assistant/memories/:id` — manage long-term memory.
+- `GET /api/assistant/conversations` and `GET /api/assistant/conversations/:id/messages` — retrieve conversation history.
+- `GET /api/assistant/data` — list reminders, ideas and memories for the database view.
+- `GET /api/assistant/page-source` — retrieve saved database page HTML for the editor.
 
-## Live List image APIs
+D1 schema is in `migrations/`. It stores assistant settings, conversations, messages, memories, reminders/ideas and the served database page. The current reminder implementation stores due dates in D1 and confirms creation in chat; scheduled push/local notifications are not yet wired.
 
-- `GET /api/image-search?q=<keyword>` returns `{ query, source, items }`. Each item contains the original image URL (`link`), thumbnail (`th`), dimensions (`w` / `h`) and matching context (`ctx`).
-- Search providers are optional Brave Search / Serper secrets, followed by zero-key Wikimedia Commons and Wikipedia fallbacks. Apple iTunes album artwork is used as a music-specific fallback when available; the Live List client also queries iTunes directly when the Worker returns fewer than four results.
-- `GET /api/image-proxy?url=<https-image-url>` returns an image with CORS headers. Only HTTPS is accepted; redirect destinations are validated, local/private-style hosts are rejected, and responses are limited to 12 MiB.
-- Configure `BRAVE_SEARCH_API_KEY` or `SERPER_API_KEY` interactively with Wrangler only if broader general-web image search is desired. No key is required for the Wikimedia / iTunes fallback flow.
+## Secrets
+
+Set secrets interactively from this directory:
+
+```sh
+wrangler secret put OPENAI_API_KEY
+wrangler secret put DASHBOARD_ACCESS_TOKEN
+wrangler secret put CWA_API_KEY
+wrangler secret put DATABASE_WRITE_TOKEN
+```
+
+`DASHBOARD_ACCESS_TOKEN` is a separate random app access token entered in Super Dashboard → 超級標板 → 資料庫設定. It is not the OpenAI API key. Never commit either secret.
+
+## Deploy / migration
+
+```sh
+wrangler d1 migrations apply super-dashboard-assistant --remote
+wrangler deploy
+```
+
+The Worker binds D1 as `DB` and the existing KV namespace as `DATABASE`.

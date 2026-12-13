@@ -88,6 +88,7 @@ enum SuperShortcutOption: String, AppEnum {
     case addQuickText
     case startMetroLiveActivity
     case openWardrobe
+    case iosSpeechRecognition
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "超級快捷鍵功能")
     static var caseDisplayRepresentations: [SuperShortcutOption: DisplayRepresentation] = [
@@ -97,7 +98,8 @@ enum SuperShortcutOption: String, AppEnum {
         .copyTopItem: "複製第一筆常用速貼",
         .addQuickText: "加入常用文字",
         .startMetroLiveActivity: "啟動桃園捷運即時動態島",
-        .openWardrobe: "開啟衣櫥"
+        .openWardrobe: "開啟衣櫥",
+        .iosSpeechRecognition: "iOS 語音辨識"
     ]
 }
 
@@ -158,6 +160,9 @@ struct SuperShortcutIntent: AppIntent {
         case .openWardrobe:
             await open("superdashboard://open-wardrobe")
             return .result(dialog: "正在於超級儀表板內開啟衣櫥。")
+        case .iosSpeechRecognition:
+            await open("superdashboard://ios-speech")
+            return .result(dialog: "正在開啟 iOS 語音辨識。")
         }
     }
 

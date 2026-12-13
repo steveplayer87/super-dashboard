@@ -6,3 +6,8 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "DATABASE"
 id = "b80b00c3e82d4df8a1e81600fc8aefa7"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "super-dashboard-assistant"
+database_id = "f64ac59a-876d-412a-9c62-901ec93a000b"
