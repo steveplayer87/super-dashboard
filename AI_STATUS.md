@@ -1,11 +1,11 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-13T23:26:38+08:00（Asia/Taipei）
+> 最後更新：2026-12-13T23:27:53+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 0. 最新交付狀態（2026-12-13，v53 / Build 47）
 
-- 本輪以遠端 main 基準 aeabe15b8c6e1975ba850b087999607f779845af 建立獨立 worktree／分支 fix/ios-launcher-photo-ux；原本使用者工作區的既有修改與未追蹤資料均未碰觸。
+- 本輪以遠端 main 基準 aeabe15b8c6e1975ba850b087999607f779845af 建立獨立 worktree／分支 fix/ios-launcher-photo-ux；原本使用者工作區的既有修改與未追蹤資料均未碰觸。 功能提交 e1991d16e292b95353889b002f796d42cfe2b9d8 已推送至 origin/main，推送後遠端 SHA 比對一致。
 - Dynamic Island 啟動器依參考圖修正為十個外部 App：Gemini、Safari、Spotify、LINE、Google 地圖、ChatGPT、米家、Notion、照片、皮克敏；全部改用 Live Activity Link 直接交給 iOS 開啟，不經超級儀表板中介頁。
 - 米家、皮克敏圖示素材改用語意明確的 AppLauncherMiHome、AppLauncherPikmin 資產名稱；修正舊 Defender／阿鵝管家標籤與特殊內部頁面動作。
 - 啟動器建立 Live Activity 後，補上既有 expandQuickCopyIsland() 提醒更新流程；系統日常時間使用 TimelineView 每秒更新時、分、秒。
