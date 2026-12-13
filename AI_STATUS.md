@@ -302,3 +302,16 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 語音完成後保留文字供使用者編輯，再由既有聊天送出流程傳送。
 - 已通過前端 JavaScript `node --check`、`npx cap sync ios`、iOS generic Debug build。
 - 尚需在實機驗證：連續重複詞尾段辨識、停止後最終文字事件，以及送出聊天。
+
+## 2026-12-14 v55 / Build 49｜穩定版面回復與原生語音
+
+- 分支：`feat/super-board-assistant-mvp`；本輪沿用隔離 worktree，未碰觸原始工作目錄。
+- 排版根因：助理首頁包裝層多出一個 `</div>`，提前關閉 `.content`，使資料庫、相片庫、財務、錢包與更多分頁脫離原本版面容器。已移除多餘閉合標籤；HTML 結構檢查確認六個頁面都重新位於 `.content` 內。
+- 原生語音：新增 `SuperShortcutOption.iosSpeechRecognition`（顯示名稱「iOS 語音辨識」）；捷徑開啟 `superdashboard://ios-speech` 後回到助理首頁並自動啟動 Apple Speech Framework `SFSpeechRecognizer`（`zh-TW`），結果即時寫入聊天輸入框。支援按麥克風停止；新增 Speech Recognition 權限說明。此路徑不呼叫 OpenAI Realtime API。
+- 3D 房間：新增固定返回主畫面的按鈕；進入房間時明確切換至 room 狀態，返回時恢復 Dashboard 助理頁。
+- Markdown：助理訊息與歷史訊息支援標題、粗體、斜體、刪除線、行內程式碼、程式碼區塊、清單、引用、分隔線與 HTTP(S) 連結；先跳脫 HTML，避免把模型回覆當任意 HTML 執行。
+- 相片庫核對：目前頁面 UI 仍是 Web PhotoVault；Swift 原生端負責 PHPicker、Photos 資產列舉、原始媒體讀取／刪除、App Group 檔案與原生相機橋接。此分支沒有獨立 SwiftUI 相片庫整頁；本輪保留既有原生橋接與 Web UI，不宣稱已完成整頁原生化。
+- 版本：Web／Marketing Version 55；所有 Xcode targets Build 49。`npx cap sync ios` 完成，`www/index.html` 與 Capacitor 載入副本 SHA-256 一致。
+- 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；Markdown 渲染／HTML 跳脫測試通過；Info.plist／pbxproj `plutil -lint` 通過；`git diff --check` 通過；六個頁面 DOM 容器歸屬檢查通過。
+- 建置／安裝：指定 iPhone 17 Pro「阿鵝五號」Xcode build 成功；v55／Build 49 已安裝，`devicectl device info apps` 確認版本 55／Build 49。尚未在實機完成原生語音收音、捷徑觸發、房間返回及各分頁視覺驗收。
+- 下一步：使用者於 iPhone 的「捷徑 → 超級快捷鍵」選擇「iOS 語音辨識」測試權限與聽寫；再檢查返回房間與其他分頁排版。相片庫若要求整頁 SwiftUI 原生化，需另立明確遷移工作，不能把現有原生相片橋接誤稱為整頁 Swift UI。
