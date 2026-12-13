@@ -57,19 +57,6 @@ private struct IslandSecondsClock: View {
     }
 }
 
-// Live Activity 內開啟本 App 的阿鵝管家入口：以 App Group 傳遞目的地，避免自訂 URL scheme 的系統確認視窗。
-@available(iOS 16.2, *)
-private struct OpenGooseAppIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "開啟阿鵝管家"
-    static var openAppWhenRun: Bool = true
-
-    func perform() async throws -> some IntentResult {
-        UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")?
-            .set("open-goose", forKey: "pendingLauncherAction")
-        return .result()
-    }
-}
-
 // MARK: - App 啟動器：兩排五欄，點擊直接交給 iOS 開啟目標 App
 private struct AppLauncherGrid: View {
     let items: [LauncherItemData]
@@ -109,17 +96,13 @@ private struct AppLauncherGrid: View {
         .frame(maxWidth: .infinity, minHeight: iconSize + labelSize + 5)
         .contentShape(Rectangle())
 
-        if item.id == "goose" {
-            Button(intent: OpenGooseAppIntent()) { tile }
-                .buttonStyle(.plain)
-                .accessibilityLabel("開啟阿鵝管家")
-        } else if !item.url.isEmpty, let destination = URL(string: item.url) {
+        if let destination = URL(string: item.url), !item.url.isEmpty {
             Link(destination: destination) { tile }
                 .buttonStyle(.plain)
                 .accessibilityLabel("開啟\(item.label)")
         } else {
             tile.opacity(0.58)
-                .accessibilityLabel("\(item.label)，尚待確認啟動方式")
+                .accessibilityLabel("\(item.label)，啟動網址尚未設定")
         }
     }
 }

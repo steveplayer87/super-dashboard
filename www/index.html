@@ -4431,14 +4431,6 @@
     border-top: 1px solid rgba(255,255,255,0.06);
     z-index: 100;
   }
-  .photo-lightbox .lightbox-topbar, .photo-lightbox .lightbox-bottombar {
-    opacity:1;
-    transition:opacity .26s cubic-bezier(.22,.61,.36,1);
-  }
-  .photo-lightbox.zooming .lightbox-topbar, .photo-lightbox.zooming .lightbox-bottombar {
-    opacity:0;
-    pointer-events:none;
-  }
   .lightbox-media-wrapper {
     flex: 1;
     display: flex;
@@ -4448,7 +4440,7 @@
     overflow: hidden;
     user-select: none;
     touch-action: none;
-    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .lightbox-media-wrapper.dragging {
     transition: none !important;
@@ -4567,7 +4559,7 @@
     border-color: rgba(255, 107, 107, 0.3);
   }
 
-  /* 後設資料抽屜 (Metadata Drawer - iOS i 按鈕) */
+  /* 上滑顯示相片資訊面板 */
   .photo-meta-drawer {
     position: absolute;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 54px);
@@ -4586,6 +4578,22 @@
     transform: translateY(0);
   }
   .photo-meta-drawer { touch-action: pan-y; max-height: min(72vh, 620px); overflow-y: auto; }
+  .meta-drawer-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 14px;
+  }
+  .meta-drawer-action {
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.07);
+    color: #F4F1EA;
+    font: 600 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .meta-drawer-action:active { background: rgba(255,255,255,0.15); }
   .meta-drawer-head {
     display: flex;
     align-items: center;
@@ -5709,7 +5717,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v52 · 相片庫原圖延遲載入與動態島十格 App 快速啟動器</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v53 · Dynamic Island App 直啟與相片檢視手勢修正</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6692,9 +6700,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v52</h2>
+    <h2 id="updateNotesTitle">已更新至 v53</h2>
     <div class="update-notes-list">
-      <div class="update-notes-group"><strong>新增與修正（v52）</strong><ul><li>動態島新增十格 App 快速啟動器，採兩排五欄、使用參考圖 App 圖示，並加入系統本地時間秒數顯示</li><li>新增「啟動 App 快速啟動器」捷徑動作，可由個人自動化重新啟動 Live Activity</li><li>相片庫升級媒體資料分層：列表只載入縮圖與後設資料，原圖／影片在檢視時才讀取，關閉後釋放記憶體</li><li>舊相片資料逐筆遷移至獨立媒體儲存區，移除完整 Base64 原圖的 localStorage 重複快取</li></ul></div>
+      <div class="update-notes-group"><strong>新增與修正（v53）</strong><ul><li>Dynamic Island 十格 App 啟動器修正：米家與皮克敏直達正確 App，更新十個圖示與啟動網址</li><li>相片檢視器改為單純縮放；上下工具列固定，水平滑動過半才更新日期與地點</li><li>向上滑動開啟地點、相機與詳細資料面板；下滑關閉門檻降低並移除資訊 i 按鈕</li><li>動態島新增十格 App 快速啟動器，採兩排五欄、使用參考圖 App 圖示，並加入系統本地時間秒數顯示</li><li>新增「啟動 App 快速啟動器」捷徑動作，可由個人自動化重新啟動 Live Activity</li><li>相片庫升級媒體資料分層：列表只載入縮圖與後設資料，原圖／影片在檢視時才讀取，關閉後釋放記憶體</li><li>舊相片資料逐筆遷移至獨立媒體儲存區，移除完整 Base64 原圖的 localStorage 重複快取</li></ul></div>
       <div class="update-notes-group"><strong>修正（v51）</strong><ul><li>修正第一人稱模式點擊時未從畫面正中央十字準星發射射線的問題（鎖定游標與移動點擊皆準確對應十字中心，瞄準可互動物件時十字會亮藍提示）</li><li>微調玄關木櫃上紅色復古電話與大便玩偶的高度與尺寸，確保服貼櫃面且大便眼睛朝外端正站立</li></ul></div>
       <div class="update-notes-group"><strong>更新（v50）</strong><ul><li>阿鵝客廳籠子重製：低矮黑鐵欄杆、黃底盤、護城河吊橋式前門與綠白重力飲水器，點外面地板可叫阿鵝走出籠子，修正腳穿模並加快吃飼料速度</li><li>電梯梯廳與車廂貼圖升級：參考圖腰板牆面、黑花崗岩門框、滅火器、米白與黑色大理石地板、僅正面鏡面、修正閃爍並加入開門 5 秒自動關閉</li><li>全室與細節修復：門把區域可開門、電視花圈翻正、玄關大便端正與電話服貼、下層櫃門可開啟、水晶吊燈僅上方燈泡亮橘燈、洗手檯水龍頭可流水、陽台新增仙人掌、全戶統一白瓷磚與西側外牆瓷磚補回</li><li>體驗升級：第一人稱從當前畫面原地進入、燈光狀態自動儲存、電視再增 2 台、手機版維持橫向控制列、貼貼紙新增縮放滑桿、走過去拿起物品（區分黏土人與第一人稱手）、純水平旋轉且放下後自動退出拿取模式</li></ul></div>
       <div class="update-notes-group"><strong>新增（v46）</strong><ul><li>鍵盤交通標誌新增「路牌」分頁，支援向量化國道、省道、快速公路與市縣道自訂數字與甲乙丙丁支線，內嵌美規公路字體（FHWA Series D）</li></ul></div>
@@ -8855,7 +8863,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v52';
+  var APP_VERSION = 'v53';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -14858,6 +14866,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     var wrapper = document.getElementById('lightboxMediaWrapper');
 
     if (!box || !wrapper) return;
+    wrapper.style.opacity = '1';
     box.classList.add('zooming');
 
     var appTopbar = document.querySelector('.topbar');
@@ -14869,40 +14878,31 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     renderLightboxMedia(item);
     preloadLightboxNeighbors(item);
 
-    // 計算自點擊縮圖位置放大至全螢幕的過渡效果
+    // 縮圖進入檢視器：只做置中縮放，不平移、不淡出、不改圓角。
     if (sourceEl && typeof sourceEl.getBoundingClientRect === 'function') {
       var rect = sourceEl.getBoundingClientRect();
-      box.classList.add('show');
-
       var tw = wrapper.offsetWidth || window.innerWidth;
       var th = wrapper.offsetHeight || window.innerHeight;
-      var scale = Math.max(rect.width / tw, rect.height / th);
-      var dx = (rect.left + rect.width / 2) - (tw / 2);
-      var dy = (rect.top + rect.height / 2) - (th / 2);
-
+      var scale = Math.max(0.08, Math.min(1, Math.max(rect.width / tw, rect.height / th)));
+      box.classList.add('show');
+      wrapper.style.transformOrigin = 'center center';
       wrapper.style.transition = 'none';
-      wrapper.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + scale + ')';
-      wrapper.style.borderRadius = '14px';
-      wrapper.style.opacity = '0.82';
-      wrapper.offsetWidth; // 強制重繪
-
+      wrapper.style.transform = 'scale(' + scale + ')';
+      wrapper.offsetWidth;
       requestAnimationFrame(function() {
         box.classList.remove('zooming');
-        wrapper.style.transition = 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease, border-radius 0.32s ease';
-        wrapper.style.transform = 'translate(0px, 0px) scale(1)';
-        wrapper.style.borderRadius = '0px';
-        wrapper.style.opacity = '1';
+        wrapper.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
+        wrapper.style.transform = 'scale(1)';
         setTimeout(function() {
           wrapper.style.transition = '';
           wrapper.style.transform = '';
-          wrapper.style.borderRadius = '';
-        }, 340);
+          wrapper.style.transformOrigin = '';
+        }, 320);
       });
     } else {
-      wrapper.style.transform = '';
-      wrapper.style.opacity = '1';
+      wrapper.style.transform = 'scale(1)';
       box.classList.add('show');
-      requestAnimationFrame(function(){ box.classList.remove('zooming'); });
+      requestAnimationFrame(function() { box.classList.remove('zooming'); });
     }
 
     // 綁定手勢：水平左右滑動切換相片 + 垂直向下滑動退出
@@ -14927,7 +14927,15 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 
     setTimeout(function() {
       var previousItem = state.activeLightboxItem;
-      ensurePhotoMediaLoaded(newItem, function() {
+      ensurePhotoMediaLoaded(newItem, function(loaded) {
+      if (!loaded) {
+        updateLightboxTitle(previousItem);
+        wrapper.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+        wrapper.style.transform = 'translateX(0px)';
+        wrapper.style.opacity = '1';
+        if (typeof showToast === 'function') showToast('無法讀取下一張相片的原始檔');
+        return;
+      }
       if (previousItem && previousItem !== newItem) releasePhotoMedia(previousItem);
       state.activeLightboxItem = newItem;
       updateLightboxTitle(newItem);
@@ -14962,6 +14970,18 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     var pinchStart=0, pinchScale=1, isPinching=false, pinchOriginX='50%', pinchOriginY='50%';
     var isDragging = false;
     var gestureDirection = null; // 'h' (horizontal) 或 'v' (vertical)
+    var previewItem = null;
+    function updateSwipePreview(dx) {
+      var list = getActiveList();
+      var index = list.findIndex(function(x) { return x.id === state.activeLightboxItem.id; });
+      var target = Math.abs(dx) >= window.innerWidth * 0.5
+        ? (dx < 0 ? list[index + 1] : list[index - 1])
+        : null;
+      if (target !== previewItem) {
+        previewItem = target || null;
+        updateLightboxTitle(previewItem || state.activeLightboxItem);
+      }
+    }
 
     function onTouchStart(e) {
       if(e.target && e.target.closest && (e.target.closest('.lightbox-live-indicator') || (e.target.tagName==='IMG' && state.activeLightboxItem && state.activeLightboxItem.isLive))) { isDragging=false; gestureDirection=null; return; }
@@ -15000,15 +15020,13 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         var atEnd = (idx >= list.length - 1 && dx < 0);
         var dampedDx = (atStart || atEnd) ? (dx * 0.3) : dx;
         currentDeltaX = dx;
+        updateSwipePreview(dx);
         wrapper.style.transform = 'translateX(' + dampedDx + 'px)';
       } else if (gestureDirection === 'v') {
         currentDeltaY = dy;
         if (dy > 0) {
-          var lightbox = document.getElementById('photoLightbox'); if (lightbox) lightbox.classList.add('zooming');
-          var scale = Math.max(0.68, 1 - (dy / 900));
-          var opacity = Math.max(0.35, 1 - (dy / 550));
+          var scale = Math.max(0.82, 1 - (dy / 1200));
           wrapper.style.transform = 'translateY(' + dy + 'px) scale(' + scale + ')';
-          wrapper.style.opacity = opacity;
         } else {
           wrapper.style.transform = 'translateY(' + (dy * 0.25) + 'px)';
         }
@@ -15023,35 +15041,33 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       if (gestureDirection === 'h') {
         var list = getActiveList();
         var idx = list.findIndex(function(x) { return x.id === state.activeLightboxItem.id; });
-        var threshold = 55;
+        var threshold = window.innerWidth * 0.5;
 
         if (currentDeltaX < -threshold && idx < list.length - 1) {
           switchLightboxPhoto(list[idx + 1], 'next');
         } else if (currentDeltaX > threshold && idx > 0) {
           switchLightboxPhoto(list[idx - 1], 'prev');
         } else {
+          updateLightboxTitle(state.activeLightboxItem);
           wrapper.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)';
           wrapper.style.transform = 'translateX(0px)';
           setTimeout(function() { wrapper.style.transition = ''; }, 250);
         }
+        previewItem = null;
       } else if (gestureDirection === 'v') {
-        if (currentDeltaY < -70) { toggleMetaDrawer(true); wrapper.style.transition='transform .2s ease'; wrapper.style.transform='translateY(0) scale(1)'; wrapper.style.opacity='1'; }
-        else if (currentDeltaY > 85 && state.metaDrawerOpen) { toggleMetaDrawer(false); wrapper.style.transition='transform .2s ease'; wrapper.style.transform='translateY(0) scale(1)'; wrapper.style.opacity='1'; }
-        else if (currentDeltaY > 85) {
-          wrapper.style.transition = 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease';
-          wrapper.style.transform = 'translateY(100vh) scale(0.6)';
-          wrapper.style.opacity = '0';
+        if (currentDeltaY < -60) { toggleMetaDrawer(true); wrapper.style.transition='transform .2s ease'; wrapper.style.transform='translateY(0) scale(1)'; }
+        else if (currentDeltaY > 60 && state.metaDrawerOpen) { toggleMetaDrawer(false); wrapper.style.transition='transform .2s ease'; wrapper.style.transform='translateY(0) scale(1)'; }
+        else if (currentDeltaY > 60) {
+          wrapper.style.transition = 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+          wrapper.style.transform = 'translateY(100vh) scale(0.82)';
           setTimeout(function() {
             closeLightbox();
             wrapper.style.transform = '';
-            wrapper.style.opacity = '';
             wrapper.style.transition = '';
           }, 190);
         } else {
-          var lightbox = document.getElementById('photoLightbox'); if (lightbox) lightbox.classList.remove('zooming');
-          wrapper.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+          wrapper.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)';
           wrapper.style.transform = 'translateY(0px) scale(1)';
-          wrapper.style.opacity = '1';
           setTimeout(function() { wrapper.style.transition = ''; }, 230);
         }
       }
@@ -15091,13 +15107,12 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         var atEnd = (idx >= list.length - 1 && dx < 0);
         var dampedDx = (atStart || atEnd) ? (dx * 0.3) : dx;
         mDeltaX = dx;
+        updateSwipePreview(dx);
         wrapper.style.transform = 'translateX(' + dampedDx + 'px)';
       } else if (mDir === 'v' && dy > 0) {
         mDeltaY = dy;
-        var scale = Math.max(0.68, 1 - (dy / 900));
-        var opacity = Math.max(0.35, 1 - (dy / 550));
+        var scale = Math.max(0.82, 1 - (dy / 1200));
         wrapper.style.transform = 'translateY(' + dy + 'px) scale(' + scale + ')';
-        wrapper.style.opacity = opacity;
       }
     }
     function onMouseUp() {
@@ -15106,22 +15121,25 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       if (mDir === 'h') {
         var list = getActiveList();
         var idx = list.findIndex(function(x) { return x.id === state.activeLightboxItem.id; });
-        if (mDeltaX < -50 && idx < list.length - 1) {
+        if (mDeltaX < -(window.innerWidth * 0.5) && idx < list.length - 1) {
           switchLightboxPhoto(list[idx + 1], 'next');
-        } else if (mDeltaX > 50 && idx > 0) {
+        } else if (mDeltaX > (window.innerWidth * 0.5) && idx > 0) {
           switchLightboxPhoto(list[idx - 1], 'prev');
         } else {
+          updateLightboxTitle(state.activeLightboxItem);
           wrapper.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)';
           wrapper.style.transform = 'translateX(0px)';
           setTimeout(function() { wrapper.style.transition = ''; }, 250);
         }
+        previewItem = null;
       } else if (mDir === 'v') {
-        if (mDeltaY > 85) {
-          closeLightbox();
+        if (mDeltaY > 60) {
+          wrapper.style.transition = 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+          wrapper.style.transform = 'translateY(100vh) scale(0.82)';
+          setTimeout(function() { closeLightbox(); wrapper.style.transform = ''; wrapper.style.transition = ''; }, 190);
         } else {
-          wrapper.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+          wrapper.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)';
           wrapper.style.transform = 'translateY(0px) scale(1)';
-          wrapper.style.opacity = '1';
         }
       }
       mDir = null;
@@ -15158,14 +15176,23 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     var source = state.activeLightboxItem && document.querySelector('.photo-cell[data-id="' + state.activeLightboxItem.id + '"]');
     if (box && wrapper && source && source.isConnected) {
       var r = source.getBoundingClientRect(), w = wrapper.offsetWidth || innerWidth, h = wrapper.offsetHeight || innerHeight;
-      var scale = Math.max(r.width / w, r.height / h);
-      var dx = r.left + r.width/2 - (w/2), dy = r.top + r.height/2 - (h/2);
+      var scale = Math.max(0.08, Math.min(1, Math.max(r.width / w, r.height / h)));
       box.classList.add('zooming');
-      wrapper.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1),opacity .24s ease,border-radius .28s ease';
-      wrapper.style.transform = 'translate('+dx+'px,'+dy+'px) scale('+scale+')';
-      wrapper.style.borderRadius = '12px'; wrapper.style.opacity = '.7';
-      lightboxCloseTimer = setTimeout(function(){ box.classList.remove('show','zooming'); wrapper.style.transform=''; wrapper.style.transition=''; wrapper.style.borderRadius=''; wrapper.style.opacity=''; lightboxCloseTimer = null; }, 290);
-    } else { box.classList.add('zooming'); lightboxCloseTimer = setTimeout(function(){ box.classList.remove('show','zooming'); lightboxCloseTimer = null; }, 180); }
+      wrapper.style.transformOrigin = 'center center';
+      wrapper.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
+      wrapper.style.transform = 'scale(' + scale + ')';
+      lightboxCloseTimer = setTimeout(function(){
+        box.classList.remove('show','zooming');
+        wrapper.style.transform='';
+        wrapper.style.opacity='1';
+        wrapper.style.transition='';
+        wrapper.style.transformOrigin='';
+        lightboxCloseTimer = null;
+      }, 290);
+    } else {
+      box.classList.add('zooming');
+      lightboxCloseTimer = setTimeout(function(){ box.classList.remove('show','zooming'); lightboxCloseTimer = null; }, 180);
+    }
     toggleMetaDrawer(false);
 
     var appTopbar = document.querySelector('.topbar');
@@ -15210,6 +15237,34 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       dim.textContent = item.width + ' × ' + item.height + ' (' + mp + ' MP)';
     }
     if (sz) sz.textContent = formatBytes(item.size);
+  }
+
+  function openCurrentPhotoMap() {
+    var item = state.activeLightboxItem;
+    if (!item) return;
+    var rawLatitude = item.latitude != null ? item.latitude : item.lat;
+    var rawLongitude = item.longitude != null ? item.longitude : (item.lng != null ? item.lng : item.lon);
+    var latitude = rawLatitude == null || rawLatitude === '' ? NaN : Number(rawLatitude);
+    var longitude = rawLongitude == null || rawLongitude === '' ? NaN : Number(rawLongitude);
+    var url = '';
+    if (Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+      url = 'https://maps.apple.com/?ll=' + encodeURIComponent(latitude + ',' + longitude);
+    } else if (item.location && item.location.trim()) {
+      url = 'https://maps.apple.com/?q=' + encodeURIComponent(item.location.trim());
+    }
+    if (!url) { if (typeof showToast === 'function') showToast('這張相片沒有可用的地點資訊'); return; }
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function openCameraFromDrawer() {
+    toggleMetaDrawer(false);
+    closeLightbox();
+    setTimeout(requestNativeCamera, 220);
+  }
+
+  function focusPhotoDetails() {
+    var details = document.getElementById('photoMetaDetails');
+    if (details) details.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // 儲存後設資料真實修改
@@ -15270,7 +15325,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 
   var metaDrawerTouchStartY=0;
   document.addEventListener('touchstart',function(e){if(e.target.closest && e.target.closest('#photoMetaDrawer') && e.touches.length===1)metaDrawerTouchStartY=e.touches[0].clientY;},{passive:true});
-  document.addEventListener('touchend',function(e){if(e.target.closest && e.target.closest('#photoMetaDrawer') && e.changedTouches.length && e.changedTouches[0].clientY-metaDrawerTouchStartY>65){toggleMetaDrawer(false);var w=document.getElementById('lightboxMediaWrapper');if(w){w.style.transform='';w.style.opacity='1';}}},{passive:true});
+  document.addEventListener('touchend',function(e){if(e.target.closest && e.target.closest('#photoMetaDrawer') && e.changedTouches.length && e.changedTouches[0].clientY-metaDrawerTouchStartY>60){toggleMetaDrawer(false);var w=document.getElementById('lightboxMediaWrapper');if(w){w.style.transform='';w.style.opacity='1';}}},{passive:true});
 
 
   function toggleMetaDrawer(open) {
@@ -15278,7 +15333,11 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     else state.metaDrawerOpen = !state.metaDrawerOpen;
 
     var drawer = document.getElementById('photoMetaDrawer');
-    if (drawer) drawer.classList.toggle('show', state.metaDrawerOpen);
+    if (drawer) {
+      drawer.classList.toggle('show', state.metaDrawerOpen);
+      var toggleButton = drawer.querySelector('.meta-drawer-head .photos-btn');
+      if (toggleButton) toggleButton.textContent = state.metaDrawerOpen ? '收起' : '展開';
+    }
   }
 
   function toggleLightboxFavorite() {
@@ -15736,6 +15795,9 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     activate: activate,
     loadMore: loadMore,
     requestNativeCamera: requestNativeCamera,
+    openCurrentPhotoMap: openCurrentPhotoMap,
+    openCameraFromDrawer: openCameraFromDrawer,
+    focusPhotoDetails: focusPhotoDetails,
     setSort: setSort,
     refreshVisibleView: function(){ /* IndexedDB 已在啟動時載入；切回頁面不重建整張相片網格。 */ },
     switchSubtab: switchSubtab,
@@ -15786,11 +15848,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
       <div class="lightbox-loc-title" id="lightboxLocationText" style="display:none;">地點資訊</div>
       <div class="lightbox-date-title" id="lightboxDateText">2026年11月13日 星期五 09:32</div>
     </div>
-    <div class="lightbox-top-actions">
-      <button type="button" class="lightbox-icon-btn" onclick="window.PhotoVault.toggleMetaDrawer()" title="詳細資訊與後設資料" aria-label="詳細資訊" style="width:38px;height:38px;">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
-      </button>
-    </div>
+    <div class="lightbox-top-actions" aria-hidden="true" style="width:40px;min-width:40px;"></div>
   </div>
 
   <div class="lightbox-media-wrapper" id="lightboxMediaWrapper">
@@ -15812,10 +15870,15 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   <!-- 詳細資訊面板 (後設資料 Metadata - 支援真實編輯持久化) -->
   <div class="photo-meta-drawer" id="photoMetaDrawer">
     <div class="meta-drawer-head">
-      <span class="meta-drawer-title">詳細資訊與後設資料編輯</span>
-      <button type="button" class="photos-btn" onclick="window.PhotoVault.toggleMetaDrawer(false)" style="min-height:32px; height:32px; padding:0 12px; font-size:12px;">收起</button>
+      <span class="meta-drawer-title">相片資訊</span>
+      <button type="button" class="photos-btn" onclick="window.PhotoVault.toggleMetaDrawer()" style="min-height:32px; height:32px; padding:0 12px; font-size:12px;">展開</button>
     </div>
-    <div class="meta-grid">
+    <div class="meta-drawer-actions">
+      <button type="button" class="meta-drawer-action" onclick="window.PhotoVault.openCurrentPhotoMap()"><span>地圖</span></button>
+      <button type="button" class="meta-drawer-action" onclick="window.PhotoVault.openCameraFromDrawer()"><span>相機</span></button>
+      <button type="button" class="meta-drawer-action" onclick="window.PhotoVault.focusPhotoDetails()"><span>詳細資料</span></button>
+    </div>
+    <div class="meta-grid" id="photoMetaDetails">
       <div class="meta-row">
         <span class="meta-label">檔案名稱</span>
         <input type="text" id="metaEditFilename" class="meta-input-field" placeholder="檔案名稱">
