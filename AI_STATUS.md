@@ -416,3 +416,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 秒數：移除依賴 TimelineView 的手動日期格式化，改用 SwiftUI 系統 timer-style Text，以系統原生計時更新；視覺上裁切時分，只顯示秒數。
 - 版本：v70／Build 60；更新公告與系統資訊同步。`npx cap sync ios` 成功，`www/index.html` 與 Capacitor public index 完全相同。
 - 驗證：Swift parse、`plutil -lint`、`git diff --check` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` Xcode build 成功；`codesign --verify --deep --strict` 成功；Widget Extension `Assets.car` 檢查十個啟動器圖示全數存在；v70／Build 60 已安裝至 iPhone 17 Pro。未自動啟動 App，故秒數實機逐秒顯示與圖示版面仍待使用者開啟動態島驗收。
+
+## 2026-12-14 v71 / Build 61｜動態島啟動器點擊與展開版面（待 Xcode 實機驗收）
+
+- 基底：`origin/main` v70 `d4d0471`，獨立 clone `/private/tmp/sd-launcher-v71`；原始 M2 工作目錄與其未提交內容未觸碰。
+- 點擊：Apple Live Activity 的 Link/widgetURL 預設用途是將 URL 傳回所屬 App，因此上一版所有圖示點擊都回到儀表板。改成 `Button(intent:)` + 共用 `LaunchExternalAppIntent: LiveActivityIntent`；該 Intent 同時編入 App 與 Widget Extension，依 Apple 規則由主 App process 執行，再呼叫 `UIApplication.shared.open` 交由 iOS 將目標 URL scheme 路由至其他 App。Widget Extension 以 `WIDGET_EXTENSION` 編譯條件排除 UIApplication 程式碼。Gemini 改用已查證的 `googleapp://robin`；Pikmin 改用 `pikminbloom://`，其餘沿用原本配置的目標 scheme。
+- 版面：由 LazyVGrid 改成兩列固定 HStack、每列五個獨立 App Intent 按鈕；圖示 58px，列距 5px；移除上下額外 padding，使用 fixedSize 與 layoutPriority 避免下排被垂直壓縮。秒數改置於展開區右側，避免左側區域佔位。
+- 版本：Web／Marketing Version 71；Build Number 61；更新公告已同步。`www/index.html` 手動同步至 `ios/App/App/public/index.html` 並逐位元比對一致。
+- 驗證：Swift parser（Intent、Live Activity、SceneDelegate）、`plutil -lint`（pbxproj／Info.plist）、JavaScript inline scripts `node --check`、`git diff --check` 通過。尚未執行 Xcode build／安裝／真機驗收：目前在線 MacBook Air 未安裝完整 Xcode，原本可建置的 MacBook Pro M2 Remote Desktop 裝置離線；此外 MacBook Air npm 11 專案安裝受 `EALLOWSCRIPTS` 政策阻擋，因此 Capacitor public HTML 採手動複製同步，未宣稱 `cap sync` 成功。
+- 待辦：M2 上線後先確認 Xcode Debug／Release 均能編譯共享 Intent，再建置安裝至 iPhone 17 Pro；實機驗證十個圖示逐一開啟對應 App、右側與下排無裁切，若任何 scheme 不支援則以實機回報調整。未完成真機驗收前不可宣稱跳轉已修好。

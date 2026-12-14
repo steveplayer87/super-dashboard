@@ -374,7 +374,7 @@ class QuickCopyManager {
         }
 
         let items = [
-            LauncherItemData(id: "gemini", label: "Gemini", url: "https://gemini.google.com/app", iconAsset: "AppLauncherGemini"),
+            LauncherItemData(id: "gemini", label: "Gemini", url: "googleapp://robin", iconAsset: "AppLauncherGemini"),
             LauncherItemData(id: "safari", label: "Safari", url: "x-safari-https://www.apple.com", iconAsset: "AppLauncherSafari"),
             LauncherItemData(id: "spotify", label: "Spotify", url: "spotify://", iconAsset: "AppLauncherSpotify"),
             LauncherItemData(id: "line", label: "LINE", url: "line://", iconAsset: "AppLauncherLINE"),
@@ -383,7 +383,7 @@ class QuickCopyManager {
             LauncherItemData(id: "mihome", label: "米家", url: "mihome://", iconAsset: "AppLauncherMiHome"),
             LauncherItemData(id: "notion", label: "Notion", url: "notion://", iconAsset: "AppLauncherNotion"),
             LauncherItemData(id: "photos", label: "照片", url: "photos-redirect://", iconAsset: "AppLauncherPhotos"),
-            LauncherItemData(id: "pikmin", label: "皮克敏", url: "com.nianticlabs.pikmin://", iconAsset: "AppLauncherPikmin")
+            LauncherItemData(id: "pikmin", label: "皮克敏", url: "pikminbloom://", iconAsset: "AppLauncherPikmin")
         ]
 
         let attributes = QuickCopyAttributes(title: "App 快速啟動器")

@@ -57,53 +57,55 @@ private struct IslandSecondsClock: View {
     }
 }
 
-// MARK: - App 啟動器：兩排五欄，點擊直接交給 iOS 開啟目標 App
+// MARK: - App 啟動器：兩排五欄，使用 App Intent 在主 App process 開啟外部 App
 private struct AppLauncherGrid: View {
     let items: [LauncherItemData]
     let iconSize: CGFloat
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6), count: 5)
-    }
-
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .center, spacing: 8) {
-            ForEach(Array(items.prefix(10)), id: \.id) { item in
-                launcherCell(item)
-            }
+        VStack(spacing: 5) {
+            launcherRow(Array(items.prefix(5)))
+            launcherRow(Array(items.dropFirst(5).prefix(5)))
         }
-        .padding(.horizontal, 2)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
     }
 
-    @ViewBuilder
-    private func launcherCell(_ item: LauncherItemData) -> some View {
-        let icon = Group {
-            if let image = UIImage(named: item.iconAsset) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                // 資產若載入失敗也保留該格，不讓圖示整格消失。
-                Image(systemName: "app.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(iconSize * 0.18)
-                    .foregroundColor(.white.opacity(0.9))
-            }
-        }
-        .frame(width: iconSize, height: iconSize)
-        .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.22, style: .continuous))
-        .frame(maxWidth: .infinity, minHeight: iconSize + 2)
-        .contentShape(Rectangle())
-
-        if !item.url.isEmpty, let destination = URL(string: item.url) {
-            Link(destination: destination) { icon }
+    private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
+        HStack(spacing: 5) {
+            ForEach(rowItems, id: \.id) { item in
+                Button(intent: LaunchExternalAppIntent(urlString: item.url)) {
+                    Group {
+                        if let image = UIImage(named: item.iconAsset) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                        } else {
+                            Image(systemName: "app.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .padding(iconSize * 0.18)
+                                .foregroundColor(.white.opacity(0.9))
+                        }
+                    }
+                    .frame(width: iconSize, height: iconSize)
+                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.22, style: .continuous))
+                    .frame(maxWidth: .infinity, minHeight: iconSize, maxHeight: iconSize)
+                    .contentShape(Rectangle())
+                }
                 .buttonStyle(.plain)
                 .accessibilityLabel("開啟\(item.label)")
-        } else {
-            icon.accessibilityLabel(item.label)
+            }
+            ForEach(0..<max(0, 5 - rowItems.count), id: \.self) { _ in
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: iconSize)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: iconSize)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -167,9 +169,9 @@ struct QuickCopyLiveActivity: Widget {
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
                 }.padding(14).background(QuickCopyStyle.cardBg)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                AppLauncherGrid(items: launcherItems, iconSize: 50)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 8)
+                AppLauncherGrid(items: launcherItems, iconSize: 58)
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 2)
                     .background(QuickCopyStyle.cardBg)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -195,18 +197,28 @@ struct QuickCopyLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    IslandSecondsClock()
-                        .padding(.leading, 7)
-                        .padding(.top, 2)
+                    if context.state.mode != "launcher" {
+                        IslandSecondsClock()
+                            .padding(.leading, 7)
+                            .padding(.top, 2)
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if context.state.mode == "launcher" {
+                        IslandSecondsClock()
+                            .padding(.trailing, 7)
+                            .padding(.top, 2)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.state.mode == "speech" {
                         Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
                             .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
                     } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                        AppLauncherGrid(items: launcherItems, iconSize: 50)
-                            .padding(.top, 2)
-                            .padding(.bottom, 6)
+                        AppLauncherGrid(items: launcherItems, iconSize: 58)
+                            .padding(.horizontal, 2)
+                            .padding(.top, 0)
+                            .padding(.bottom, 0)
                     } else {
                         QuickCopyGrid(items: context.state.items, chipHeight: 29)
                             .padding(.horizontal, 5)
