@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-14T11:15:37+08:00（Asia/Taipei）
+> 最後更新：2026-12-14T13:10:46+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 0. 最新整合版本（2026-12-14，Web v61／iOS v59、Build 51）
@@ -352,3 +352,17 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Swift parser、`plutil -lint`、`git diff --check` 通過。iPhone 17 Pro Xcode build 成功；iOS Simulator build 成功。Simulator 以 DEBUG 啟動參數直接進入相片庫，螢幕擷取確認原生相片庫覆蓋內容區、底部 Web Tab Bar 保留；空庫狀態正常顯示。
 - 實機狀態：v62／Build 52 已安裝到 iPhone 17 Pro，`devicectl` 確認版本 62／Build 52，codesign 驗證通過；但 iOS SpringBoard 阻止啟動，回報 Developer App 尚未明確信任（Security／profile trust）。需在 iPhone「設定 → 一般 → VPN 與裝置管理」信任對應 Apple Development 開發者後，才能完成真機點擊、縮放轉場、匯入即時更新、Live Photo 播放與相機實測。不可宣稱這些互動已在實機驗收。
 - Git：待提交與推送；本輪未碰觸原始工作目錄的任何未提交檔案。
+
+
+## 2026-12-14 v63 / Build 53｜原生相片庫版面與瀏覽器修正
+
+- 工作區：隔離 worktree `/private/tmp/sd-photo-vault-20261214`，分支 `fix/photo-vault-native-rebuild-20261214`；遠端基底 `f362688`。原始工作目錄未修改。
+- 版面：原生網格固定四欄、每格固定正方形尺寸與 1px 間距；進入原生模式時隱藏 Web PhotoVault 子內容，避免原生與舊網頁相片庫重疊。Web 頂部品牌列與底部 Tab Bar 保留。
+- 圖層：新增原生浮動球覆蓋按鈕，位置由 Web DOM 座標轉換並可拖曳；點擊轉送原本網頁浮動球事件。切換原生畫面與相機返回時重新同步浮動球及相片庫 frame。
+- 瀏覽：全螢幕照片使用原圖比例，兩側以同張照片柔化背景填滿；左右切換改用原生 page-style TabView，支援手指連續拖曳並載入相鄰頁；下滑直接回來源縮圖，移除舊的多餘下移回彈。原況照片在 PHLivePhoto 載入後延遲 0.55 秒播放，避免與展開轉場同時啟動。
+- 資訊：日期格式改為 `yyyy年M月d日 星期X`；上滑顯示資訊面板、下滑收起／關閉，不提供獨立資訊 i 按鈕。面板顯示座標反查地標、照片尺寸、檔案大小、媒體類型與可讀取的 EXIF 相機廠牌／型號／鏡頭。
+- 篩選與排序：原生篩選包含全部、原況、影片、收藏；新增拍攝時間新舊、檔名及檔案大小排序選單。
+- 版本：Web／Marketing Version 63；所有 Xcode targets Build Number 53。`npx cap sync ios` 完成，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 相同（`d1d3f893d963dea3fd3f556eb4b08f55d899c19687fcd1f955c95003b4ea7973`）。
+- 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Swift parser、`plutil -lint`、`git diff --check` 通過。Simulator build 成功，安裝版本 63／Build 53；以 `--photo-vault-native --photo-stress` 進入相片庫並截圖，畫面可見四欄方格、原生排序／篩選列與原生浮動球。測試資料的縮圖來源沒有形成真實照片素材，截圖仍出現佔位圖示，且畫面有系統「要在超級儀表板中打開嗎？」提示，因此不視為完整視覺驗收。
+- 互動驗收限制：目前 Xcode 專案沒有 XCTest UI Testing target；本機 Simulator runtime 可用 `simctl` 安裝、啟動與截圖，但此遠端環境未提供可操作 Simulator 視窗的 GUI／UI 自動化工具。左右滑動、下滑回縮、上滑資訊、Live Photo 實際播放、相機與相機返回尚未完成互動驗收。iPhone 17 Pro 已完成 v63／Build 53 指定裝置建置、codesign verify 與 `devicectl` 安裝；啟動時回報裝置目前鎖定（Locked），需先解鎖 iPhone 才能做實機畫面驗收。
+- 下一步：請先解鎖 iPhone 17 Pro，再由 CLI 啟動 v63／Build 53 做實機畫面驗收；建立可操作的 XCUITest 驗收流程，並以含 EXIF／GPS 的真實照片與配對 Live Photo 素材測試。不要把靜態 Simulator 截圖標成互動驗收。

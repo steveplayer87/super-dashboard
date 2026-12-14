@@ -3863,6 +3863,8 @@
   .content.photos-mode{padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 72px);overflow:hidden;overscroll-behavior:none;}
   .content.photos-mode>.content-header{display:none!important;}
   .content.photos-mode>#page-photos{display:flex!important;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:0;margin:0;}
+  #page-photos.native-gallery-active>*{visibility:hidden!important;pointer-events:none!important;}
+  body.native-photo-vault-active #floatingDinoBall{visibility:hidden!important;pointer-events:none!important;}
   #page-photos .photos-header{flex:0 0 auto;margin:0 0 6px;padding:2px 0 4px;gap:4px;}
   #page-photos .photos-subtabs{flex:0 0 auto;position:relative;top:auto;margin:0 0 8px;}
   #page-photos>#photosSubViewAll,#page-photos>#photosSubViewAlbums,#page-photos>#photosSubViewMediaTypes,#page-photos>#photosSubViewDeleted{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px;}
@@ -5721,7 +5723,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v62 · 原生獨立相片庫與照片轉場</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v63 · 原生相片瀏覽與資訊檢視</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6704,8 +6706,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v62</h2>
+    <h2 id="updateNotesTitle">已更新至 v63</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>原生相片庫（v63）</strong><ul><li>重整原生相片庫網格為固定四欄等尺寸方格，移除舊網頁相片庫殘留</li><li>修正原生畫面座標與浮動球圖層，切換頁面及相機返回時重新同步版面</li><li>全螢幕照片以原始比例呈現並以柔化背景填滿兩側；原況照片延後至展開完成後播放</li><li>左右瀏覽改用原生分頁預載相鄰照片；下滑直接回到來源縮圖，上滑開啟拍攝日期、地點、相機與尺寸資訊</li><li>新增原生篩選與排序選單，日期採台灣原生格式並依 GPS 座標反查地標</li></ul></div>
       <div class="update-notes-group"><strong>原生相片庫（v62）</strong><ul><li>iOS 相片庫內容改由 SwiftUI 原生呈現，原本 Web 底部 Tab Bar 保留並可正常切換</li><li>照片縮圖與全螢幕檢視共用 matched geometry 雙向轉場；下滑可回到原縮圖，不加入淡入淡出效果</li><li>匯入完成即同步原生網格，不需重新整理；Live Photo 配對資源擴充 full-size 類型並保留靜態照片備援</li><li>恢復相片庫內原生相機入口，沿用既有 AVFoundation 相機功能</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v61）</strong><ul><li>各分頁編輯與卡片操作鈕改為 36px 高的緊湊膠囊，編輯列垂直置中，按鈕依文字保留適當寬度</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v60）</strong><ul><li>所有分頁的「編輯」、「新增卡片」、「取消」與「完成」膠囊操作鈕恢復 Git 歷史中的 84×40 尺寸</li></ul></div>
@@ -8876,7 +8879,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v62';
+  var APP_VERSION = 'v63';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -13566,6 +13569,11 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     if (!window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.superdashboard || window.currentPage !== 'photos' || !state.initialized) return;
     var page = document.getElementById('page-photos');
     if (!page) return;
+    page.classList.add('native-gallery-active');
+    document.body.classList.add('native-photo-vault-active');
+    var ball = document.getElementById('floatingDinoBall');
+    var ballBox = ball ? ball.getBoundingClientRect() : null;
+    var floatingRect = ballBox ? {left:ballBox.left,top:ballBox.top,width:ballBox.width,height:ballBox.height} : null;
     var pageRect = page.getBoundingClientRect();
     var tabbar = document.querySelector('.tabbar');
     var tabRect = tabbar ? tabbar.getBoundingClientRect() : { top: window.innerHeight };
@@ -13575,13 +13583,16 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     var items = list.map(function(item){
       var thumb = item.thumbnailUrl || '';
       if (!thumb && item.dataUrl && item.dataUrl.indexOf('data:image/') === 0) thumb = item.dataUrl;
-      return { id:item.id, filename:item.filename||'照片', thumbnailBase64:thumb.indexOf(',') >= 0 ? thumb.split(',').pop() : '', nativeFileName:item.nativeFileName||'', liveVideoFilename:item.liveVideoFilename||'', mediaType:item.mediaType||'image', isLive:!!item.isLive, isFavorite:!!item.isFavorite, createdAt:Number(item.createdAt)||0, location:item.location||'' };
+      return { id:item.id, filename:item.filename||'照片', thumbnailBase64:thumb.indexOf(',') >= 0 ? thumb.split(',').pop() : '', nativeFileName:item.nativeFileName||'', liveVideoFilename:item.liveVideoFilename||'', mediaType:item.mediaType||'image', isLive:!!item.isLive, isFavorite:!!item.isFavorite, createdAt:Number(item.createdAt)||0, location:item.location||'', width:Number(item.width)||0, height:Number(item.height)||0, size:Number(item.size)||0 };
     });
-    window.callNative(nativeGalleryOpen && !forceOpen ? 'update-native-photo-vault' : 'open-native-photo-vault', { rect:rect, items:items });
+    window.callNative(nativeGalleryOpen && !forceOpen ? 'update-native-photo-vault' : 'open-native-photo-vault', { rect:rect, floatingRect:floatingRect, items:items });
     nativeGalleryOpen = true;
   }
 
   function closeNativeGallery() {
+    var page = document.getElementById('page-photos');
+    if (page) page.classList.remove('native-gallery-active');
+    document.body.classList.remove('native-photo-vault-active');
     if (!nativeGalleryOpen || !window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.superdashboard) return;
     window.callNative('close-native-photo-vault');
     nativeGalleryOpen = false;
@@ -15835,6 +15846,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     render: render,
     activate: activate,
     loadNativeMore: function(){ nativeGalleryLimit += 180; syncNativeGallery(false); },
+    syncNativeGallery: function(){ syncNativeGallery(true); },
     closeNativeGallery: closeNativeGallery,
     loadMore: loadMore,
     requestNativeCamera: requestNativeCamera,
