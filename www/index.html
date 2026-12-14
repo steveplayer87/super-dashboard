@@ -5746,7 +5746,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v63 · 原生相片瀏覽與資訊檢視</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v66 · 相片縮放轉場修正</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6729,8 +6729,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v63</h2>
+    <h2 id="updateNotesTitle">已更新至 v66</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>相片庫轉場（v66）</strong><ul><li>修正網格照片開啟時未放大的問題，縮圖與全螢幕照片本體直接連續放大／縮小</li><li>開啟與關閉統一採簡單 ease-in-out，不使用彈性、回彈或額外下移動畫</li></ul></div>
       <div class="update-notes-group"><strong>原生相片庫（v63）</strong><ul><li>重整原生相片庫網格為固定四欄等尺寸方格，移除舊網頁相片庫殘留</li><li>修正原生畫面座標與浮動球圖層，切換頁面及相機返回時重新同步版面</li><li>全螢幕照片以原始比例呈現並以柔化背景填滿兩側；原況照片延後至展開完成後播放</li><li>左右瀏覽改用原生分頁預載相鄰照片；下滑直接回到來源縮圖，上滑開啟拍攝日期、地點、相機與尺寸資訊</li><li>新增原生篩選與排序選單，日期採台灣原生格式並依 GPS 座標反查地標</li></ul></div>
       <div class="update-notes-group"><strong>原生相片庫（v62）</strong><ul><li>iOS 相片庫內容改由 SwiftUI 原生呈現，原本 Web 底部 Tab Bar 保留並可正常切換</li><li>照片縮圖與全螢幕檢視共用 matched geometry 雙向轉場；下滑可回到原縮圖，不加入淡入淡出效果</li><li>匯入完成即同步原生網格，不需重新整理；Live Photo 配對資源擴充 full-size 類型並保留靜態照片備援</li><li>恢復相片庫內原生相機入口，沿用既有 AVFoundation 相機功能</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v61）</strong><ul><li>各分頁編輯與卡片操作鈕改為 36px 高的緊湊膠囊，編輯列垂直置中，按鈕依文字保留適當寬度</li></ul></div>
@@ -8907,7 +8908,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v65';
+  var APP_VERSION = 'v66';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');

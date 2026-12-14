@@ -366,3 +366,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Swift parser、`plutil -lint`、`git diff --check` 通過。Simulator build 成功，安裝版本 63／Build 53；以 `--photo-vault-native --photo-stress` 進入相片庫並截圖，畫面可見四欄方格、原生排序／篩選列與原生浮動球。測試資料的縮圖來源沒有形成真實照片素材，截圖仍出現佔位圖示，且畫面有系統「要在超級儀表板中打開嗎？」提示，因此不視為完整視覺驗收。
 - 互動驗收限制：目前 Xcode 專案沒有 XCTest UI Testing target；本機 Simulator runtime 可用 `simctl` 安裝、啟動與截圖，但此遠端環境未提供可操作 Simulator 視窗的 GUI／UI 自動化工具。左右滑動、下滑回縮、上滑資訊、Live Photo 實際播放、相機與相機返回尚未完成互動驗收。iPhone 17 Pro 已完成 v63／Build 53 指定裝置建置、codesign verify 與 `devicectl` 安裝；啟動時回報裝置目前鎖定（Locked），需先解鎖 iPhone 才能做實機畫面驗收。
 - 下一步：請先解鎖 iPhone 17 Pro，再由 CLI 啟動 v63／Build 53 做實機畫面驗收；建立可操作的 XCUITest 驗收流程，並以含 EXIF／GPS 的真實照片與配對 Live Photo 素材測試。不要把靜態 Simulator 截圖標成互動驗收。
+
+
+## 2026-12-14 v66 / Build 56 | Photo Vault zoom transition fix
+
+- Worktree: `/private/tmp/super-dashboard-photo-zoom`, branch `fix/photo-vault-zoom-transition-20261214`, based on `origin/main` `88499f8`; original working directory untouched.
+- Fix: move `matchedGeometryEffect` from the full-screen TabView container onto the grid thumbnail and full-screen photo itself, so the photo's actual bounds animate. Open/close use a 0.32s `easeInOut`; swipe-dismiss resets drag offset without animation to avoid an extra downward movement. No other Photo Vault behavior changed.
+- Version: Web/Marketing Version 66; all Xcode targets Build 56. Capacitor iOS assets synchronized.
+- Validation: `git diff --check` passed; iOS Simulator build and install passed; app launch succeeded on the preceding v66 build. Interactive photo transition not yet manually verified in Simulator; physical iPhone 17 Pro reported unavailable by `devicectl`, so no physical install.
+- Git: this fix is pushed to the feature branch and `origin/main`; remote SHA verified. Original working-directory changes and untracked files preserved.

@@ -4476,7 +4476,6 @@ private struct NativePhotoVaultView: View {
                                     fullImage(pageItem)
                                 }
                             }
-                            .matchedGeometryEffect(id: pageItem.id, in: photoTransition, isSource: false)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .tag(pageItem.id)
                         }
@@ -4491,18 +4490,23 @@ private struct NativePhotoVaultView: View {
                         }
                         .onEnded { value in
                             guard abs(value.translation.height) > abs(value.translation.width) else {
-                                withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { store.dragOffset = 0 }
+                                withAnimation(.easeInOut(duration: 0.22)) { store.dragOffset = 0 }
                                 return
                             }
                             if value.translation.height < -70 {
                                 withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) { showInfo = true; store.dragOffset = 0 }
                             } else if value.translation.height > 115 {
-                                if showInfo { withAnimation(.spring(response: 0.3)) { showInfo = false; store.dragOffset = 0 } }
+                                if showInfo { withAnimation(.easeInOut(duration: 0.22)) { showInfo = false; store.dragOffset = 0 } }
                                 else {
-                                    withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) { store.selectedID = nil; detailScale = 1 }
-                                    store.dragOffset = 0
+                                    var resetDrag = Transaction()
+                                    resetDrag.disablesAnimations = true
+                                    withTransaction(resetDrag) { store.dragOffset = 0 }
+                                    withAnimation(.easeInOut(duration: 0.32)) {
+                                        store.selectedID = nil
+                                        detailScale = 1
+                                    }
                                 }
-                            } else { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { store.dragOffset = 0 } }
+                            } else { withAnimation(.easeInOut(duration: 0.22)) { store.dragOffset = 0 } }
                         })
                     .simultaneousGesture(MagnificationGesture()
                         .onChanged { value in detailScale = min(6, max(1, value)) }
@@ -4574,12 +4578,19 @@ private struct NativePhotoVaultView: View {
                             Button {
                                 detailScale = 1
                                 showInfo = false
-                                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                                withAnimation(.easeInOut(duration: 0.32)) {
                                     store.selectedID = item.id
                                 }
                             } label: {
                                 ZStack(alignment: .bottomTrailing) {
-                                    thumbnail(item).frame(width: side, height: side).clipped()
+                                    Group {
+                                        if item.mediaType == "image" && !item.isLive {
+                                            thumbnail(item).matchedGeometryEffect(id: item.id, in: photoTransition)
+                                        } else {
+                                            thumbnail(item)
+                                        }
+                                    }
+                                    .frame(width: side, height: side).clipped()
                                     if item.mediaType == "video" {
                                         Text(item.duration.isEmpty ? "--:--" : item.duration)
                                             .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -4596,7 +4607,6 @@ private struct NativePhotoVaultView: View {
                                 }
                                 .frame(width: side, height: side)
                                 .contentShape(Rectangle())
-                                .matchedGeometryEffect(id: item.id, in: photoTransition)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(item.filename)
@@ -4726,6 +4736,7 @@ private struct NativePhotoVaultView: View {
             ZStack {
                 Image(uiImage: image).resizable().scaledToFill().blur(radius: 24).overlay(Color.black.opacity(0.24))
                 Image(uiImage: image).resizable().scaledToFit()
+                    .matchedGeometryEffect(id: item.id, in: photoTransition, isSource: false)
             }.clipped()
         } else { Color.black }
     }
