@@ -339,3 +339,16 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 根據使用者指出的三點膠囊參考，按鈕高統一 36px，文字按鈕寬度按內容伸縮；取消／完成列高度 36px、寬 112px，頂端偏移 2px，與標頭列垂直置中。
 - 本輪 7 個 inline JavaScript 區塊 `node --check`、尺寸規則檢查及 `git diff --check` 通過；無瀏覽器／手機畫面驗收，未建置或安裝 iOS。
 - Git 與 Pages 發佈狀態：待提交、推送及確認。
+
+## 2026-12-14 v62 / Build 52｜原生獨立相片庫重建
+
+- 基底：`origin/main` 最新主線，隔離工作樹 `/private/tmp/sd-photo-vault-20261214`，分支 `fix/photo-vault-native-rebuild-20261214`；原始工作目錄未修改。
+- 架構：新增 SwiftUI 原生 PhotoVault 畫面，以 `UIHostingController` 疊加於 WKWebView 的 `#page-photos` 內容範圍；Web 頂部品牌列與底部 Tab Bar 保留原位，離開相片庫分頁時卸載原生畫面。
+- 資料：原生畫面只接收 `SuperPhotoVaultDB` 中使用者匯入的獨立相片庫項目，不列舉或展示 iPhone 系統相簿。空資料庫不再塞入示範照片，顯示獨立空狀態。
+- 轉場：網格縮圖與全螢幕照片共用 SwiftUI `matchedGeometryEffect`，開啟／關閉採幾何尺寸與位置轉場；下滑關閉並返回來源縮圖，不設左上叉叉、不加 opacity 淡入淡出。全螢幕支援單純手勢縮放及左右切換，左右切換不再使用舊 WebView 延遲位移／透明度動畫。
+- 匯入與 Live Photo：原生匯入完成後由 IndexedDB 更新回推原生網格，不需重新整理；Live Photo 資源查找擴充 `.photo`／`.fullSizePhoto`／`.alternatePhoto` 與 `.pairedVideo`／`.fullSizePairedVideo`，配對影片缺失時仍保留靜態照片，不整筆丟棄。原生檢視器使用 `PHLivePhotoView` 載入配對照片與 MOV。
+- 相機：原生畫面保留匯入與相機入口，沿用既有 AVFoundation 原生相機，不改成 HTML capture input。
+- 版本：Web／Marketing Version 62；所有 Xcode targets Build 52。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 一致。
+- 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Swift parser、`plutil -lint`、`git diff --check` 通過。iPhone 17 Pro Xcode build 成功；iOS Simulator build 成功。Simulator 以 DEBUG 啟動參數直接進入相片庫，螢幕擷取確認原生相片庫覆蓋內容區、底部 Web Tab Bar 保留；空庫狀態正常顯示。
+- 實機狀態：v62／Build 52 已安裝到 iPhone 17 Pro，`devicectl` 確認版本 62／Build 52，codesign 驗證通過；但 iOS SpringBoard 阻止啟動，回報 Developer App 尚未明確信任（Security／profile trust）。需在 iPhone「設定 → 一般 → VPN 與裝置管理」信任對應 Apple Development 開發者後，才能完成真機點擊、縮放轉場、匯入即時更新、Live Photo 播放與相機實測。不可宣稱這些互動已在實機驗收。
+- Git：待提交與推送；本輪未碰觸原始工作目錄的任何未提交檔案。

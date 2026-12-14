@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import Capacitor
 import ActivityKit
 import UserNotifications
@@ -898,6 +899,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     private var nativeSpeechTask: SFSpeechRecognitionTask?
     private var nativeSpeechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
     private var nativeSpeechActive = false
+    private var nativePhotoVaultStore: NativePhotoVaultStore?
+    private var nativePhotoVaultHost: UIHostingController<NativePhotoVaultView>?
 
     private func startSensitiveShakeDetection() {
         guard shakeMotionManager.isAccelerometerAvailable, !shakeMotionManager.isAccelerometerActive else { return }
@@ -1001,6 +1004,13 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             let json = String(data: payload, encoding: .utf8) ?? "{}"
             webView?.evaluateJavaScript("if(window.onNativeSpeechResult){var r=\(json);window.onNativeSpeechResult(r.text,r.isFinal,null);}")
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--photo-vault-native") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                self?.webView?.evaluateJavaScript("if(window.switchPage)window.switchPage('photos');")
+            }
+        }
+        #endif
         if ProcessInfo.processInfo.arguments.contains("--photo-stress") {
             UIApplication.shared.isIdleTimerDisabled = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 18.0) { [weak self] in
@@ -1432,6 +1442,18 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             presentNativePhotoVaultCamera()
             return
         }
+        if act == "open-native-photo-vault", let dict = params as? [String: Any] {
+            showNativePhotoVault(payload: dict)
+            return
+        }
+        if act == "update-native-photo-vault", let dict = params as? [String: Any] {
+            updateNativePhotoVault(payload: dict)
+            return
+        }
+        if act == "close-native-photo-vault" {
+            hideNativePhotoVault()
+            return
+        }
         if act == "set-shake-return" {
             let enabled = (params as? [String: Any])?["enabled"] as? Bool ?? false
             UserDefaults.standard.set(enabled, forKey: "shakeReturnsToMore")
@@ -1746,9 +1768,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             if let asset = selectedAsset, asset.mediaSubtypes.contains(.photoLive), let folder {
                 group.enter()
                 let resources = PHAssetResource.assetResources(for: asset)
-                guard let photoResource = resources.first(where: { $0.type == .photo }),
-                      let pairedVideo = resources.first(where: { $0.type == .pairedVideo }) else {
-                    NSLog("[PhotoVaultImport] Live Photo resources missing: %@", asset.localIdentifier)
+                let photoResource = resources.first(where: { [.photo, .fullSizePhoto, .alternatePhoto].contains($0.type) })
+                let pairedVideo = resources.first(where: { [.pairedVideo, .fullSizePairedVideo].contains($0.type) })
+                guard let photoResource else {
+                    NSLog("[PhotoVaultImport] Live Photo still resource missing: %@", asset.localIdentifier)
                     group.leave()
                     continue
                 }
@@ -1775,6 +1798,22 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                     let thumb = UIImage(cgImage: thumbnail).jpegData(compressionQuality: 0.72) ?? Data()
                     guard !thumb.isEmpty else { group.leave(); return }
 
+                    let finishImport: (String?) -> Void = { movieName in
+                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.intValue ?? 0
+                        let record: [String: Any] = [
+                            "id": id, "filename": name, "mediaType": "image", "isLive": movieName != nil,
+                            "nativeFileName": name, "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())",
+                            "liveVideoFilename": movieName ?? "", "size": fileSize,
+                            "width": asset.pixelWidth, "height": asset.pixelHeight,
+                            "createdAt": (asset.creationDate ?? Date()).timeIntervalSince1970 * 1000,
+                            "location": asset.location.map { String(format: "%.5f, %.5f", $0.coordinate.latitude, $0.coordinate.longitude) } ?? "",
+                            "album": "全部相片", "originalAssetIdentifier": asset.localIdentifier
+                        ]
+                        lock.lock(); records.append(record); lock.unlock()
+                        if movieName == nil { NSLog("[PhotoVaultImport] imported still image without paired video: %@", asset.localIdentifier) }
+                        group.leave()
+                    }
+                    guard let pairedVideo else { finishImport(nil); return }
                     let movieName = name.replacingOccurrences(of: ".\(ext)", with: "-paired.mov")
                     let movieURL = folder.appendingPathComponent(movieName)
                     let movieOptions = PHAssetResourceRequestOptions()
@@ -1782,21 +1821,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                     PHAssetResourceManager.default().writeData(for: pairedVideo, toFile: movieURL, options: movieOptions) { movieError in
                         guard movieError == nil, FileManager.default.fileExists(atPath: movieURL.path) else {
                             NSLog("[PhotoVaultImport] Live Photo paired video write failed: %@", movieError?.localizedDescription ?? "unknown")
-                            group.leave()
+                            finishImport(nil)
                             return
                         }
-                        let fileSize = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.intValue ?? 0
-                        let record: [String: Any] = [
-                            "id": id, "filename": name, "mediaType": "image", "isLive": true,
-                            "nativeFileName": name, "thumbnailUrl": "data:image/jpeg;base64,\(thumb.base64EncodedString())",
-                            "liveVideoFilename": movieName, "size": fileSize,
-                            "width": asset.pixelWidth, "height": asset.pixelHeight,
-                            "createdAt": (asset.creationDate ?? Date()).timeIntervalSince1970 * 1000,
-                            "location": asset.location.map { String(format: "%.5f, %.5f", $0.coordinate.latitude, $0.coordinate.longitude) } ?? "",
-                            "album": "全部相片", "originalAssetIdentifier": asset.localIdentifier
-                        ]
-                        lock.lock(); records.append(record); lock.unlock()
-                        group.leave()
+                        finishImport(movieName)
                     }
                 }
             } else if let imageType = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .image) == true }) {
@@ -1878,6 +1906,87 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             }
             deliver(0)
         }
+    }
+
+    private func nativePhotoVaultItems(from raw: [[String: Any]]) -> [NativePhotoVaultItem] {
+        raw.compactMap { value in
+            guard let id = value["id"] as? String else { return nil }
+            let encoded = (value["thumbnailBase64"] as? String) ?? ""
+            let data = Data(base64Encoded: encoded) ?? Data()
+            return NativePhotoVaultItem(
+                id: id,
+                filename: value["filename"] as? String ?? "照片",
+                thumbnailData: data,
+                nativeFileName: value["nativeFileName"] as? String ?? "",
+                liveVideoFilename: value["liveVideoFilename"] as? String ?? "",
+                mediaType: value["mediaType"] as? String ?? "image",
+                isLive: value["isLive"] as? Bool ?? false,
+                isFavorite: value["isFavorite"] as? Bool ?? false,
+                createdAt: value["createdAt"] as? Double ?? 0,
+                location: value["location"] as? String ?? ""
+            )
+        }
+    }
+
+    private func showNativePhotoVault(payload: [String: Any]) {
+        guard let webView else { return }
+        let rawItems = payload["items"] as? [[String: Any]] ?? []
+        let items = nativePhotoVaultItems(from: rawItems)
+        let rectData = payload["rect"] as? [String: Any] ?? [:]
+        let x = CGFloat(rectData["left"] as? Double ?? 0)
+        let y = CGFloat(rectData["top"] as? Double ?? 0)
+        let width = CGFloat(rectData["width"] as? Double ?? webView.bounds.width)
+        let height = CGFloat(rectData["height"] as? Double ?? webView.bounds.height)
+        let frame = CGRect(x: x, y: y, width: max(1, width), height: max(1, height))
+
+        if let store = nativePhotoVaultStore, let host = nativePhotoVaultHost {
+            store.items = items
+            host.view.frame = frame
+            webView.bringSubviewToFront(host.view)
+            return
+        }
+
+        let store = NativePhotoVaultStore(items: items)
+        nativePhotoVaultStore = store
+        let host = UIHostingController(rootView: NativePhotoVaultView(
+            store: store,
+            onImport: { [weak self] in self?.webView?.evaluateJavaScript("if(window.PhotoVault)window.PhotoVault.requestImportMedia();", completionHandler: nil) },
+            onCamera: { [weak self] in self?.webView?.evaluateJavaScript("if(window.PhotoVault)window.PhotoVault.requestNativeCamera();", completionHandler: nil) },
+            onLoadMore: { [weak self] in self?.webView?.evaluateJavaScript("if(window.PhotoVault)window.PhotoVault.loadNativeMore();", completionHandler: nil) },
+            onClose: { [weak self] in self?.hideNativePhotoVault() }
+        ))
+        nativePhotoVaultHost = host
+        addChild(host)
+        host.view.frame = frame
+        host.view.backgroundColor = UIColor(red: 0.08, green: 0.075, blue: 0.065, alpha: 1)
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.addSubview(host.view)
+        host.didMove(toParent: self)
+        webView.bringSubviewToFront(host.view)
+    }
+
+    private func updateNativePhotoVault(payload: [String: Any]) {
+        guard let store = nativePhotoVaultStore else {
+            showNativePhotoVault(payload: payload)
+            return
+        }
+        store.items = nativePhotoVaultItems(from: payload["items"] as? [[String: Any]] ?? [])
+        if let rectData = payload["rect"] as? [String: Any], let host = nativePhotoVaultHost {
+            let x = CGFloat(rectData["left"] as? Double ?? 0)
+            let y = CGFloat(rectData["top"] as? Double ?? 0)
+            let w = CGFloat(rectData["width"] as? Double ?? host.view.frame.width)
+            let h = CGFloat(rectData["height"] as? Double ?? host.view.frame.height)
+            host.view.frame = CGRect(x: x, y: y, width: max(1, w), height: max(1, h))
+        }
+    }
+
+    private func hideNativePhotoVault() {
+        guard let host = nativePhotoVaultHost else { return }
+        host.willMove(toParent: nil)
+        host.view.removeFromSuperview()
+        host.removeFromParent()
+        nativePhotoVaultHost = nil
+        nativePhotoVaultStore = nil
     }
 
     private func offerOriginalPhotoDeletion(for identifiers: [String]) {
@@ -2656,6 +2765,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
                         }
                     }
                 }
+            }
+            return
+        }
+
+        if urlStr.contains("open-photos") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                NotificationManager.evaluateJS("if(window.switchPage)window.switchPage('photos');")
             }
             return
         }
@@ -4008,3 +4124,205 @@ extension SpotifyRemoteManager: SPTSessionManagerDelegate, SPTAppRemoteDelegate,
     }
 }
 #endif
+
+
+// MARK: - 原生 PhotoVault 畫面（只覆蓋相片內容區，Web Tab Bar 保留）
+private struct NativePhotoVaultItem: Identifiable, Equatable {
+    let id: String
+    let filename: String
+    let thumbnailData: Data
+    let nativeFileName: String
+    let liveVideoFilename: String
+    let mediaType: String
+    let isLive: Bool
+    let isFavorite: Bool
+    let createdAt: Double
+    let location: String
+}
+
+private final class NativePhotoVaultStore: ObservableObject {
+    @Published var items: [NativePhotoVaultItem]
+    @Published var selectedID: String? = nil
+    @Published var filter: String = "全部"
+    @Published var dragOffset: CGFloat = 0
+    init(items: [NativePhotoVaultItem]) { self.items = items }
+    var visibleItems: [NativePhotoVaultItem] {
+        items.filter {
+            if filter == "原況" { return $0.isLive }
+            if filter == "影片" { return $0.mediaType == "video" }
+            if filter == "收藏" { return $0.isFavorite }
+            return true
+        }
+    }
+}
+
+private struct NativePhotoVaultView: View {
+    @ObservedObject var store: NativePhotoVaultStore
+    let onImport: () -> Void
+    let onCamera: () -> Void
+    let onLoadMore: () -> Void
+    let onClose: () -> Void
+    @Namespace private var photoTransition
+    @State private var detailScale: CGFloat = 1
+    private let columns = [GridItem(.flexible(), spacing: 2), GridItem(.flexible(), spacing: 2), GridItem(.flexible(), spacing: 2)]
+    private let background = Color(red: 0.075, green: 0.07, blue: 0.06)
+    private var selected: NativePhotoVaultItem? { store.items.first { $0.id == store.selectedID } }
+
+    var body: some View {
+        ZStack {
+            background
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    Text("相片庫").font(.system(size: 21, weight: .bold)).foregroundStyle(.white)
+                    Spacer()
+                    Button(action: onImport) { Label("匯入", systemImage: "plus").font(.system(size: 13, weight: .semibold)) }
+                    Button(action: onCamera) { Image(systemName: "camera").font(.system(size: 16, weight: .semibold)).frame(width: 36, height: 36) }
+                }
+                .foregroundStyle(Color(red: 0.88, green: 0.72, blue: 0.34))
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                HStack(spacing: 8) {
+                    ForEach(["全部", "原況", "影片", "收藏"], id: \.self) { value in
+                        Button { store.filter = value } label: {
+                            Text(value).font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(store.filter == value ? .black : .white.opacity(0.75))
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .background(store.filter == value ? Color(red: 0.88, green: 0.72, blue: 0.34) : Color.white.opacity(0.08), in: Capsule())
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }.padding(.horizontal, 12).padding(.bottom, 8)
+                ScrollView {
+                    if store.visibleItems.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "photo.on.rectangle.angled").font(.system(size: 38, weight: .light)).foregroundStyle(.white.opacity(0.35))
+                            Text("這個相片庫目前是空的").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                            Text("匯入的照片、影片與原況照片會出現在這裡").font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                        }.frame(maxWidth: .infinity).padding(.top, 72)
+                    }
+                    LazyVGrid(columns: columns, spacing: 2) {
+                        ForEach(store.visibleItems) { item in
+                            Button {
+                                detailScale = 1
+                                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { store.selectedID = item.id }
+                            } label: {
+                                ZStack(alignment: .bottomTrailing) {
+                                    thumbnail(item).matchedGeometryEffect(id: item.id, in: photoTransition)
+                                        .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fill).clipped()
+                                    if item.isLive { Image(systemName: "livephoto").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(6) }
+                                    else if item.mediaType == "video" { Image(systemName: "play.fill").font(.system(size: 11)).foregroundStyle(.white).padding(7) }
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                    }.padding(.horizontal, 2)
+                    if store.items.count >= 180 {
+                        Button("載入更多") { onLoadMore() }.font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(16)
+                    }
+                }
+            }
+            if let item = selected {
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    Group {
+                        if item.isLive, let liveView = livePhotoView(item) {
+                            liveView
+                        } else {
+                            fullImage(item)
+                        }
+                    }
+                    .matchedGeometryEffect(id: item.id, in: photoTransition)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(y: store.dragOffset)
+                    .scaleEffect(detailScale * max(0.88, 1 - max(0, store.dragOffset) / 1800), anchor: .center)
+                    .gesture(DragGesture(minimumDistance: 8)
+                        .onChanged { value in
+                            if value.translation.height > 0 && abs(value.translation.height) > abs(value.translation.width) { store.dragOffset = value.translation.height }
+                        }
+                        .onEnded { value in
+                            if abs(value.translation.width) > 80 && abs(value.translation.width) > abs(value.translation.height) {
+                                let list = store.visibleItems
+                                if let currentIndex = list.firstIndex(where: { $0.id == item.id }) {
+                                    let nextIndex = value.translation.width < 0 ? currentIndex + 1 : currentIndex - 1
+                                    if list.indices.contains(nextIndex) {
+                                        detailScale = 1
+                                        store.dragOffset = 0
+                                        store.selectedID = list[nextIndex].id
+                                    } else {
+                                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { store.dragOffset = 0 }
+                                    }
+                                }
+                            } else if value.translation.height > 115 {
+                                withAnimation(.spring(response: 0.38, dampingFraction: 0.88)) { store.selectedID = nil; store.dragOffset = 0; detailScale = 1 }
+                            } else {
+                                withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { store.dragOffset = 0 }
+                            }
+                        })
+                    .simultaneousGesture(MagnificationGesture()
+                        .onChanged { value in detailScale = min(6, max(1, value)) }
+                        .onEnded { value in detailScale = min(6, max(1, value)) })
+                    VStack {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .date).font(.system(size: 13, weight: .semibold))
+                                if !item.location.isEmpty { Text(item.location).font(.system(size: 11)).foregroundStyle(.white.opacity(0.65)) }
+                            }
+                            Spacer()
+                            if item.isLive { Image(systemName: "livephoto").foregroundStyle(.white) }
+                        }.foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 12)
+                        Spacer()
+                    }.allowsHitTesting(false)
+                }
+                .ignoresSafeArea()
+                .zIndex(10)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .clipped()
+    }
+
+    @ViewBuilder private func thumbnail(_ item: NativePhotoVaultItem) -> some View {
+        if let image = UIImage(data: item.thumbnailData) { Image(uiImage: image).resizable().scaledToFill() }
+        else { Rectangle().fill(Color.white.opacity(0.08)).overlay(Image(systemName: "photo").foregroundStyle(.white.opacity(0.4))) }
+    }
+
+    @ViewBuilder private func fullImage(_ item: NativePhotoVaultItem) -> some View {
+        if let image = originalImage(item) { Image(uiImage: image).resizable().scaledToFit() }
+        else if let image = UIImage(data: item.thumbnailData) { Image(uiImage: image).resizable().scaledToFit() }
+        else { Color.black }
+    }
+
+    private func originalImage(_ item: NativePhotoVaultItem) -> UIImage? {
+        guard !item.nativeFileName.isEmpty,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.steveplayer87.superdashboard") else { return nil }
+        let url = container.appendingPathComponent("SuperDashboardFiles", isDirectory: true).appendingPathComponent(URL(fileURLWithPath: item.nativeFileName).lastPathComponent)
+        return UIImage(contentsOfFile: url.path)
+    }
+
+    private func livePhotoView(_ item: NativePhotoVaultItem) -> AnyView? {
+        guard !item.nativeFileName.isEmpty, !item.liveVideoFilename.isEmpty,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.steveplayer87.superdashboard") else { return nil }
+        let folder = container.appendingPathComponent("SuperDashboardFiles", isDirectory: true)
+        let photoURL = folder.appendingPathComponent(URL(fileURLWithPath: item.nativeFileName).lastPathComponent)
+        let movieURL = folder.appendingPathComponent(URL(fileURLWithPath: item.liveVideoFilename).lastPathComponent)
+        guard FileManager.default.fileExists(atPath: photoURL.path), FileManager.default.fileExists(atPath: movieURL.path) else { return nil }
+        return AnyView(NativePHLivePhotoView(photoURL: photoURL, movieURL: movieURL, placeholder: originalImage(item)))
+    }
+}
+
+private struct NativePHLivePhotoView: UIViewRepresentable {
+    let photoURL: URL
+    let movieURL: URL
+    let placeholder: UIImage?
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let view = PHLivePhotoView()
+        view.contentMode = .scaleAspectFit
+        PHLivePhoto.request(withResourceFileURLs: [photoURL, movieURL], placeholderImage: placeholder, targetSize: .zero, contentMode: .aspectFit) { livePhoto, _ in
+            DispatchQueue.main.async {
+                view.livePhoto = livePhoto
+                if livePhoto != nil { view.startPlayback(with: .full) }
+            }
+        }
+        return view
+    }
+    func updateUIView(_ uiView: PHLivePhotoView, context: Context) {}
+    static func dismantleUIView(_ uiView: PHLivePhotoView, coordinator: ()) { uiView.stopPlayback() }
+}

@@ -5721,7 +5721,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v61 · 分頁膠囊操作鈕統一為緊湊高度</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v62 · 原生獨立相片庫與照片轉場</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6704,8 +6704,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v61</h2>
+    <h2 id="updateNotesTitle">已更新至 v62</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>原生相片庫（v62）</strong><ul><li>iOS 相片庫內容改由 SwiftUI 原生呈現，原本 Web 底部 Tab Bar 保留並可正常切換</li><li>照片縮圖與全螢幕檢視共用 matched geometry 雙向轉場；下滑可回到原縮圖，不加入淡入淡出效果</li><li>匯入完成即同步原生網格，不需重新整理；Live Photo 配對資源擴充 full-size 類型並保留靜態照片備援</li><li>恢復相片庫內原生相機入口，沿用既有 AVFoundation 相機功能</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v61）</strong><ul><li>各分頁編輯與卡片操作鈕改為 36px 高的緊湊膠囊，編輯列垂直置中，按鈕依文字保留適當寬度</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v60）</strong><ul><li>所有分頁的「編輯」、「新增卡片」、「取消」與「完成」膠囊操作鈕恢復 Git 歷史中的 84×40 尺寸</li></ul></div>
       <div class="update-notes-group"><strong>介面與語音更新（v59）</strong><ul><li>首頁移除多餘大標題，底部分頁名稱調整為「主頁」</li><li>Apple 原生語音辨識指定台灣繁體中文，並啟用背景收音模式</li><li>3D 房間返回主頁入口整合至左上角房間資訊卡片</li><li>保留十格 Dynamic Island App 啟動器、系統秒數時鐘與快捷啟動捷徑</li><li>整合既有 PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源與原生相機橋接</li><li>以目前遠端主線的 v75 虛擬房間內容為基礎，避免舊工作目錄覆蓋較新的場景更新</li></ul></div>
@@ -7422,6 +7423,9 @@ window.switchPage = function(page) {
   try {
     if (typeof window._cancelEditMode === 'function') window._cancelEditMode();
     var previousPage = window.currentPage || 'dashboard';
+    if (previousPage === 'photos' && page !== 'photos' && window.PhotoVault && typeof window.PhotoVault.closeNativeGallery === 'function') {
+      window.PhotoVault.closeNativeGallery();
+    }
     if (previousPage === 'photos' && page !== 'photos' && window.PhotoVault && typeof window.PhotoVault.closeLightbox === 'function') {
       window.PhotoVault.closeLightbox();
     }
@@ -8872,7 +8876,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v61';
+  var APP_VERSION = 'v62';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
@@ -13527,6 +13531,8 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   var PHOTO_MEDIA_KEYS = ['dataUrl', 'fullDataUrl', 'videoUrl', 'originalVideoUrl', 'liveVideoUrl'];
   var nativePhotoMediaCallbacks = Object.create(null);
   var nativePhotoMediaRequestSequence = 0;
+  var nativeGalleryOpen = false;
+  var nativeGalleryLimit = 180;
 
   var state = {
     subtab: 'all',          // 'all', 'albums', 'mediatypes', 'deleted'
@@ -13555,6 +13561,31 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     delete nativePhotoMediaCallbacks[payload.requestId];
     callback(payload);
   };
+
+  function syncNativeGallery(forceOpen) {
+    if (!window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.superdashboard || window.currentPage !== 'photos' || !state.initialized) return;
+    var page = document.getElementById('page-photos');
+    if (!page) return;
+    var pageRect = page.getBoundingClientRect();
+    var tabbar = document.querySelector('.tabbar');
+    var tabRect = tabbar ? tabbar.getBoundingClientRect() : { top: window.innerHeight };
+    var bottom = Math.min(pageRect.bottom, tabRect.top);
+    var rect = { left: pageRect.left, top: pageRect.top, width: pageRect.width, height: Math.max(0, bottom - pageRect.top) };
+    var list = state.items.filter(function(item){ return !item.isDeleted; }).slice().sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }).slice(0, nativeGalleryLimit);
+    var items = list.map(function(item){
+      var thumb = item.thumbnailUrl || '';
+      if (!thumb && item.dataUrl && item.dataUrl.indexOf('data:image/') === 0) thumb = item.dataUrl;
+      return { id:item.id, filename:item.filename||'照片', thumbnailBase64:thumb.indexOf(',') >= 0 ? thumb.split(',').pop() : '', nativeFileName:item.nativeFileName||'', liveVideoFilename:item.liveVideoFilename||'', mediaType:item.mediaType||'image', isLive:!!item.isLive, isFavorite:!!item.isFavorite, createdAt:Number(item.createdAt)||0, location:item.location||'' };
+    });
+    window.callNative(nativeGalleryOpen && !forceOpen ? 'update-native-photo-vault' : 'open-native-photo-vault', { rect:rect, items:items });
+    nativeGalleryOpen = true;
+  }
+
+  function closeNativeGallery() {
+    if (!nativeGalleryOpen || !window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.superdashboard) return;
+    window.callNative('close-native-photo-vault');
+    nativeGalleryOpen = false;
+  }
 
   function formatMediaDuration(seconds){if(!Number.isFinite(seconds)||seconds<0)return '--:--';var n=Math.floor(seconds),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
 
@@ -14061,6 +14092,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
     // 主記憶體只保存縮圖與後設資料；絕不再把 Base64 原圖複製到 localStorage。
     state.items = metadataList;
     try { localStorage.removeItem('photo_vault_cache'); } catch(e) {}
+    if (window.currentPage === 'photos' && nativeGalleryOpen) setTimeout(function(){ syncNativeGallery(false); }, 0);
   }
 
   function saveItem(item) {
@@ -14375,7 +14407,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
 
 
   function activate() {
-    if (state.initialized) { if (!state.rendered) render(); return; }
+    if (state.initialized) { if (!state.rendered) render(); syncNativeGallery(!nativeGalleryOpen); return; }
     if (state.initializing) return;
     state.initializing = true;
     var summary = document.getElementById('photosItemsSummary');
@@ -14394,7 +14426,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         return getAllFromDB();
       }).then(function(items) {
         if (!items || items.length === 0) {
-          seedDefaultPhotos();
+          state.items = [];
         } else {
           state.items = items;
           var migratedDurations=false;
@@ -14408,7 +14440,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         state.initializing = false;
         if (selectButton) selectButton.disabled = false;
         if (addButton) addButton.disabled = false;
-        if (window.currentPage === 'photos') render();
+        if (window.currentPage === 'photos') { render(); syncNativeGallery(true); }
         try { localStorage.setItem('sd-file-provider-migrated', '1'); } catch(e) {}
       }).catch(function(error) {
         state.initializing = false;
@@ -15552,7 +15584,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
         else state.items.unshift(item);
         if(state.activeLightboxItem && state.activeLightboxItem.id===item.id){state.activeLightboxItem=state.items[existingIndex>=0?existingIndex:0];updateLightboxTitle(state.activeLightboxItem);fillMetadata(state.activeLightboxItem);}
       });
-      saveBatch(state.items); render();
+      saveBatch(state.items); render(); syncNativeGallery(false);
     }
     if (payload.items && payload.items.length && !imported.length && typeof showToast === 'function') showToast('選取的原況照片未能讀取，請確認原始照片與配對影片權限');
     if (hasMore) window.callNative('request-photo-library-assets', { offset:nextOffset });
@@ -15802,6 +15834,8 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   window.PhotoVault = {
     render: render,
     activate: activate,
+    loadNativeMore: function(){ nativeGalleryLimit += 180; syncNativeGallery(false); },
+    closeNativeGallery: closeNativeGallery,
     loadMore: loadMore,
     requestNativeCamera: requestNativeCamera,
     openCurrentPhotoMap: openCurrentPhotoMap,
