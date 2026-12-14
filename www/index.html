@@ -89,11 +89,10 @@
   .btn.cancel{ background:var(--panel-raised-2); color:var(--text-muted); }
   .btn.done{ background:var(--amber); border-color:var(--amber); color:#241705; font-weight:700; }
   .edit-actions{ display:none; gap:8px; }
-  .edit-actions.show{ display:flex; position:absolute; right:0; top:12px; z-index:5; width:176px; height:40px; align-items:center; justify-content:flex-end; gap:8px; }
-  #editBtn,.content-header .btn.cancel,.content-header .btn.done,.content-header .btn.add-card-header-btn{height:40px;min-height:40px;min-width:84px;width:84px;padding:0 14px;box-sizing:border-box;border-radius:18px;line-height:1;font-size:13px;display:inline-flex;align-items:center;justify-content:center;}
-  .content-header .btn.add-card-header-btn{gap:6px;background:var(--panel-raised);border:1px solid var(--border);color:var(--text);}
-  .content-header .btn.add-card-header-btn{gap:4px;padding:0 4px;font-size:12px;white-space:nowrap;}
-  .content-header #editBtn{background:var(--panel-raised);border:1px solid var(--border);color:var(--text);}
+  .edit-actions.show{ display:flex; position:absolute; right:0; top:2px; z-index:5; width:112px; height:36px; align-items:center; justify-content:flex-end; gap:8px; }
+  #editBtn,.content-header .btn.cancel,.content-header .btn.done{height:36px;min-height:36px;min-width:52px;width:auto;padding:0 12px;box-sizing:border-box;border-radius:18px;line-height:1;font-size:14px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;}
+  .content-header .btn.add-card-header-btn{height:36px;min-height:36px;width:auto;min-width:52px;padding:0 10px;box-sizing:border-box;border-radius:18px;line-height:1;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:var(--panel-raised-2);border:1px solid var(--border);color:var(--text);white-space:nowrap;}
+  .content-header #editBtn{background:var(--panel-raised-2);border:1px solid var(--border);color:var(--text);}
   .content-header:has(.edit-actions.show) #editBtn{visibility:hidden;}
 
   .section{ margin-bottom:14px; }
@@ -5722,7 +5721,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v60 · 分頁膠囊操作鈕恢復歷史尺寸</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v61 · 分頁膠囊操作鈕統一為緊湊高度</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -6705,8 +6704,9 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v60</h2>
+    <h2 id="updateNotesTitle">已更新至 v61</h2>
     <div class="update-notes-list">
+      <div class="update-notes-group"><strong>介面更新（v61）</strong><ul><li>各分頁編輯與卡片操作鈕改為 36px 高的緊湊膠囊，編輯列垂直置中，按鈕依文字保留適當寬度</li></ul></div>
       <div class="update-notes-group"><strong>介面更新（v60）</strong><ul><li>所有分頁的「編輯」、「新增卡片」、「取消」與「完成」膠囊操作鈕恢復 Git 歷史中的 84×40 尺寸</li></ul></div>
       <div class="update-notes-group"><strong>介面與語音更新（v59）</strong><ul><li>首頁移除多餘大標題，底部分頁名稱調整為「主頁」</li><li>Apple 原生語音辨識指定台灣繁體中文，並啟用背景收音模式</li><li>3D 房間返回主頁入口整合至左上角房間資訊卡片</li><li>保留十格 Dynamic Island App 啟動器、系統秒數時鐘與快捷啟動捷徑</li><li>整合既有 PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源與原生相機橋接</li><li>以目前遠端主線的 v75 虛擬房間內容為基礎，避免舊工作目錄覆蓋較新的場景更新</li></ul></div>
       <div class="update-notes-group"><strong>新增與修正（v55）</strong><ul><li>超級快捷鍵新增 Apple 原生 iOS 語音辨識，啟動後直接開始繁體中文聽寫</li><li>3D 虛擬房間新增返回主畫面控制</li><li>GPT 助理回覆支援 Markdown 格式</li><li>保留相片庫既有 Swift 原生相片匯入、媒體讀取與相機橋接</li></ul></div>
@@ -8872,7 +8872,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v60';
+  var APP_VERSION = 'v61';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
