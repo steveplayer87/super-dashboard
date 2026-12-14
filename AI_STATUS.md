@@ -385,4 +385,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 相片庫：移除原生 PhotoVault 浮動球及 Web 傳遞的浮動座標；PhotoKit 匯入流程本來就會保存 nativeFileName；原生檢視器原先只用 AVPlayerLayer 呈現畫面，沒有播放控制列。改用 AVKit VideoPlayer，提供系統播放／暫停與時間軸；舊紀錄額外以 filename 作為路徑備援。
 - 廣場：Worker 預設頁改為全螢幕置中「目前沒有東西」及自繪透視廣場路燈 SVG；標題列／底部分頁使用相同專屬 SVG 圖示。
 - 版本：Web／Marketing Version 67；所有 Xcode targets Build 57。
-- 下一步：檢查 JavaScript／Worker 語法、Swift parser、Capacitor 同步、Xcode build；部署 Worker 後以公開 GET 驗證實際廣場畫面。Simulator 安裝後首次啟動被 iOS「在超級儀表板中打開」系統確認對話框阻擋，尚未完成點擊影片與下拉選單的互動驗收。
+- 驗證：7 個 inline JavaScript 區塊解析成功；Worker ESM 語法檢查通過；Swift parser 通過；Capacitor iOS 同步成功；Xcode Simulator build exit 0，安裝及 launch 命令成功，Info.plist 版本 67／Build 57。既有專案 warnings 仍存在，未新增編譯錯誤。
+- Worker：部署成功，Version ID c69268bd-1067-467e-8f26-33c815460b01；公開 GET /api/database/page 已驗證回傳滿版置中 SVG 與「目前沒有東西」，不再回傳舊統計卡片。
+- 互動驗收：首次 Simulator 啟動被 iOS「要在超級儀表板中打開嗎？」系統確認視窗阻擋，尚未完成點擊影片與下拉選單的互動驗收；實機未安裝。
+- Git：commit 1411ea8 已推送至 fix/dashboard-navigation-video-square-20261214 與 origin/main；遠端 main SHA 已核對一致。
