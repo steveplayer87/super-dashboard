@@ -961,8 +961,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     private var nativeSpeechActive = false
     private var nativePhotoVaultStore: NativePhotoVaultStore?
     private var nativePhotoVaultHost: UIHostingController<NativePhotoVaultView>?
-    private var nativePhotoVaultFloatingBall: UIButton?
-    private var nativePhotoVaultBallDidDrag = false
 
     private func startSensitiveShakeDetection() {
         guard shakeMotionManager.isAccelerometerAvailable, !shakeMotionManager.isAccelerometerActive else { return }
@@ -2014,7 +2012,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                 id: id,
                 filename: value["filename"] as? String ?? "照片",
                 thumbnailData: data,
-                nativeFileName: value["nativeFileName"] as? String ?? "",
+                nativeFileName: value["nativeFileName"] as? String ?? (value["filename"] as? String ?? ""),
                 liveVideoFilename: value["liveVideoFilename"] as? String ?? "",
                 mediaType: value["mediaType"] as? String ?? "image",
                 isLive: value["isLive"] as? Bool ?? false,
@@ -2046,7 +2044,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             store.albums = payload["albums"] as? [String] ?? store.albums
             host.view.frame = frame
             webView.bringSubviewToFront(host.view)
-            updateNativePhotoVaultFloatingBall(payload["floatingRect"] as? [String: Any])
             return
         }
 
@@ -2079,80 +2076,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         webView.addSubview(host.view)
         host.didMove(toParent: self)
         webView.bringSubviewToFront(host.view)
-        updateNativePhotoVaultFloatingBall(payload["floatingRect"] as? [String: Any])
-    }
-
-    private func updateNativePhotoVaultFloatingBall(_ rectData: [String: Any]?) {
-        guard let webView else { return }
-        if nativePhotoVaultFloatingBall == nil {
-            let button = UIButton(type: .custom)
-            button.backgroundColor = UIColor(red: 0.075, green: 0.065, blue: 0.05, alpha: 0.98)
-            button.layer.cornerRadius = 28
-            button.layer.borderWidth = 2
-            button.layer.borderColor = UIColor(red: 0.88, green: 0.62, blue: 0.18, alpha: 1).cgColor
-            button.layer.shadowColor = UIColor.black.cgColor
-            button.layer.shadowOpacity = 0.65
-            button.layer.shadowRadius = 9
-            button.layer.shadowOffset = CGSize(width: 0, height: 4)
-            button.setImage(makeNativeDinoBallImage(), for: .normal)
-            button.tintColor = UIColor(red: 0.25, green: 0.66, blue: 0.64, alpha: 1)
-            button.imageView?.contentMode = .scaleAspectFit
-            button.configuration = .plain()
-            button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10)
-            button.isUserInteractionEnabled = true
-            button.addTarget(self, action: #selector(nativePhotoVaultBallTapped), for: .touchUpInside)
-            let pan = UIPanGestureRecognizer(target: self, action: #selector(handleNativePhotoVaultBallPan(_:)))
-            pan.cancelsTouchesInView = false
-            button.addGestureRecognizer(pan)
-            webView.addSubview(button)
-            nativePhotoVaultFloatingBall = button
-        }
-        guard let rectData,
-              let left = rectData["left"] as? Double,
-              let top = rectData["top"] as? Double else { return }
-        let width = CGFloat(rectData["width"] as? Double ?? 56)
-        let height = CGFloat(rectData["height"] as? Double ?? 56)
-        let webRect = CGRect(x: left, y: top, width: width, height: height)
-        nativePhotoVaultFloatingBall?.frame = webRect
-        webView.bringSubviewToFront(nativePhotoVaultFloatingBall!)
-    }
-
-    @objc private func nativePhotoVaultBallTapped() {
-        guard !nativePhotoVaultBallDidDrag else { return }
-        webView?.evaluateJavaScript("if(window.PhotoVault&&window.PhotoVault.closeNativeGallery)window.PhotoVault.closeNativeGallery();setTimeout(function(){var panel=document.getElementById('dinoModalOverlay');if(panel)panel.classList.add('show');},90);", completionHandler: nil)
-    }
-
-    @objc private func handleNativePhotoVaultBallPan(_ gesture: UIPanGestureRecognizer) {
-        guard let button = nativePhotoVaultFloatingBall, let webView else { return }
-        let translation = gesture.translation(in: webView)
-        if gesture.state == .began { button.alpha = 0.9; nativePhotoVaultBallDidDrag = false }
-        if abs(translation.x) > 4 || abs(translation.y) > 4 { nativePhotoVaultBallDidDrag = true }
-        button.center = CGPoint(x: min(max(30, button.center.x + translation.x), webView.bounds.width - 30), y: min(max(50, button.center.y + translation.y), webView.bounds.height - 50))
-        gesture.setTranslation(.zero, in: webView)
-        if gesture.state == .ended || gesture.state == .cancelled {
-            button.alpha = 1
-            let x = Int(button.frame.minX.rounded()), y = Int(button.frame.minY.rounded())
-            webView.evaluateJavaScript("(function(){var b=document.getElementById('floatingDinoBall');if(!b)return;b.style.left='\(x)px';b.style.top='\(y)px';b.style.right='auto';b.style.bottom='auto';localStorage.setItem('super_dino_pos',JSON.stringify({x:\(x),y:\(y)}));})();", completionHandler: nil)
-        }
-    }
-
-    private func makeNativeDinoBallImage() -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40))
-        return renderer.image { context in
-            let cg = context.cgContext
-            let teal = UIColor(red: 0.25, green: 0.66, blue: 0.64, alpha: 1)
-            cg.setFillColor(teal.cgColor)
-            let body = UIBezierPath()
-            body.move(to: CGPoint(x: 5, y: 28)); body.addCurve(to: CGPoint(x: 28, y: 30), controlPoint1: CGPoint(x: 7, y: 17), controlPoint2: CGPoint(x: 28, y: 17))
-            body.addCurve(to: CGPoint(x: 23, y: 35), controlPoint1: CGPoint(x: 31, y: 31), controlPoint2: CGPoint(x: 28, y: 35)); body.addLine(to: CGPoint(x: 10, y: 35)); body.close(); cg.addPath(body.cgPath); cg.fillPath()
-            let head = UIBezierPath(ovalIn: CGRect(x: 22, y: 5, width: 16, height: 14)); cg.addPath(head.cgPath); cg.fillPath()
-            let neck = UIBezierPath(); neck.move(to: CGPoint(x: 23, y: 17)); neck.addLine(to: CGPoint(x: 26, y: 12)); neck.addLine(to: CGPoint(x: 33, y: 20)); neck.addLine(to: CGPoint(x: 28, y: 26)); neck.close(); cg.addPath(neck.cgPath); cg.fillPath()
-            UIColor(red: 1, green: 0.62, blue: 0.11, alpha: 1).setFill()
-            let spikes = UIBezierPath(); spikes.move(to: CGPoint(x: 15, y: 20)); spikes.addLine(to: CGPoint(x: 18, y: 14)); spikes.addLine(to: CGPoint(x: 21, y: 20)); spikes.move(to: CGPoint(x: 21, y: 18)); spikes.addLine(to: CGPoint(x: 24, y: 12)); spikes.addLine(to: CGPoint(x: 27, y: 19)); spikes.fill()
-            UIColor(red: 0.95, green: 0.92, blue: 0.84, alpha: 1).setFill(); UIBezierPath(ovalIn: CGRect(x: 32, y: 9, width: 3, height: 3)).fill()
-            UIColor(red: 0.08, green: 0.08, blue: 0.07, alpha: 1).setFill(); UIBezierPath(ovalIn: CGRect(x: 33, y: 10, width: 1.4, height: 1.4)).fill()
-            teal.setStroke(); let legs = UIBezierPath(); legs.lineWidth = 2.4; legs.lineCapStyle = .round; legs.move(to: CGPoint(x: 14, y: 32)); legs.addLine(to: CGPoint(x: 13, y: 38)); legs.move(to: CGPoint(x: 24, y: 31)); legs.addLine(to: CGPoint(x: 26, y: 38)); legs.stroke()
-        }
     }
 
     private func updateNativePhotoVault(payload: [String: Any]) {
@@ -2169,7 +2092,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             let h = CGFloat(rectData["height"] as? Double ?? host.view.frame.height)
             host.view.frame = CGRect(x: x, y: y, width: max(1, w), height: max(1, h))
         }
-        updateNativePhotoVaultFloatingBall(payload["floatingRect"] as? [String: Any])
     }
 
     private func hideNativePhotoVault() {
@@ -2179,8 +2101,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         host.removeFromParent()
         nativePhotoVaultHost = nil
         nativePhotoVaultStore = nil
-        nativePhotoVaultFloatingBall?.removeFromSuperview()
-        nativePhotoVaultFloatingBall = nil
     }
 
     private func offerOriginalPhotoDeletion(for identifiers: [String]) {
@@ -4773,43 +4693,30 @@ private struct NativePhotoMapPin: Identifiable {
 private struct NativePhotoVideoPlayer: View {
     let url: URL
     @State private var player: AVPlayer?
-    @State private var isPlaying = true
 
     var body: some View {
         ZStack {
+            Color.black.ignoresSafeArea()
             if let player {
-                NativePhotoPlayerLayer(player: player)
+                VideoPlayer(player: player)
                     .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { togglePlayback() }
             } else {
-                Color.black
-            }
-            if !isPlaying {
-                Button(action: togglePlayback) {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 64, height: 64)
-                        .background(.black.opacity(0.45), in: Circle())
-                }
-                .buttonStyle(.plain)
+                ProgressView().tint(.white)
             }
         }
         .onAppear {
             guard player == nil else { return }
             let created = AVPlayer(url: url)
             player = created
-            created.play()
-            isPlaying = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                guard created.currentItem != nil else { return }
+                created.play()
+            }
         }
-        .onDisappear { player?.pause(); player = nil }
-    }
-
-    private func togglePlayback() {
-        guard let player else { return }
-        if isPlaying { player.pause() } else { player.play() }
-        isPlaying.toggle()
+        .onDisappear {
+            player?.pause()
+            player = nil
+        }
     }
 }
 
@@ -4837,29 +4744,4 @@ private struct NativePHLivePhotoView: UIViewRepresentable {
 
     func updateUIView(_ uiView: PHLivePhotoView, context: Context) {}
     static func dismantleUIView(_ uiView: PHLivePhotoView, coordinator: ()) { uiView.stopPlayback() }
-}
-
-private struct NativePhotoPlayerLayer: UIViewRepresentable {
-    let player: AVPlayer
-
-    func makeUIView(context: Context) -> PlayerLayerContainer {
-        let view = PlayerLayerContainer()
-        view.playerLayer.videoGravity = .resizeAspect
-        view.playerLayer.player = player
-        return view
-    }
-
-    func updateUIView(_ view: PlayerLayerContainer, context: Context) {
-        if view.playerLayer.player !== player { view.playerLayer.player = player }
-    }
-
-    static func dismantleUIView(_ view: PlayerLayerContainer, coordinator: ()) {
-        view.playerLayer.player?.pause()
-        view.playerLayer.player = nil
-    }
-}
-
-private final class PlayerLayerContainer: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }

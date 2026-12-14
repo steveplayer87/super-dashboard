@@ -375,3 +375,14 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - Version: Web/Marketing Version 66; all Xcode targets Build 56. Capacitor iOS assets synchronized.
 - Validation: `git diff --check` passed; iOS Simulator build and install passed; app launch succeeded on the preceding v66 build. Interactive photo transition not yet manually verified in Simulator; physical iPhone 17 Pro reported unavailable by `devicectl`, so no physical install.
 - Git: this fix is pushed to the feature branch and `origin/main`; remote SHA verified. Original working-directory changes and untracked files preserved.
+
+
+## 2026-12-14 v67 / Build 57｜導覽、相片庫影片與廣場修正
+
+- Worktree：/private/tmp/super-dashboard-nav-video，branch fix/dashboard-navigation-video-square-20261214，基於 origin/main acb3d47；原工作目錄未提交變更與未追蹤檔案保持不動。
+- 導覽：首頁／虛擬房間共用標題下拉選單，選單提供主頁、虛擬房間、快捷項目與捷徑、廣場、相片庫、財務、更多；其他功能頁標題不觸發選單。移除助理首頁舊入口、房間快捷抽屜及房間內「主頁」按鈕。
+- 版面：移除首頁空白 content-header 占位列，收緊頂部內容間距；廣場 iframe 滿版。
+- 相片庫：移除原生 PhotoVault 浮動球及 Web 傳遞的浮動座標；PhotoKit 匯入流程本來就會保存 nativeFileName；原生檢視器原先只用 AVPlayerLayer 呈現畫面，沒有播放控制列。改用 AVKit VideoPlayer，提供系統播放／暫停與時間軸；舊紀錄額外以 filename 作為路徑備援。
+- 廣場：Worker 預設頁改為全螢幕置中「目前沒有東西」及自繪透視廣場路燈 SVG；標題列／底部分頁使用相同專屬 SVG 圖示。
+- 版本：Web／Marketing Version 67；所有 Xcode targets Build 57。
+- 下一步：檢查 JavaScript／Worker 語法、Swift parser、Capacitor 同步、Xcode build；部署 Worker 後以公開 GET 驗證實際廣場畫面。Simulator 安裝後首次啟動被 iOS「在超級儀表板中打開」系統確認對話框阻擋，尚未完成點擊影片與下拉選單的互動驗收。
