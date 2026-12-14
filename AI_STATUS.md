@@ -408,3 +408,11 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本：Web／Marketing Version 69；Build Number 59。
 - 驗證：8 個 inline JS 區塊 `node --check` 通過；Swift parser 通過；`plutil -lint`（pbxproj／Info.plist）通過；`git diff --check` 通過；`npx cap sync ios` 完成且 Web／Capacitor HTML 相同。iOS Simulator build 與 iPhone 17 Pro（UDID 00008150-001A6CA23420401C）實機 build 均 exit 0；v69／Build 59 已安裝，`devicectl` 確認版本 69／Build 59，codesign verify 通過。GitHub Pages workflow `49289011843` 已成功完成 build／deploy，公開 `/www/` 頁面已核對 `APP_VERSION = v69`。依專案流程安裝後未主動啟動 App，語音循環仍待使用者實機操作驗收。
 - 限制：本版仍是 App 內語音對話流程，尚未實作 CallKit 原生來電介面、APNs 背景任務推播；不以普通通知假冒 VoIP 來電。CallKit／PushKit 需符合真實 VoIP 來電用途，不能只為取得系統電話 UI 而偽造來電。
+
+## 2026-12-14 v70 動態島十格啟動器修正
+
+- 工作區：隔離 worktree `/private/tmp/sd-dynamic-island-launcher`，分支 `fix/dynamic-island-launcher-layout`，基於 `origin/main` `b40d598`；原始 `~/Projects/super-dashboard` 工作目錄與未提交修改均未觸碰。
+- 修正：啟動器改為純圖示兩排五欄，移除每個 App 名稱、鎖定畫面活動標題列與動態島 APP／火箭裝飾；圖示由 36px 放大至 50px，移除重複水平留白，避免右側裁切；圖片資產載入失敗時保留格位並顯示 App fallback 圖示。十個指定圖示資產均確認存在並成功編譯進 Widget Extension Assets.car。
+- 秒數：移除依賴 TimelineView 的手動日期格式化，改用 SwiftUI 系統 timer-style Text，以系統原生計時更新；視覺上裁切時分，只顯示秒數。
+- 版本：v70／Build 60；更新公告與系統資訊同步。`npx cap sync ios` 成功，`www/index.html` 與 Capacitor public index 完全相同。
+- 驗證：Swift parse、`plutil -lint`、`git diff --check` 通過；指定 iPhone 17 Pro `00008150-001A6CA23420401C` Xcode build 成功；`codesign --verify --deep --strict` 成功；Widget Extension `Assets.car` 檢查十個啟動器圖示全數存在；v70／Build 60 已安裝至 iPhone 17 Pro。未自動啟動 App，故秒數實機逐秒顯示與圖示版面仍待使用者開啟動態島驗收。

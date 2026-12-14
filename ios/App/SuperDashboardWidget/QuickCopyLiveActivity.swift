@@ -43,17 +43,17 @@ private enum QuickCopyStyle {
 
 private struct IslandSecondsClock: View {
     var body: some View {
-        // 使用系統時間軸每秒更新，只顯示秒數。
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(String(format: "%02d", Calendar.current.component(.second, from: context.date)))
-                .font(.system(size: 13, weight: .bold, design: .monospaced))
-                .monospacedDigit()
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(width: 24, alignment: .center)
-                .accessibilityLabel("秒數：\(Calendar.current.component(.second, from: context.date))")
-        }
+        // Text 的 timer style 由系統原生逐秒更新；裁切左側時分，只保留秒數。
+        let startOfDay = Calendar.current.startOfDay(for: .now)
+        Text(startOfDay, style: .timer)
+            .font(.system(size: 13, weight: .bold, design: .monospaced))
+            .monospacedDigit()
+            .foregroundColor(.white)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(width: 19, alignment: .trailing)
+            .clipped()
+            .accessibilityLabel("系統秒數")
     }
 }
 
@@ -61,48 +61,48 @@ private struct IslandSecondsClock: View {
 private struct AppLauncherGrid: View {
     let items: [LauncherItemData]
     let iconSize: CGFloat
-    let labelSize: CGFloat
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(minimum: 0), spacing: 3), count: 5)
+        Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6), count: 5)
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .center, spacing: 7) {
+        LazyVGrid(columns: columns, alignment: .center, spacing: 8) {
             ForEach(Array(items.prefix(10)), id: \.id) { item in
                 launcherCell(item)
             }
         }
-        .padding(.horizontal, 3)
+        .padding(.horizontal, 2)
         .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
     private func launcherCell(_ item: LauncherItemData) -> some View {
-        let tile = VStack(spacing: 2) {
-            Image(item.iconAsset)
-                .resizable()
-                .scaledToFit()
-                .frame(width: iconSize, height: iconSize)
-                .clipShape(RoundedRectangle(cornerRadius: max(5, iconSize * 0.2), style: .continuous))
-            Text(item.label)
-                .font(.system(size: labelSize, weight: .semibold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
-                .allowsTightening(true)
-                .frame(maxWidth: .infinity)
+        let icon = Group {
+            if let image = UIImage(named: item.iconAsset) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                // 資產若載入失敗也保留該格，不讓圖示整格消失。
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(iconSize * 0.18)
+                    .foregroundColor(.white.opacity(0.9))
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: iconSize + labelSize + 5)
+        .frame(width: iconSize, height: iconSize)
+        .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.22, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: iconSize + 2)
         .contentShape(Rectangle())
 
-        if let destination = URL(string: item.url), !item.url.isEmpty {
-            Link(destination: destination) { tile }
+        if !item.url.isEmpty, let destination = URL(string: item.url) {
+            Link(destination: destination) { icon }
                 .buttonStyle(.plain)
                 .accessibilityLabel("開啟\(item.label)")
         } else {
-            tile.opacity(0.58)
-                .accessibilityLabel("\(item.label)，啟動網址尚未設定")
+            icon.accessibilityLabel(item.label)
         }
     }
 }
@@ -167,23 +167,10 @@ struct QuickCopyLiveActivity: Widget {
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
                 }.padding(14).background(QuickCopyStyle.cardBg)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                VStack(spacing: 10) {
-                    HStack {
-                        Image(systemName: "square.grid.3x3.fill")
-                            .foregroundColor(QuickCopyStyle.teal)
-                            .font(.system(size: 13))
-                        Text("App 快速啟動器")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundColor(.white)
-                        Spacer()
-                        Image(systemName: "rocket.fill")
-                            .font(.system(size: 13))
-                            .foregroundColor(QuickCopyStyle.gold)
-                    }
-                    AppLauncherGrid(items: launcherItems, iconSize: 36, labelSize: 10)
-                }
-                .padding(14)
-                .background(QuickCopyStyle.cardBg)
+                AppLauncherGrid(items: launcherItems, iconSize: 50)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
+                    .background(QuickCopyStyle.cardBg)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -212,32 +199,14 @@ struct QuickCopyLiveActivity: Widget {
                         .padding(.leading, 7)
                         .padding(.top, 2)
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    if context.state.mode == "speech" {
-                        Image(systemName: context.state.speechIsListening == true ? "waveform" : "checkmark.circle.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(QuickCopyStyle.teal)
-                            .frame(width: 26, height: 26)
-                            .padding(.trailing, 7)
-                            .padding(.top, 1)
-                    } else {
-                        Image(systemName: "rocket.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(QuickCopyStyle.gold)
-                            .frame(width: 26, height: 26)
-                            .padding(.trailing, 7)
-                            .padding(.top, 1)
-                    }
-                }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.state.mode == "speech" {
                         Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
                             .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
                     } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                        AppLauncherGrid(items: launcherItems, iconSize: 36, labelSize: 9)
-                            .padding(.horizontal, 3)
+                        AppLauncherGrid(items: launcherItems, iconSize: 50)
                             .padding(.top, 2)
-                            .padding(.bottom, 4)
+                            .padding(.bottom, 6)
                     } else {
                         QuickCopyGrid(items: context.state.items, chipHeight: 29)
                             .padding(.horizontal, 5)
@@ -247,15 +216,10 @@ struct QuickCopyLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                HStack(spacing: 3) {
-                    Image(systemName: context.state.mode == "speech" ? "waveform" : (context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill"))
-                        .font(.system(size: 10))
-                        .foregroundColor(QuickCopyStyle.teal)
-                    Text(context.state.mode == "speech" ? "語音" : (context.state.mode == "launcher" ? "APP" : "速貼"))
-                        .font(.system(size: 10, weight: .heavy))
-                        .foregroundColor(.white)
-                }
-                .padding(.leading, 4)
+                Image(systemName: context.state.mode == "speech" ? "waveform" : (context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(QuickCopyStyle.teal)
+                    .padding(.leading, 4)
             } compactTrailing: {
                 IslandSecondsClock()
                     .foregroundColor(QuickCopyStyle.gold)
