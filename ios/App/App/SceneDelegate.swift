@@ -1458,6 +1458,18 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             }
             return
         }
+        if act == "assistant-turn-beep" {
+            AudioServicesPlaySystemSound(1057)
+            return
+        }
+        if act == "assistant-start-listening" {
+            startNativeSpeechRecognition()
+            return
+        }
+        if act == "assistant-stop-listening" {
+            stopNativeSpeechRecognition()
+            return
+        }
         if act == "update-speech-live-activity", let dict = params as? [String: Any] {
             if #available(iOS 16.2, *) {
                 QuickCopyManager.updateSpeechActivity(transcript: dict["transcript"] as? String ?? "", isListening: dict["listening"] as? Bool ?? true)

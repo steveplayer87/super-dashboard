@@ -398,3 +398,13 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本：Web／Marketing Version 68；Xcode targets Build Number 58。Capacitor public HTML 已與 `www/index.html` 同步。
 - 驗證：助理 inline JS `node --check`、Worker ESM `node --check`、`plutil -lint`、`git diff --check` 通過；`npx cap sync ios` 完成且 www／Capacitor HTML 相同；iOS Simulator generic build exit 0（保留既有 Swift warnings）。Worker 已部署，版本 ID `51a7f46c-7ec6-48db-b1ca-54d326a4431b`；commit `55771865644f32314f9644ba6bca8676749344f1` 已推送至 `origin/main` 與 `origin/feat/assistant-voice-call`，遠端 SHA 核對一致。GitHub Pages 部署狀態待公開 URL 驗證。Worker CORS preflight 回 200、無憑證聊天請求回 401，尚未使用有效授權完成搜尋端到端測試。尚未安裝或實機朗讀驗收。
 - 未完成：CallKit 原生來電通道、播報結束提示音後自動接續語音輸入、背景任務完成推播仍未實作；網路搜尋尚未以有效授權請求完成端到端驗收。
+
+
+## 2026-12-14 v69 / Build 59｜助理語音接續對話（進行中）
+
+- 基底：origin/main 5416a05；隔離 worktree /private/tmp/sd-assistant-voice-call，分支 feat/assistant-voice-call。原始 ~/Projects/super-dashboard 工作目錄的未提交修改與未追蹤資料未碰觸。
+- 語音流程：聊天回答完成後沿用既有 zh-TW 朗讀；朗讀結束時透過 iOS 原生提示音，接續啟動既有 Apple Speech Framework；辨識到完整語句後自動送出下一輪，形成輪流對話。點擊麥克風可停止連續對話。
+- 原生橋接新增 assistant-turn-beep、assistant-start-listening。沿用現有麥克風／語音辨識權限與 zh-TW 辨識器，不另引入套件。
+- 版本：Web／Marketing Version 69；Build Number 59。
+- 驗證：8 個 inline JS 區塊 `node --check` 通過；Swift parser 通過；`plutil -lint`（pbxproj／Info.plist）通過；`git diff --check` 通過；`npx cap sync ios` 完成且 Web／Capacitor HTML 相同。iOS Simulator build 與 iPhone 17 Pro（UDID 00008150-001A6CA23420401C）實機 build 均 exit 0；v69／Build 59 已安裝，`devicectl` 確認版本 69／Build 59，codesign verify 通過。依專案流程安裝後未主動啟動 App，語音循環仍待使用者實機操作驗收。
+- 限制：本版仍是 App 內語音對話流程，尚未實作 CallKit 原生來電介面、APNs 背景任務推播；不以普通通知假冒 VoIP 來電。CallKit／PushKit 需符合真實 VoIP 來電用途，不能只為取得系統電話 UI 而偽造來電。
