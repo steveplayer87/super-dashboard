@@ -4759,32 +4759,46 @@ private struct NativePhotoMapPin: Identifiable {
     var id: String { item.id }
 }
 
-private struct NativePhotoVideoPlayer: UIViewControllerRepresentable {
+private struct NativePhotoVideoPlayer: View {
     let url: URL
+    @State private var player: AVPlayer?
+    @State private var isPlaying = true
 
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = AVPlayerViewController()
-        controller.showsPlaybackControls = true
-        controller.videoGravity = .resizeAspect
-        let player = AVPlayer(url: url)
-        controller.player = player
-        player.play()
-        return controller
-    }
-
-    func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
-        let currentURL = (controller.player?.currentItem?.asset as? AVURLAsset)?.url
-        if currentURL != url {
-            controller.player?.pause()
-            let player = AVPlayer(url: url)
-            controller.player = player
-            player.play()
+    var body: some View {
+        ZStack {
+            if let player {
+                NativePhotoPlayerLayer(player: player)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { togglePlayback() }
+            } else {
+                Color.black
+            }
+            if !isPlaying {
+                Button(action: togglePlayback) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 64, height: 64)
+                        .background(.black.opacity(0.45), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
         }
+        .onAppear {
+            guard player == nil else { return }
+            let created = AVPlayer(url: url)
+            player = created
+            created.play()
+            isPlaying = true
+        }
+        .onDisappear { player?.pause(); player = nil }
     }
 
-    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: ()) {
-        controller.player?.pause()
-        controller.player = nil
+    private func togglePlayback() {
+        guard let player else { return }
+        if isPlaying { player.pause() } else { player.play() }
+        isPlaying.toggle()
     }
 }
 
@@ -4792,6 +4806,7 @@ private struct NativePHLivePhotoView: UIViewRepresentable {
     let photoURL: URL
     let movieURL: URL
     let placeholder: UIImage?
+
     func makeUIView(context: Context) -> PHLivePhotoView {
         let view = PHLivePhotoView()
         view.contentMode = .scaleAspectFit
@@ -4808,6 +4823,32 @@ private struct NativePHLivePhotoView: UIViewRepresentable {
         }
         return view
     }
+
     func updateUIView(_ uiView: PHLivePhotoView, context: Context) {}
     static func dismantleUIView(_ uiView: PHLivePhotoView, coordinator: ()) { uiView.stopPlayback() }
+}
+
+private struct NativePhotoPlayerLayer: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> PlayerLayerContainer {
+        let view = PlayerLayerContainer()
+        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(_ view: PlayerLayerContainer, context: Context) {
+        if view.playerLayer.player !== player { view.playerLayer.player = player }
+    }
+
+    static func dismantleUIView(_ view: PlayerLayerContainer, coordinator: ()) {
+        view.playerLayer.player?.pause()
+        view.playerLayer.player = nil
+    }
+}
+
+private final class PlayerLayerContainer: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
