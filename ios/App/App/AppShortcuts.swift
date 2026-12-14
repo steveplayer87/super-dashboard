@@ -78,6 +78,19 @@ struct StartAppLauncherLiveActivityIntent: LiveActivityIntent {
     }
 }
 
+// MARK: - App Shortcut：直接啟動 GPT 語音助理（OpenAI Realtime）
+@available(iOS 16.0, *)
+struct StartVoiceAssistantIntent: AppIntent {
+    static var title: LocalizedStringResource = "開始語音助理"
+    static var description = IntentDescription("開啟超級儀表板並直接啟動 GPT 即時語音助理")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        UserDefaults.standard.set(true, forKey: "superdashboard.startVoiceAssistantOnLaunch")
+        return .result()
+    }
+}
+
 // MARK: - 超級快捷鍵：執行「更多 → 設定」中唯一選取的功能
 @available(iOS 16.0, *)
 enum SuperShortcutOption: String, AppEnum {
@@ -89,6 +102,7 @@ enum SuperShortcutOption: String, AppEnum {
     case startMetroLiveActivity
     case openWardrobe
     case iosSpeechRecognition
+    case startVoiceAssistant
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "超級快捷鍵功能")
     static var caseDisplayRepresentations: [SuperShortcutOption: DisplayRepresentation] = [
@@ -99,7 +113,8 @@ enum SuperShortcutOption: String, AppEnum {
         .addQuickText: "加入常用文字",
         .startMetroLiveActivity: "啟動桃園捷運即時動態島",
         .openWardrobe: "開啟衣櫥",
-        .iosSpeechRecognition: "iOS 語音辨識"
+        .iosSpeechRecognition: "iOS 語音辨識",
+        .startVoiceAssistant: "開始語音助理"
     ]
 }
 
@@ -163,6 +178,9 @@ struct SuperShortcutIntent: AppIntent {
         case .iosSpeechRecognition:
             await open("superdashboard://ios-speech")
             return .result(dialog: "正在開啟 iOS 語音辨識。")
+        case .startVoiceAssistant:
+            UserDefaults.standard.set(true, forKey: "superdashboard.startVoiceAssistantOnLaunch")
+            return .result(dialog: "正在啟動 GPT 語音助理。")
         }
     }
 
@@ -231,6 +249,15 @@ struct SuperDashboardShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "捷運即時動態",
             systemImageName: "airplane"
+        )
+        AppShortcut(
+            intent: StartVoiceAssistantIntent(),
+            phrases: [
+                "開始 \(.applicationName) 語音助理",
+                "用 \(.applicationName) 開始語音對話"
+            ],
+            shortTitle: "開始語音助理",
+            systemImageName: "waveform"
         )
         AppShortcut(
             intent: StartAppLauncherLiveActivityIntent(),

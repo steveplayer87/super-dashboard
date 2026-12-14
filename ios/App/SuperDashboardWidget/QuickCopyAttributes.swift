@@ -60,19 +60,25 @@ public struct QuickCopyAttributes: ActivityAttributes {
         public var updateTimestamp: Double
         public var mode: String?
         public var launcherItems: [LauncherItemData]?
+        public var speechTranscript: String?
+        public var speechIsListening: Bool?
 
         public init(
             items: [QuickCopyItemData],
             lastCopiedText: String? = nil,
             updateTimestamp: Double = Date().timeIntervalSince1970,
             mode: String? = nil,
-            launcherItems: [LauncherItemData]? = nil
+            launcherItems: [LauncherItemData]? = nil,
+            speechTranscript: String? = nil,
+            speechIsListening: Bool? = nil
         ) {
             self.items = items
             self.lastCopiedText = lastCopiedText
             self.updateTimestamp = updateTimestamp
             self.mode = mode
             self.launcherItems = launcherItems
+            self.speechTranscript = speechTranscript
+            self.speechIsListening = speechIsListening
         }
     }
 

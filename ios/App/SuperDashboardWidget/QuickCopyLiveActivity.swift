@@ -43,16 +43,16 @@ private enum QuickCopyStyle {
 
 private struct IslandSecondsClock: View {
     var body: some View {
-        // 以系統當下時間每秒重新格式化，顯示本地時區的 依系統格式顯示時、分、秒。
+        // 使用系統時間軸每秒更新，只顯示秒數。
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(context.date, format: .dateTime.hour().minute().second())
-                .font(.system(size: 14, weight: .bold, design: .monospaced))
+            Text(String(format: "%02d", Calendar.current.component(.second, from: context.date)))
+                .font(.system(size: 13, weight: .bold, design: .monospaced))
                 .monospacedDigit()
                 .foregroundColor(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(width: 84, alignment: .leading)
-                .accessibilityLabel(context.date.formatted(date: .omitted, time: .standard))
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(width: 24, alignment: .center)
+                .accessibilityLabel("秒數：\(Calendar.current.component(.second, from: context.date))")
         }
     }
 }
@@ -155,7 +155,18 @@ private struct QuickCopyGrid: View {
 struct QuickCopyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: QuickCopyAttributes.self) { context in
-            if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
+            if context.state.mode == "speech" {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "waveform").foregroundColor(QuickCopyStyle.teal)
+                        Text(context.state.speechIsListening == true ? "語音助理正在聆聽" : "語音辨識完成").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                        Spacer()
+                        IslandSecondsClock()
+                    }
+                    Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "等待語音內容…")
+                        .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
+                }.padding(14).background(QuickCopyStyle.cardBg)
+            } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
                 VStack(spacing: 10) {
                     HStack {
                         Image(systemName: "square.grid.3x3.fill")
@@ -202,15 +213,27 @@ struct QuickCopyLiveActivity: Widget {
                         .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Image(systemName: "rocket.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(QuickCopyStyle.gold)
-                        .frame(width: 26, height: 26)
-                        .padding(.trailing, 7)
-                        .padding(.top, 1)
+                    if context.state.mode == "speech" {
+                        Image(systemName: context.state.speechIsListening == true ? "waveform" : "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(QuickCopyStyle.teal)
+                            .frame(width: 26, height: 26)
+                            .padding(.trailing, 7)
+                            .padding(.top, 1)
+                    } else {
+                        Image(systemName: "rocket.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(QuickCopyStyle.gold)
+                            .frame(width: 26, height: 26)
+                            .padding(.trailing, 7)
+                            .padding(.top, 1)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
+                    if context.state.mode == "speech" {
+                        Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
+                            .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
+                    } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
                         AppLauncherGrid(items: launcherItems, iconSize: 36, labelSize: 9)
                             .padding(.horizontal, 3)
                             .padding(.top, 2)
@@ -225,22 +248,20 @@ struct QuickCopyLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 3) {
-                    Image(systemName: context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill")
+                    Image(systemName: context.state.mode == "speech" ? "waveform" : (context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill"))
                         .font(.system(size: 10))
                         .foregroundColor(QuickCopyStyle.teal)
-                    Text(context.state.mode == "launcher" ? "APP" : "速貼")
+                    Text(context.state.mode == "speech" ? "語音" : (context.state.mode == "launcher" ? "APP" : "速貼"))
                         .font(.system(size: 10, weight: .heavy))
                         .foregroundColor(.white)
                 }
                 .padding(.leading, 4)
             } compactTrailing: {
-                Text(context.state.mode == "launcher" ? "10" : "\(min(context.state.items.count, QuickCopyStyle.maxItems))項")
-                    .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                IslandSecondsClock()
                     .foregroundColor(QuickCopyStyle.gold)
                     .padding(.trailing, 4)
             } minimal: {
-                Image(systemName: context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill")
-                    .foregroundColor(QuickCopyStyle.teal)
+                IslandSecondsClock().frame(width: 24)
             }
             .keylineTint(QuickCopyStyle.teal)
         }
