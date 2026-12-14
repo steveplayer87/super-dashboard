@@ -7276,7 +7276,7 @@ window.showMoreSubView = function(view) {
     target.style.isolation = 'isolate';
     var title = document.getElementById('brandTitle');
     if (title) title.textContent = view === 'goose' ? '阿鵝管家' : (view === 'live-list' ? '現場List' : '設定');
-    if (typeof safeSetIcon === 'function') safeSetIcon('brandIcon', view === 'goose' ? 'bird' : (view === 'live-list' ? 'music' : 'settings'));
+    if (typeof safeSetIcon === 'function') safeSetIcon('brandIcon', 'ellipsis');
     target.style.display='block';
     target.style.transition='none';
     target.style.opacity='1';
@@ -7310,7 +7310,7 @@ window.switchGooseVersion = function(version) {
   document.body.classList.add('goose-view-active');
   document.body.classList.add('mini-app-view-active');
   if (title) title.textContent = useNew ? '阿鵝管家' : '阿鵝管家（舊版）';
-  if (typeof safeSetIcon === 'function') safeSetIcon('brandIcon', 'bird');
+  if (typeof safeSetIcon === 'function') safeSetIcon('brandIcon', 'ellipsis');
 };
 
 // 新版 iframe 內部的左緣右滑透過 postMessage 回到「更多」。
@@ -8602,7 +8602,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   var btnSuccessConfirm = document.getElementById('btnSuccessConfirm');
   var successPreviewQr = document.getElementById('successPreviewQr');
 
-  safeSetIcon('brandIcon', 'layout-dashboard');
+  safeSetIcon('brandIcon', 'house');
   safeSetIcon('iconCopySection', 'clipboard');
   safeSetIcon('iconShortcutSection', 'zap');
   safeSetIcon('iconGauge', 'gauge');
@@ -8907,7 +8907,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   })();
 
 
-  var APP_VERSION = 'v64';
+  var APP_VERSION = 'v65';
   function openUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.add('show'); }
   function closeUpdateNotes(){ var el = document.getElementById('updateNotesOverlay'); if(el) el.classList.remove('show'); }
   var updateNotesClose = document.getElementById('updateNotesClose');
