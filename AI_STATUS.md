@@ -425,3 +425,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本：Web／Marketing Version 71；Build Number 61；更新公告已同步。`www/index.html` 手動同步至 `ios/App/App/public/index.html` 並逐位元比對一致。
 - 驗證：Swift parser（Intent、Live Activity、SceneDelegate）、`plutil -lint`（pbxproj／Info.plist）、JavaScript inline scripts `node --check`、`git diff --check` 通過。尚未執行 Xcode build／安裝／真機驗收：目前在線 MacBook Air 未安裝完整 Xcode，原本可建置的 MacBook Pro M2 Remote Desktop 裝置離線；此外 MacBook Air npm 11 專案安裝受 `EALLOWSCRIPTS` 政策阻擋，因此 Capacitor public HTML 採手動複製同步，未宣稱 `cap sync` 成功。
 - 待辦：M2 上線後先確認 Xcode Debug／Release 均能編譯共享 Intent，再建置安裝至 iPhone 17 Pro；實機驗證十個圖示逐一開啟對應 App、右側與下排無裁切，若任何 scheme 不支援則以實機回報調整。未完成真機驗收前不可宣稱跳轉已修好。
+
+## 2026-12-14 v72 / Build 62｜動態島與助理語音文字保留
+
+- 基底：`origin/main` `a1a27c8659fbc65ac69f833f8d9dace16d6c7c81`（v71）；獨立 clone `/private/tmp/sd-v71-m2`，未修改 `~/Projects/super-dashboard` 原始工作目錄。
+- 助理語音：確認原生 Apple Speech 每次辨識回傳的 `bestTranscription` 都是當前辨識工作階段的文字，而 Web callback 直接指定 `sbInput.value = text`，會覆蓋輸入框既有內容。新增每次辨識開始時擷取 `sbInput` 基底文字，辨識中的部分／最終結果均以「基底文字 + 本段辨識文字」更新，避免新辨識片段覆蓋尚未送出的既有文字。連續對話仍維持每句完成後自動送出及助理回覆後再開啟下一輪。
+- 動態島：保留 v71 的 LiveActivityIntent 外部 App 啟動方式與固定兩排五欄 58px 圖示版面；本輪沒有再更動其互動程式碼。
+- 版本：Web／Marketing Version 72；所有 Xcode targets Build Number 62；更新公告加入 v72 語音文字保留說明。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` 完全一致。
+- 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；版本／語音保留靜態斷言通過；`plutil -lint` 與 `git diff --check` 通過。指定 iPhone 17 Pro `00008150-001A6CA23420401C` Xcode build exit 0；既有 Swift／資產警告仍存在。`codesign --verify --deep --strict` 通過；App Info.plist 為 Version 72／Build 62；`devicectl` 安裝成功。
+- 尚待實機驗收：本輪依流程未啟動 App。助理語音需實機連續說兩段／兩句，確認第一段已送出的訊息保留、第二段不覆蓋前文；若為非自動送出情境，確認輸入框文字可接續。動態島十個圖示實際跳轉與展開高度／裁切亦仍待使用者實機驗收，不能只憑成功建置宣稱已修好。
