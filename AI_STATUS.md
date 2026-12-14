@@ -396,5 +396,5 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 助理聊天：新增每則助理回答的「播放回答」控制；新回答完成後自動以繁體中文（zh-TW）朗讀。可中止目前朗讀；歷史訊息不會自動播放。
 - 連線：前端加入 50 秒逾時、網路／非 JSON 錯誤分類；失敗時保留原始輸入並提供重新送出。Worker OpenAI Responses API 加入 45 秒逾時與統一 JSON 錯誤回應，避免上游失敗時只在 WKWebView 顯示模糊的 `Load failed`。
 - 版本：Web／Marketing Version 68；Xcode targets Build Number 58。Capacitor public HTML 已與 `www/index.html` 同步。
-- 驗證：助理 inline JS `node --check`、Worker ESM `node --check`、`plutil -lint`、`git diff --check` 通過；`npx cap sync ios` 完成且 www／Capacitor HTML 相同；iOS Simulator generic build exit 0（保留既有 Swift warnings）。Worker 已部署，版本 ID `51a7f46c-7ec6-48db-b1ca-54d326a4431b`；GitHub Pages 尚待推送。Worker CORS preflight 回 200、無憑證聊天請求回 401，尚未使用有效授權完成搜尋端到端測試。尚未安裝或實機朗讀驗收。
+- 驗證：助理 inline JS `node --check`、Worker ESM `node --check`、`plutil -lint`、`git diff --check` 通過；`npx cap sync ios` 完成且 www／Capacitor HTML 相同；iOS Simulator generic build exit 0（保留既有 Swift warnings）。Worker 已部署，版本 ID `51a7f46c-7ec6-48db-b1ca-54d326a4431b`；commit `55771865644f32314f9644ba6bca8676749344f1` 已推送至 `origin/main` 與 `origin/feat/assistant-voice-call`，遠端 SHA 核對一致。GitHub Pages 部署狀態待公開 URL 驗證。Worker CORS preflight 回 200、無憑證聊天請求回 401，尚未使用有效授權完成搜尋端到端測試。尚未安裝或實機朗讀驗收。
 - 未完成：CallKit 原生來電通道、播報結束提示音後自動接續語音輸入、背景任務完成推播仍未實作；網路搜尋尚未以有效授權請求完成端到端驗收。
