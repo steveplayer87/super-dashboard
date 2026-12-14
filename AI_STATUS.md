@@ -406,5 +406,5 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 語音流程：聊天回答完成後沿用既有 zh-TW 朗讀；朗讀結束時透過 iOS 原生提示音，接續啟動既有 Apple Speech Framework；辨識到完整語句後自動送出下一輪，形成輪流對話。點擊麥克風可停止連續對話。
 - 原生橋接新增 assistant-turn-beep、assistant-start-listening。沿用現有麥克風／語音辨識權限與 zh-TW 辨識器，不另引入套件。
 - 版本：Web／Marketing Version 69；Build Number 59。
-- 驗證：8 個 inline JS 區塊 `node --check` 通過；Swift parser 通過；`plutil -lint`（pbxproj／Info.plist）通過；`git diff --check` 通過；`npx cap sync ios` 完成且 Web／Capacitor HTML 相同。iOS Simulator build 與 iPhone 17 Pro（UDID 00008150-001A6CA23420401C）實機 build 均 exit 0；v69／Build 59 已安裝，`devicectl` 確認版本 69／Build 59，codesign verify 通過。依專案流程安裝後未主動啟動 App，語音循環仍待使用者實機操作驗收。
+- 驗證：8 個 inline JS 區塊 `node --check` 通過；Swift parser 通過；`plutil -lint`（pbxproj／Info.plist）通過；`git diff --check` 通過；`npx cap sync ios` 完成且 Web／Capacitor HTML 相同。iOS Simulator build 與 iPhone 17 Pro（UDID 00008150-001A6CA23420401C）實機 build 均 exit 0；v69／Build 59 已安裝，`devicectl` 確認版本 69／Build 59，codesign verify 通過。GitHub Pages workflow `49289011843` 已成功完成 build／deploy，公開 `/www/` 頁面已核對 `APP_VERSION = v69`。依專案流程安裝後未主動啟動 App，語音循環仍待使用者實機操作驗收。
 - 限制：本版仍是 App 內語音對話流程，尚未實作 CallKit 原生來電介面、APNs 背景任務推播；不以普通通知假冒 VoIP 來電。CallKit／PushKit 需符合真實 VoIP 來電用途，不能只為取得系統電話 UI 而偽造來電。
