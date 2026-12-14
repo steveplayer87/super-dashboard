@@ -530,3 +530,11 @@ iOS App：WebView + Swift 原生層
 - 版本：Web／Marketing Version 43，所有 Xcode targets Build Number 37。Capacitor sync 成功；www/index.html 與 iOS bundle SHA-256 一致（42cd00599c67753ee02199de4516526516b8e9aec1456f15e9ed3819e055d70d）；6 個 inline JavaScript 區塊、兩個 Swift 檔 parser、plutil -lint、git diff --check 通過。
 - 指定 iPhone 17 Pro build 成功；App 內含 com.steveplayer87.superdashboard.keyboard extension。v43／Build 37 已安裝，並由裝置 App 清單確認。
 - 實機驗收仍待使用者操作：主 App 新增快速項目後打開鍵盤確認可見；再從鍵盤刪除後回主 App 確認雙向同步。
+
+
+## 23. v60 全分頁膠囊操作鈕恢復歷史尺寸（2026-12-14）
+
+- 將共用的「編輯」、「新增卡片」、「取消」與「完成」操作鈕由 104×40 CSS px 恢復為 Git 歷史中的 84×40 CSS px；錢包三點按鈕仍維持原本 52×36 CSS px。
+- Web `APP_VERSION`、系統資訊及更新公告更新為 v60。此修正只發布 Web 頁面，本輪未修改或建置 iOS App。
+- 歷史依據：`d302546` 將編輯列尺寸由 84×40 擴大至 104×40；本次將共用尺寸恢復。
+- 待驗收：瀏覽器／手機上確認不同分頁的按鈕寬度、文字完整顯示、編輯列位置及進入編輯時畫面不位移。

@@ -1,17 +1,17 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-14T00:46:00+08:00（Asia/Taipei）
+> 最後更新：2026-12-14T11:07:51+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
-## 0. 最新整合版本（2026-12-14，v58 / Build 50）
+## 0. 最新整合版本（2026-12-14，Web v60／iOS v59、Build 51）
 
 - 整合基底：`origin/main`（含 v53 iOS 修正及 v75 虛擬房間更新）。
 - 已合併：`feat/super-board-assistant-mvp`，納入 v54/v55 超級標板助理、Cloudflare D1 資料服務、Apple 原生繁體中文語音聽寫、Markdown 回覆與房間返回主畫面。
 - 保留：十格 Dynamic Island App 啟動器、系統秒數時鐘、啟動器捷徑、PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源及原生相機橋接。
 - Cloudflare：D1 遠端 migration 狀態為無待套用項目；Worker 已部署，版本 ID `09cfdd78-668c-4511-aed3-1960e860ff61`。資料庫頁 API 回 200、助理未授權請求正確回 401、CORS preflight 回 200。
-- 版本同步：Web `APP_VERSION`／更新公告／Xcode `MARKETING_VERSION` = 58；所有 Xcode targets `CURRENT_PROJECT_VERSION` = 50。
+- 本輪版本：Web `APP_VERSION`／更新公告 = v60；iOS 仍為 v59／Build 51，本輪未修改 iOS 專案。
 - 相片庫架構註記：目前整合來源可確認的是 Web PhotoVault 搭配 iOS 原生 PhotoKit／相機橋接；沒有獨立 SwiftUI 相片庫整頁原始碼，不將既有原生匯入／相機橋接誤標為整頁原生化。
-- 驗證：8 個 inline JavaScript 區塊 `node --check` 通過；Worker ES module syntax、Swift parser、`plutil -lint`、`git diff --check` 通過；Capacitor Web 載入副本與 `www/index.html` SHA-256 一致；iOS generic Debug build 成功，產物為 v58／Build 50。`cap sync` 的 Web copy 成功，但 plugin update 階段因隔離 worktree 未安裝 Node 相依套件而未完成；Xcode 以既有 Swift Package Manager 依賴完成建置。
+- 驗證：本輪 7 個 inline JavaScript 區塊 `node --check` 通過；共用操作鈕尺寸檢查為 84×40；`git diff --check` 通過。v59 的 iOS build／安裝證據記錄於下方 v59 節；本輪未修改或建置 iOS。
 
 ## 1. 專案目標
 
@@ -324,3 +324,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - `npx cap sync ios` 成功；Web 資產已同步至 iOS bundle。`node --check`（助理與房間整合腳本）、Swift parser、`plutil -lint`、`git diff --check` 通過。
 - 目前分支清理盤點：`feat/super-board-assistant-mvp`、`feat/keyboard-traffic-signs`、`experiment/share-confirm-flow` 均已包含於 `origin/main`；`feat/virtual-room-home` 尚有 5 筆獨有提交，含 v77 房間資產／程式，暫時保留避免誤刪尚未整合的房間內容。
 - 建置／安裝：指定 iPhone 17 Pro build 成功，v59／Build 51 已安裝；`devicectl` 確認版本 59／Build 51，簽章驗證通過。背景語音需使用者實機切換 App／鎖定螢幕驗收。
+
+
+## 2026-12-14 v60｜全分頁膠囊操作鈕尺寸恢復
+
+- 依 Git 歷史將所有分頁共用的「編輯」、「新增卡片」、「取消」與「完成」膠囊按鈕由 104×40 恢復為 84×40 CSS px；錢包三點按鈕維持 52×36。
+- 遠端最新版本基底：`origin/main` 的 v59；原始工作目錄有未提交修改及未追蹤建置資料，本次透過隔離工作樹完成，未碰觸那些檔案。
+- 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；共用操作鈕尺寸檢查確認為 84×40；`git diff --check` 通過。未做瀏覽器或手機畫面驗收。
+- Git：待提交與推送確認。
+- 尚待手機／瀏覽器驗收視覺、文字完整性與編輯列版面穩定；本輪未建置或安裝 iOS App。
