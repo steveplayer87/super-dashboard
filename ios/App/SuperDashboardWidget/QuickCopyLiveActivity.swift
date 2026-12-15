@@ -56,7 +56,9 @@ private struct IslandSecondsClock: View {
             .monospacedDigit()
             .foregroundColor(.white)
             .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .multilineTextAlignment(.trailing)
+            // timer 文字會佔滿可用寬度：先給足夠寬的框並靠右，再裁成只剩兩位秒數
+            .frame(width: digitsWidth * 5, alignment: .trailing)
             .frame(width: digitsWidth, alignment: .trailing)
             .clipped()
             .accessibilityLabel("系統秒數")

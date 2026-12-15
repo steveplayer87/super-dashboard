@@ -2882,23 +2882,46 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
     }
 
     // MARK: - 處理 Deep Link 與情境通知 / 動態島觸發
+    private var launcherCover: UIView?
+
+    private func showLauncherCover() {
+        guard launcherCover == nil, let window = window else { return }
+        let cover = UIView(frame: window.bounds)
+        cover.backgroundColor = .black
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.isUserInteractionEnabled = false
+        window.addSubview(cover)
+        launcherCover = cover
+    }
+
+    private func hideLauncherCover() {
+        launcherCover?.removeFromSuperview()
+        launcherCover = nil
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        hideLauncherCover()
+    }
+
     private func openLauncherTarget(id: String?, attempt: Int) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0 : 0.15)) {
-            // 冷啟動時需等 App 進入前景才能開啟其他 App
-            if UIApplication.shared.applicationState != .active, attempt < 20 {
-                self.openLauncherTarget(id: id, attempt: attempt + 1)
-                return
-            }
-            let saved = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")?
-                .data(forKey: "appLauncherItemsV1")
-                .flatMap { try? JSONDecoder().decode([LauncherItemData].self, from: $0) } ?? []
-            var item = saved.first(where: { $0.id == id })
-            if item == nil, #available(iOS 16.2, *) {
-                item = QuickCopyManager.defaultAppLauncherItems().first(where: { $0.id == id })
-            }
-            guard let item, let target = URL(string: item.url) else { return }
-            UIApplication.shared.open(target, options: [:]) { ok in
-                if !ok { NotificationManager.evaluateNotificationFeedback("無法開啟 \(item.label)") }
+        showLauncherCover()
+        let saved = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")?
+            .data(forKey: "appLauncherItemsV1")
+            .flatMap { try? JSONDecoder().decode([LauncherItemData].self, from: $0) } ?? []
+        var item = saved.first(where: { $0.id == id })
+        if item == nil, #available(iOS 16.2, *) {
+            item = QuickCopyManager.defaultAppLauncherItems().first(where: { $0.id == id })
+        }
+        guard let item, let target = URL(string: item.url) else { hideLauncherCover(); return }
+        UIApplication.shared.open(target, options: [:]) { ok in
+            if ok { return }
+            // 剛從動態島喚起時 App 可能尚未 active：快速重試
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+                if attempt < 60 { self.openLauncherTarget(id: id, attempt: attempt + 1) }
+                else {
+                    self.hideLauncherCover()
+                    NotificationManager.evaluateNotificationFeedback("無法開啟 \(item.label)")
+                }
             }
         }
     }
