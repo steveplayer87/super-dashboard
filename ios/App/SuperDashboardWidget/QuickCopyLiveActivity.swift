@@ -42,16 +42,22 @@ private enum QuickCopyStyle {
 }
 
 private struct IslandSecondsClock: View {
+    var size: CGFloat = 13
+
+    private var digitsWidth: CGFloat {
+        ceil(("00" as NSString).size(withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: size, weight: .bold)]).width)
+    }
+
     var body: some View {
         // Text 的 timer style 由系統原生逐秒更新；裁切左側時分，只保留秒數。
         let startOfDay = Calendar.current.startOfDay(for: .now)
         Text(startOfDay, style: .timer)
-            .font(.system(size: 13, weight: .bold, design: .monospaced))
+            .font(.system(size: size, weight: .bold, design: .monospaced))
             .monospacedDigit()
             .foregroundColor(.white)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            .frame(width: 19, alignment: .trailing)
+            .frame(width: digitsWidth, alignment: .trailing)
             .clipped()
             .accessibilityLabel("系統秒數")
     }
@@ -61,9 +67,11 @@ private struct IslandSecondsClock: View {
 private struct AppLauncherGrid: View {
     let items: [LauncherItemData]
     let iconSize: CGFloat
+    var columnGap: CGFloat = 18
+    var rowGap: CGFloat = 4
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: rowGap) {
             launcherRow(Array(items.prefix(5)))
             launcherRow(Array(items.dropFirst(5).prefix(5)))
         }
@@ -87,7 +95,7 @@ private struct AppLauncherGrid: View {
     }
 
     private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: columnGap) {
             ForEach(rowItems, id: \.id) { item in
                 Link(destination: URL(string: "superdashboard://launch?id=\(item.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")")!) {
                     Group {
@@ -104,7 +112,7 @@ private struct AppLauncherGrid: View {
                         }
                     }
                     .frame(width: iconSize, height: iconSize)
-                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .accessibilityLabel("開啟\(item.label)")
@@ -179,9 +187,17 @@ struct QuickCopyLiveActivity: Widget {
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
                 }.padding(14).background(QuickCopyStyle.cardBg)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                AppLauncherGrid(items: launcherItems, iconSize: 50)
+                VStack(spacing: 0) {
+                    HStack {
+                        IslandSecondsClock(size: 17)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 25)
+                    .frame(height: 42)
+                    AppLauncherGrid(items: launcherItems, iconSize: 50)
+                }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
+                    .padding(.bottom, 14)
                     .background(QuickCopyStyle.cardBg)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -207,25 +223,17 @@ struct QuickCopyLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    if context.state.mode != "launcher" {
-                        IslandSecondsClock()
-                            .padding(.leading, 7)
-                            .padding(.top, 2)
-                    }
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    if context.state.mode == "launcher" {
-                        IslandSecondsClock()
-                            .padding(.trailing, 7)
-                            .padding(.top, 2)
-                    }
+                    IslandSecondsClock()
+                        .padding(.leading, 7)
+                        .padding(.top, 2)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.state.mode == "speech" {
                         Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
                             .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
                     } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                        AppLauncherGrid(items: launcherItems, iconSize: 50)
+                        AppLauncherGrid(items: launcherItems, iconSize: 46, columnGap: 14, rowGap: 6)
+                            .frame(maxWidth: .infinity)
                                                 } else {
                         QuickCopyGrid(items: context.state.items, chipHeight: 29)
                             .padding(.horizontal, 5)
@@ -235,13 +243,12 @@ struct QuickCopyLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
+                IslandSecondsClock()
+                    .padding(.leading, 4)
+            } compactTrailing: {
                 Image(systemName: context.state.mode == "speech" ? "waveform" : (context.state.mode == "launcher" ? "square.grid.3x3.fill" : "doc.on.doc.fill"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(QuickCopyStyle.teal)
-                    .padding(.leading, 4)
-            } compactTrailing: {
-                IslandSecondsClock()
-                    .foregroundColor(QuickCopyStyle.gold)
                     .padding(.trailing, 4)
             } minimal: {
                 IslandSecondsClock().frame(width: 24)
