@@ -63,17 +63,16 @@ private struct AppLauncherGrid: View {
     let iconSize: CGFloat
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 8) {
             launcherRow(Array(items.prefix(5)))
             launcherRow(Array(items.dropFirst(5).prefix(5)))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .fixedSize(horizontal: false, vertical: true)
-            .layoutPriority(1)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 8) {
             ForEach(rowItems, id: \.id) { item in
                 Button(intent: LaunchExternalAppIntent(urlString: item.url)) {
                     Group {
@@ -169,7 +168,7 @@ struct QuickCopyLiveActivity: Widget {
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
                 }.padding(14).background(QuickCopyStyle.cardBg)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                AppLauncherGrid(items: launcherItems, iconSize: 58)
+                AppLauncherGrid(items: launcherItems, iconSize: 32)
                     .padding(.horizontal, 2)
                     .padding(.vertical, 2)
                     .background(QuickCopyStyle.cardBg)
@@ -215,7 +214,7 @@ struct QuickCopyLiveActivity: Widget {
                         Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
                             .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
                     } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                        AppLauncherGrid(items: launcherItems, iconSize: 58)
+                        AppLauncherGrid(items: launcherItems, iconSize: 32)
                             .padding(.horizontal, 2)
                             .padding(.top, 0)
                             .padding(.bottom, 0)

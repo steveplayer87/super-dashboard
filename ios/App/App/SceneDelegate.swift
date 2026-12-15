@@ -375,7 +375,7 @@ class QuickCopyManager {
 
         let items = [
             LauncherItemData(id: "gemini", label: "Gemini", url: "googleapp://robin", iconAsset: "AppLauncherGemini"),
-            LauncherItemData(id: "safari", label: "Safari", url: "x-safari-https://www.apple.com", iconAsset: "AppLauncherSafari"),
+            LauncherItemData(id: "safari", label: "Safari", url: "https://www.apple.com", iconAsset: "AppLauncherSafari"),
             LauncherItemData(id: "spotify", label: "Spotify", url: "spotify://", iconAsset: "AppLauncherSpotify"),
             LauncherItemData(id: "line", label: "LINE", url: "line://", iconAsset: "AppLauncherLINE"),
             LauncherItemData(id: "maps", label: "Google 地圖", url: "comgooglemaps://", iconAsset: "AppLauncherMaps"),

@@ -434,3 +434,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本：Web／Marketing Version 72；所有 Xcode targets Build Number 62；更新公告加入 v72 語音文字保留說明。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` 完全一致。
 - 驗證：7 個 inline JavaScript 區塊 `node --check` 通過；版本／語音保留靜態斷言通過；`plutil -lint` 與 `git diff --check` 通過。指定 iPhone 17 Pro `00008150-001A6CA23420401C` Xcode build exit 0；既有 Swift／資產警告仍存在。`codesign --verify --deep --strict` 通過；App Info.plist 為 Version 72／Build 62；`devicectl` 安裝成功。
 - 尚待實機驗收：本輪依流程未啟動 App。助理語音需實機連續說兩段／兩句，確認第一段已送出的訊息保留、第二段不覆蓋前文；若為非自動送出情境，確認輸入框文字可接續。動態島十個圖示實際跳轉與展開高度／裁切亦仍待使用者實機驗收，不能只憑成功建置宣稱已修好。
+
+## 2026-12-15 v73 / Build 63｜動態島版面與 App 啟動修正
+
+- 工作區：M2 隔離 worktree `/private/tmp/sd-dynamic-island-fix`，分支 `fix/dynamic-island-layout-launch`，基底 `origin/main` `fe5004ecbc2ce3182c01866b4460defad5132c52`。原始 `/Users/steveplayer87/Projects/super-dashboard` 有使用者未提交修改與未追蹤資料，完全未修改；比較圖 `IMG_5208.PNG` 僅讀取。
+- 視覺基準：比較圖上方 Dynamic Island 兩排五欄圖示約為 32pt 方形、8pt 列距；原先 58pt 圖示搭配 `maxHeight: .infinity` 與 `fixedSize` 造成 expanded region 可用高度不足，導致垂直擠壓／裁切。v73 改為 32pt 圖示、8pt 水平與垂直間距，移除無限高度伸展，只保留兩列固定高度；維持圖示原始長寬比，不加標籤、不裁切、不放大。
+- App 開啟根因：`LaunchExternalAppIntent.perform()` 先以 `MainActor.run` 發起帶 completionHandler 的 `UIApplication.shared.open`，但沒有等待 completion 結果，Intent 即先回傳成功；使用者遇到 iOS 詢問允許開啟後，後續跳轉沒有完成。v73 改用 async `await UIApplication.shared.open(...)` 等待系統完成開啟，若回傳 false 則丟出可讀錯誤；網址驗證失敗也不再靜默回傳成功。Safari 改用標準 HTTPS URL。
+- 版本：Web／Marketing Version 73，所有 Xcode targets Build 63；更新公告加入本次兩項修正。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 相同（`fe4262410256dfb455709d468e2f3c176a3340ae5e4d5f70228858afbd961c52`）。
+- 驗證：generic iOS Xcode build 成功（exit 0）；`codesign --verify --deep --strict`、`plutil -lint`、`git diff --check` 通過；版本產物確認 73／63。指定裝置 build 因 iPhone 鎖定無法連接開發服務；安裝也因裝置鎖定（CoreDevice error 10003）失敗，未宣稱已安裝。尚未實機驗收 Dynamic Island 高度及各 App 跳轉。
+- 下一步：iPhone 解鎖並重新連接後，安裝 v73／Build 63 一次；實機檢查兩排五欄是否與比較圖一致，並逐一點擊確認 App 啟動成功。
