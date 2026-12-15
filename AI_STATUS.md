@@ -443,3 +443,15 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 版本：Web／Marketing Version 73，所有 Xcode targets Build 63；更新公告加入本次兩項修正。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` SHA-256 相同（`fe4262410256dfb455709d468e2f3c176a3340ae5e4d5f70228858afbd961c52`）。
 - 驗證：generic iOS Xcode build 成功（exit 0）；`codesign --verify --deep --strict`、`plutil -lint`、`git diff --check` 通過；版本產物確認 73／63。指定裝置 build 因 iPhone 鎖定無法連接開發服務；安裝也因裝置鎖定（CoreDevice error 10003）失敗，未宣稱已安裝。尚未實機驗收 Dynamic Island 高度及各 App 跳轉。
 - 下一步：iPhone 解鎖並重新連接後，安裝 v73／Build 63 一次；實機檢查兩排五欄是否與比較圖一致，並逐一點擊確認 App 啟動成功。
+
+## 2026-12-15 v74 / Build 64｜App 啟動器專屬設定、圖示與語音捷徑
+
+- 工作區：隔離 worktree `/private/tmp/sd-dynamic-island-fix`，分支 `fix/dynamic-island-layout-launch`，基底 v73 `78af799a16d7dad797f3178697265b2b1d83eabd`；原始 `/Users/steveplayer87/Projects/super-dashboard` 未提交修改與未追蹤資料未碰觸。
+- 啟動器設定：修正「十格 App 啟動器」齒輪原先誤導向通用 `settings` 子頁的錯誤路由；新增獨立 `appLauncherSettingsSubView`，可在 10 個位置各自選擇 App、以上下按鈕調整順序，並避免重複選取。提供 20 個可選項目（原十個 + YouTube、Gmail、Google Drive、Google 日曆、Google 相簿、Apple 地圖、App Store、Google 搜尋、GitHub、Apple 行事曆）。設定以 localStorage 保留 UI 狀態，儲存時透過 `superdashboard` bridge 寫入 App Group `appLauncherItemsV1`，原生 `QuickCopyManager.startAppLauncher()` 讀取後產生 Dynamic Island 內容；無有效設定時保留原十格預設。
+- 圖示：齒輪改用與上方通用設定相同的 `icon('settings','header-settings-icon')` Lucide 圖示輸出；Widget 新增替代 App 對應 SF Symbols fallback，避免未有專屬圖片資產時顯示破損／空白圖示。
+- 標題列：設定子頁頂端安全區額外間距由 12px 收至 6px；標題字級 15→13px、字重 700→600，列高及下方間距一併縮小。啟動器專屬設定頁採同樣緊湊標題列。
+- 語音助理捷徑：原 `StartVoiceAssistantIntent` 只設定 UserDefaults 旗標並依賴 `openAppWhenRun`，App 已在前景時可能只帶回 App、沒有真正觸發語音。改為直接開啟 `superdashboard://voice-assistant`；`SuperShortcutIntent.startVoiceAssistant` 同樣改走該 Deep Link。原生 Deep Link 加入最多 20 次、每次 250ms 的 WebView JS 就緒檢查，確認 `startSuperBoardVoiceAssistant` 存在後才執行，並清除冷啟動備援旗標。
+- 版本：Web／Marketing Version 74；所有 Xcode targets Build Number 64；更新公告新增本輪四項修正。`npx cap sync ios` 成功，`www/index.html` 與 `ios/App/App/public/index.html` 同步後需以 SHA-256 核對。
+- 驗證：8 個 inline JavaScript blocks `node --check` 通過；4 個 Swift 檔 parser 通過；`plutil -lint`、`git diff --check` 通過；Generic iOS Xcode build exit 0；產物 Info.plist 版本 74／Build 64，codesign verify 通過。既有 Swift deprecated／unused warnings 仍存在。
+- 待驗收：尚未在 iPhone 實機操作專屬設定頁、保存／重啟後順序持久性、十個圖示載入與各 App 開啟；語音捷徑需實際從「捷徑」觸發並確認麥克風開始收音及 GPT Realtime 連線。不可把靜態檢查或建置當成實機驗收。
+- 實機交付補記：v74／Build 64 已成功指定 iPhone 17 Pro 建置、codesign 驗證並安裝；`devicectl device info apps` 確認 `com.steveplayer87.superdashboard` 為 Version 74／Build 64。安裝後未自動啟動 App；本輪尚未完成 UI／語音實機互動驗收。

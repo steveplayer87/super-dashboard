@@ -85,9 +85,23 @@ struct StartVoiceAssistantIntent: AppIntent {
     static var description = IntentDescription("開啟超級儀表板並直接啟動 GPT 即時語音助理")
     static var openAppWhenRun: Bool = true
 
+    @MainActor
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(true, forKey: "superdashboard.startVoiceAssistantOnLaunch")
+        guard let url = URL(string: "superdashboard://voice-assistant") else { throw VoiceAssistantShortcutError.invalidURL }
+        let opened = await UIApplication.shared.open(url)
+        guard opened else { throw VoiceAssistantShortcutError.openFailed }
         return .result()
+    }
+}
+
+private enum VoiceAssistantShortcutError: LocalizedError {
+    case invalidURL
+    case openFailed
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL: return "語音助理啟動網址無效。"
+        case .openFailed: return "無法開啟超級儀表板語音助理。"
+        }
     }
 }
 
@@ -179,8 +193,8 @@ struct SuperShortcutIntent: AppIntent {
             await open("superdashboard://ios-speech")
             return .result(dialog: "正在開啟 iOS 語音辨識。")
         case .startVoiceAssistant:
-            UserDefaults.standard.set(true, forKey: "superdashboard.startVoiceAssistantOnLaunch")
-            return .result(dialog: "正在啟動 GPT 語音助理。")
+            await open("superdashboard://voice-assistant")
+            return .result(dialog: "正在開啟 GPT 語音助理並啟動聆聽。")
         }
     }
 

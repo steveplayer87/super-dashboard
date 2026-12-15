@@ -361,6 +361,21 @@ class QuickCopyManager {
         }
     }
 
+    static func defaultAppLauncherItems() -> [LauncherItemData] {
+        [
+            LauncherItemData(id: "gemini", label: "Gemini", url: "googleapp://robin", iconAsset: "AppLauncherGemini"),
+            LauncherItemData(id: "safari", label: "Safari", url: "https://www.apple.com", iconAsset: "AppLauncherSafari"),
+            LauncherItemData(id: "spotify", label: "Spotify", url: "spotify://", iconAsset: "AppLauncherSpotify"),
+            LauncherItemData(id: "line", label: "LINE", url: "line://", iconAsset: "AppLauncherLINE"),
+            LauncherItemData(id: "maps", label: "Google 地圖", url: "comgooglemaps://", iconAsset: "AppLauncherMaps"),
+            LauncherItemData(id: "chatgpt", label: "ChatGPT", url: "chatgpt://", iconAsset: "AppLauncherChatGPT"),
+            LauncherItemData(id: "mihome", label: "米家", url: "mihome://", iconAsset: "AppLauncherMiHome"),
+            LauncherItemData(id: "notion", label: "Notion", url: "notion://", iconAsset: "AppLauncherNotion"),
+            LauncherItemData(id: "photos", label: "照片", url: "photos-redirect://", iconAsset: "AppLauncherPhotos"),
+            LauncherItemData(id: "pikmin", label: "皮克敏", url: "pikminbloom://", iconAsset: "AppLauncherPikmin")
+        ]
+    }
+
     /// 啟動十格 App 快速啟動器；沿用同一種 Live Activity，避免與速貼動態島爭用版位。
     @MainActor
     static func startAppLauncher() async -> Bool {
@@ -373,18 +388,11 @@ class QuickCopyManager {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
 
-        let items = [
-            LauncherItemData(id: "gemini", label: "Gemini", url: "googleapp://robin", iconAsset: "AppLauncherGemini"),
-            LauncherItemData(id: "safari", label: "Safari", url: "https://www.apple.com", iconAsset: "AppLauncherSafari"),
-            LauncherItemData(id: "spotify", label: "Spotify", url: "spotify://", iconAsset: "AppLauncherSpotify"),
-            LauncherItemData(id: "line", label: "LINE", url: "line://", iconAsset: "AppLauncherLINE"),
-            LauncherItemData(id: "maps", label: "Google 地圖", url: "comgooglemaps://", iconAsset: "AppLauncherMaps"),
-            LauncherItemData(id: "chatgpt", label: "ChatGPT", url: "chatgpt://", iconAsset: "AppLauncherChatGPT"),
-            LauncherItemData(id: "mihome", label: "米家", url: "mihome://", iconAsset: "AppLauncherMiHome"),
-            LauncherItemData(id: "notion", label: "Notion", url: "notion://", iconAsset: "AppLauncherNotion"),
-            LauncherItemData(id: "photos", label: "照片", url: "photos-redirect://", iconAsset: "AppLauncherPhotos"),
-            LauncherItemData(id: "pikmin", label: "皮克敏", url: "pikminbloom://", iconAsset: "AppLauncherPikmin")
-        ]
+        let defaults = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")
+        let configuredItems: [LauncherItemData]? = defaults?.data(forKey: "appLauncherItemsV1").flatMap {
+            try? JSONDecoder().decode([LauncherItemData].self, from: $0)
+        }
+        let items = configuredItems.flatMap { $0.count == 10 && Set($0.map(\.id)).count == 10 ? $0 : nil } ?? Self.defaultAppLauncherItems()
 
         let attributes = QuickCopyAttributes(title: "App 快速啟動器")
         let state = QuickCopyAttributes.ContentState(
@@ -1434,6 +1442,25 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
 
     private func handleUnifiedAction(action: String, params: Any?) {
         let act = action.lowercased()
+        if act == "save-app-launcher-config", let dict = params as? [String: Any], let rawItems = dict["items"] as? [[String: Any]] {
+            let allowedSchemes: Set<String> = ["https", "http", "googleapp", "spotify", "line", "comgooglemaps", "chatgpt", "mihome", "notion", "photos-redirect", "pikminbloom", "calshow"]
+            let items = rawItems.compactMap { raw -> LauncherItemData? in
+                guard let id = raw["id"] as? String, let label = raw["label"] as? String,
+                      let url = raw["url"] as? String, let parsed = URL(string: url),
+                      let scheme = parsed.scheme?.lowercased(), allowedSchemes.contains(scheme) else { return nil }
+                return LauncherItemData(id: cleanedString(id, max: 40), label: cleanedString(label, max: 24), url: url, iconAsset: cleanedString(raw["iconAsset"] as? String ?? "", max: 80))
+            }
+            if items.count == 10, Set(items.map(\.id)).count == 10,
+               let data = try? JSONEncoder().encode(items),
+               let defaults = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard") {
+                defaults.set(data, forKey: "appLauncherItemsV1")
+                defaults.synchronize()
+                webView?.evaluateJavaScript("if(typeof showToast==='function')showToast('App 啟動器設定已同步');", completionHandler: nil)
+            } else {
+                webView?.evaluateJavaScript("if(typeof showToast==='function')showToast('啟動器設定格式錯誤，未儲存');", completionHandler: nil)
+            }
+            return
+        }
         if act == "start-app-launcher" {
             if #available(iOS 16.2, *) { Task { _ = await QuickCopyManager.startAppLauncher() } }
             return
@@ -2880,16 +2907,28 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
         }
 
         if urlStr.contains("voice-assistant") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                for scene in UIApplication.shared.connectedScenes {
-                    guard let windowScene = scene as? UIWindowScene else { continue }
-                    for window in windowScene.windows {
-                        if let mainVC = window.rootViewController as? MainViewController {
-                            mainVC.webView?.evaluateJavaScript("if(window.switchPage)window.switchPage('dashboard');setTimeout(function(){if(window.startSuperBoardVoiceAssistant)window.startSuperBoardVoiceAssistant();},350);")
+            UserDefaults.standard.set(true, forKey: "superdashboard.startVoiceAssistantOnLaunch")
+            DispatchQueue.main.async {
+                func startWhenReady(_ attempt: Int) {
+                    for scene in UIApplication.shared.connectedScenes {
+                        guard let windowScene = scene as? UIWindowScene else { continue }
+                        for window in windowScene.windows {
+                            guard let mainVC = window.rootViewController as? MainViewController,
+                                  let webView = mainVC.webView else { continue }
+                            webView.evaluateJavaScript("if(window.switchPage)window.switchPage('dashboard');typeof window.startSuperBoardVoiceAssistant==='function'") { result, _ in
+                                if (result as? Bool) == true {
+                                    UserDefaults.standard.set(false, forKey: "superdashboard.startVoiceAssistantOnLaunch")
+                                    webView.evaluateJavaScript("window.startSuperBoardVoiceAssistant();", completionHandler: nil)
+                                } else if attempt < 20 {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { startWhenReady(attempt + 1) }
+                                }
+                            }
                             return
                         }
                     }
+                    if attempt < 20 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { startWhenReady(attempt + 1) } }
                 }
+                startWhenReady(0)
             }
             return
         }

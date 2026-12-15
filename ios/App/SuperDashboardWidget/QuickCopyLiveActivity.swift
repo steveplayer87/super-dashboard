@@ -71,6 +71,21 @@ private struct AppLauncherGrid: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func fallbackSymbol(for id: String) -> String {
+        switch id {
+        case "youtube": return "play.rectangle.fill"
+        case "gmail": return "envelope.fill"
+        case "google-drive": return "externaldrive.fill"
+        case "google-calendar", "calendar": return "calendar"
+        case "google-photos", "photos": return "photo.on.rectangle.angled"
+        case "apple-maps", "maps": return "map.fill"
+        case "app-store": return "app.storefront.fill"
+        case "google-search": return "magnifyingglass"
+        case "github": return "chevron.left.forwardslash.chevron.right"
+        default: return "app.fill"
+        }
+    }
+
     private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
         HStack(spacing: 8) {
             ForEach(rowItems, id: \.id) { item in
@@ -81,7 +96,7 @@ private struct AppLauncherGrid: View {
                                 .resizable()
                                 .scaledToFit()
                         } else {
-                            Image(systemName: "app.fill")
+                            Image(systemName: fallbackSymbol(for: item.id))
                                 .resizable()
                                 .scaledToFit()
                                 .padding(iconSize * 0.18)

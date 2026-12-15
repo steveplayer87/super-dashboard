@@ -4719,6 +4719,19 @@
   #gooseSubView .wallet-banner::after{display:none!important;animation:none!important;content:none!important;}
 
   #miniAppTrack::-webkit-scrollbar{display:none;}
+
+  .launcher-settings-header{display:flex;align-items:center;justify-content:space-between;min-height:34px;margin-bottom:8px;color:var(--text);font-size:13px;font-weight:600}
+  .launcher-settings-back{height:30px;padding:0 10px;border:1px solid var(--border);border-radius:16px;background:var(--panel-raised-2);color:var(--text-muted);font-size:11.5px;font-weight:500}
+  .launcher-settings-header-spacer{width:72px}
+  .launcher-settings-gear{width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+  .launcher-settings-gear svg{width:18px;height:18px;display:block}
+  #appLauncherSettingsList .launcher-setting-row{display:grid;grid-template-columns:26px minmax(0,1fr) 30px 30px;align-items:center;gap:6px;min-height:54px;padding:7px 8px;border-bottom:1px solid var(--border)}
+  .launcher-setting-index{font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums;text-align:center}
+  .launcher-setting-row select{width:100%;min-width:0;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--panel-raised-2);color:var(--text);font-size:11.5px;padding:0 5px}
+  .launcher-setting-row button{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--panel-raised-2);color:var(--text);font-size:15px}
+  .launcher-setting-row button:disabled{opacity:.25}
+  @media(max-width:370px){#appLauncherSettingsList .launcher-setting-row{grid-template-columns:22px minmax(0,1fr) 28px 28px;gap:4px;padding:6px 4px}.launcher-setting-row select{font-size:10.5px}}
+
 </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 </head>
@@ -5540,7 +5553,7 @@
                 <span class="icon" style="color:var(--teal);font-size:18px;margin-right:2px;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
                 <span class="fin-row-name" style="flex:1;"><span style="font-weight:650;color:var(--text);">十格 App 啟動器</span><span style="display:block;font-size:11.5px;color:var(--text-muted);font-weight:normal;">開啟 Dynamic Island 十格快速啟動器</span></span>
               </button>
-              <button type="button" aria-label="設定十格啟動器" title="設定" onclick="window.showMoreSubView('settings')" style="width:40px;height:40px;flex:0 0 40px;border:1px solid var(--border);border-radius:12px;background:var(--panel-raised-2);color:var(--text);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.8.66l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.8-.66l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 7.6 15l-.08-.04v-3.4l.08-.04a1.7 1.7 0 0 0 .66-1.8l-.02-.08 2.94-1.7.06.06a1.7 1.7 0 0 0 1.88.34l.04-.08h3.4l.04.08a1.7 1.7 0 0 0 1.8.66l.08-.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+              <button type="button" aria-label="設定十格啟動器" title="設定" onclick="window.showMoreSubView('app-launcher-settings')" style="width:40px;height:40px;flex:0 0 40px;border:1px solid var(--border);border-radius:12px;background:var(--panel-raised-2);color:var(--text);display:flex;align-items:center;justify-content:center;"><span class="launcher-settings-gear" aria-hidden="true"></span></button>
             </div>
             <div class="fin-row" onclick="window.triggerLiveActivity()" style="cursor:pointer; display:flex; align-items:center;">
               <span class="icon" style="color:#a855f7; font-size:18px; margin-right:10px;"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg></span>
@@ -5757,7 +5770,7 @@
             <div class="fin-row" id="aboutVersionRow" style="display:flex; align-items:center; cursor:pointer;" title="點擊查看本次更新">
               <div class="fin-row-name" style="flex:1;">
                 <div style="font-weight:600; color:var(--text);">超級儀錶板 Super Dashboard</div>
-                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v73 · 動態島版面與 App 啟動修正</div>
+                <div id="aboutVersionLabel" style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">版本 v74 · 啟動器專屬設定與語音捷徑修正</div>
                 <div id="installExpiryCountdown" style="font-size:11px;color:var(--gold);margin-top:7px;font-weight:600;">重新安裝提醒倒數：計算中…</div>
               </div>
               <span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(92,214,138,0.12); color:var(--good); font-weight:600;">ACTIVE</span>
@@ -5766,13 +5779,24 @@
         </div>
       </div>
 
+      <!-- App 啟動器專屬設定：與通用設定完全分離 -->
+      <div id="appLauncherSettingsSubView" style="display:none;position:fixed;inset:0;z-index:10001;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,20px) + 6px) 16px calc(env(safe-area-inset-bottom,20px) + 16px);box-sizing:border-box;">
+        <div class="launcher-settings-header"><button type="button" class="launcher-settings-back" onclick="window.showMoreSubView('hub')">‹ 返回更多</button><span>App 啟動器</span><span class="launcher-settings-header-spacer"></span></div>
+        <div class="section" style="margin-top:8px;">
+          <div class="section-title"><span class="section-icon gold"><span data-lucide="settings"></span></span>啟動項目與順序</div>
+          <div id="appLauncherSettingsList" class="fin-list"></div>
+          <div id="appLauncherSettingsStatus" class="settings-hint" aria-live="polite">調整位置或替換 App，儲存後同步至動態島。</div>
+          <button type="button" id="appLauncherSettingsSave" class="btn" style="width:100%;height:40px;margin-top:12px;background:var(--panel-raised-2);border:1px solid var(--border);color:var(--text);">儲存啟動器設定</button>
+        </div>
+      </div>
+
       <!-- 設定：獨立下層頁面，不與更多首頁或其他功能混排 -->
-      <div id="settingsSubView" style="display:none; position:fixed; inset:0; z-index:10000; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 12px); box-sizing:border-box;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+      <div id="settingsSubView" style="display:none; position:fixed; inset:0; z-index:10000; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(env(safe-area-inset-top, 20px) + 6px) 16px calc(env(safe-area-inset-bottom, 20px) + 12px); box-sizing:border-box;">
+        <div style="display:flex; align-items:center; justify-content:space-between; min-height:34px; margin-bottom:12px;">
           <button class="btn" onclick="window.showMoreSubView('hub')" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12.5px; cursor:pointer; background:var(--panel-raised-2); border:1px solid var(--border); color:var(--text-muted); border-radius:20px;">
             <span>‹</span>返回更多
           </button>
-          <span style="font-size:15px; color:var(--text); font-weight:700;">設定</span>
+          <span style="font-size:13px; color:var(--text); font-weight:600;">設定</span>
           <span style="width:72px;"></span>
         </div>
 
@@ -6740,8 +6764,8 @@
   <div class="update-notes-panel">
     <button type="button" class="update-notes-close" id="updateNotesClose" aria-label="關閉更新公告">×</button>
     <div class="update-notes-kicker">SUPER DASHBOARD · UPDATE</div>
-    <h2 id="updateNotesTitle">已更新至 v73</h2>
-    <div class="update-notes-list"><div class="update-notes-group"><strong>動態島啟動器（v73）</strong><ul><li>依比較圖重設兩排五欄圖示尺寸與列距，使用完整可用高度，不裁切、不壓縮、不放大</li><li>等待 iOS 完成 App 開啟回呼；開啟失敗時回報錯誤，不再提前結束 Intent</li></ul></div><div class="update-notes-group"><strong>語音辨識（v72）</strong><ul><li>每次開始新一段辨識時，保留輸入框原有文字，再接上新辨識內容，避免後續語音結果覆蓋尚未送出的前文</li></ul></div><div class="update-notes-group"><strong>動態島啟動器（v71）</strong><ul><li>兩排五欄使用固定列高與圖示比例，移除上下多餘留白</li><li>圖示點擊改由 Live Activity Intent 在主 App process 呼叫 iOS 開啟目標 App，不再把連結交回儀表板</li></ul></div><div class="update-notes-group"><strong>動態島啟動器（v70）</strong><ul><li>移除圖示名稱與啟動器標題，改為純圖示兩排五欄</li><li>放大圖示並修正格線留白與邊緣裁切；圖示資產載入失敗時保留格位</li><li>秒數改用系統原生計時文字逐秒更新</li></ul></div><div class="update-notes-group"><strong>語音對話（v69）</strong><ul><li>助理播報結束後提示一聲並自動開啟繁體中文語音辨識</li><li>辨識到你的回答後自動送出，接續下一輪助理回覆；點擊麥克風可停止</li></ul></div><div class="update-notes-group"><strong>助理語音與連線（v68）</strong><ul><li>助理回答完成後自動以繁體中文朗讀，每則回答可手動播放或停止</li><li>改善連線逾時與錯誤提示；失敗時保留原始訊息並可重新送出</li></ul></div><div class="update-notes-group"><strong>導覽、相片庫與廣場（v67）</strong><ul><li>統一標題列下拉導覽；移除舊房間返回按鈕與快捷抽屜入口</li><li>修正原生相片庫影片檔案定位並加入播放進度控制</li><li>移除相片庫多餘浮動球；廣場改為滿版空狀態與專屬廣場圖示</li></ul></div>
+    <h2 id="updateNotesTitle">已更新至 v74</h2>
+    <div class="update-notes-list"><div class="update-notes-group"><strong>App 啟動器與捷徑（v74）</strong><ul><li>新增 App 啟動器專屬設定，可替換十格 App、調整順序並同步至 Dynamic Island</li><li>修正啟動器齒輪誤開通用設定，改用共用設定齒輪圖示</li><li>縮小設定頁標題列高度與字重</li><li>開始語音助理捷徑改為實際啟動 GPT 語音助理聆聽流程</li><li>新增啟動器替代 App 圖示 fallback，避免空白圖示</li></ul></div><div class="update-notes-group"><strong>動態島啟動器（v73）</strong><ul><li>依比較圖重設兩排五欄圖示尺寸與列距，使用完整可用高度，不裁切、不壓縮、不放大</li><li>等待 iOS 完成 App 開啟回呼；開啟失敗時回報錯誤，不再提前結束 Intent</li></ul></div><div class="update-notes-group"><strong>語音辨識（v72）</strong><ul><li>每次開始新一段辨識時，保留輸入框原有文字，再接上新辨識內容，避免後續語音結果覆蓋尚未送出的前文</li></ul></div><div class="update-notes-group"><strong>動態島啟動器（v71）</strong><ul><li>兩排五欄使用固定列高與圖示比例，移除上下多餘留白</li><li>圖示點擊改由 Live Activity Intent 在主 App process 呼叫 iOS 開啟目標 App，不再把連結交回儀表板</li></ul></div><div class="update-notes-group"><strong>動態島啟動器（v70）</strong><ul><li>移除圖示名稱與啟動器標題，改為純圖示兩排五欄</li><li>放大圖示並修正格線留白與邊緣裁切；圖示資產載入失敗時保留格位</li><li>秒數改用系統原生計時文字逐秒更新</li></ul></div><div class="update-notes-group"><strong>語音對話（v69）</strong><ul><li>助理播報結束後提示一聲並自動開啟繁體中文語音辨識</li><li>辨識到你的回答後自動送出，接續下一輪助理回覆；點擊麥克風可停止</li></ul></div><div class="update-notes-group"><strong>助理語音與連線（v68）</strong><ul><li>助理回答完成後自動以繁體中文朗讀，每則回答可手動播放或停止</li><li>改善連線逾時與錯誤提示；失敗時保留原始訊息並可重新送出</li></ul></div><div class="update-notes-group"><strong>導覽、相片庫與廣場（v67）</strong><ul><li>統一標題列下拉導覽；移除舊房間返回按鈕與快捷抽屜入口</li><li>修正原生相片庫影片檔案定位並加入播放進度控制</li><li>移除相片庫多餘浮動球；廣場改為滿版空狀態與專屬廣場圖示</li></ul></div>
       <div class="update-notes-group"><strong>相片庫轉場（v66）</strong><ul><li>修正網格照片開啟時未放大的問題，縮圖與全螢幕照片本體直接連續放大／縮小</li><li>開啟與關閉統一採簡單 ease-in-out，不使用彈性、回彈或額外下移動畫</li></ul></div>
       <div class="update-notes-group"><strong>原生相片庫（v63）</strong><ul><li>重整原生相片庫網格為固定四欄等尺寸方格，移除舊網頁相片庫殘留</li><li>修正原生畫面座標與浮動球圖層，切換頁面及相機返回時重新同步版面</li><li>全螢幕照片以原始比例呈現並以柔化背景填滿兩側；原況照片延後至展開完成後播放</li><li>左右瀏覽改用原生分頁預載相鄰照片；下滑直接回到來源縮圖，上滑開啟拍攝日期、地點、相機與尺寸資訊</li><li>新增原生篩選與排序選單，日期採台灣原生格式並依 GPS 座標反查地標</li></ul></div>
       <div class="update-notes-group"><strong>原生相片庫（v62）</strong><ul><li>iOS 相片庫內容改由 SwiftUI 原生呈現，原本 Web 底部 Tab Bar 保留並可正常切換</li><li>照片縮圖與全螢幕檢視共用 matched geometry 雙向轉場；下滑可回到原縮圖，不加入淡入淡出效果</li><li>匯入完成即同步原生網格，不需重新整理；Live Photo 配對資源擴充 full-size 類型並保留靜態照片備援</li><li>恢復相片庫內原生相機入口，沿用既有 AVFoundation 相機功能</li></ul></div>
@@ -7260,10 +7284,11 @@ window.showMoreSubView = function(view) {
     var hub = document.getElementById('moreHubView');
     var goose = document.getElementById('gooseSubView');
     var settings = document.getElementById('settingsSubView');
+    var launcherSettings = document.getElementById('appLauncherSettingsSubView');
     var gooseNew = document.getElementById('gooseNewSubView');
     var liveList = document.getElementById('liveListSubView');
-    var target = view === 'goose' ? goose : (view === 'settings' ? settings : (view === 'live-list' ? liveList : null));
-    [goose, gooseNew, liveList, settings].forEach(function(el){
+    var target = view === 'goose' ? goose : (view === 'settings' ? settings : (view === 'app-launcher-settings' ? launcherSettings : (view === 'live-list' ? liveList : null)));
+    [goose, gooseNew, liveList, settings, launcherSettings].forEach(function(el){
       if (!el || el === target) return;
       el.style.transition = 'transform 0.26s ease, opacity 0.22s ease';
       el.style.transform = 'translate3d(100%,0,0)';
@@ -7287,7 +7312,7 @@ window.showMoreSubView = function(view) {
     target.style.backgroundColor = 'var(--bg)';
     target.style.isolation = 'isolate';
     var title = document.getElementById('brandTitle');
-    if (title) title.textContent = view === 'goose' ? '阿鵝管家' : (view === 'live-list' ? '現場List' : '設定');
+    if (title) title.textContent = view === 'goose' ? '阿鵝管家' : (view === 'live-list' ? '現場List' : (view === 'app-launcher-settings' ? 'App 啟動器' : '設定'));
     if (typeof safeSetIcon === 'function') safeSetIcon('brandIcon', 'ellipsis');
     target.style.display='block';
     target.style.transition='none';
@@ -7340,6 +7365,43 @@ window.addEventListener('message', function(event) {
     window.showMoreSubView('hub');
   }
 });
+
+
+(function(){
+  var KEY='sd-app-launcher-items-v1';
+  var CATALOG=[
+    {id:'gemini',label:'Gemini',url:'googleapp://robin',iconAsset:'AppLauncherGemini'},
+    {id:'safari',label:'Safari',url:'https://www.apple.com',iconAsset:'AppLauncherSafari'},
+    {id:'spotify',label:'Spotify',url:'spotify://',iconAsset:'AppLauncherSpotify'},
+    {id:'line',label:'LINE',url:'line://',iconAsset:'AppLauncherLINE'},
+    {id:'maps',label:'Google 地圖',url:'comgooglemaps://',iconAsset:'AppLauncherMaps'},
+    {id:'chatgpt',label:'ChatGPT',url:'chatgpt://',iconAsset:'AppLauncherChatGPT'},
+    {id:'mihome',label:'米家',url:'mihome://',iconAsset:'AppLauncherMiHome'},
+    {id:'notion',label:'Notion',url:'notion://',iconAsset:'AppLauncherNotion'},
+    {id:'photos',label:'照片',url:'photos-redirect://',iconAsset:'AppLauncherPhotos'},
+    {id:'pikmin',label:'皮克敏',url:'pikminbloom://',iconAsset:'AppLauncherPikmin'},
+    {id:'youtube',label:'YouTube',url:'https://www.youtube.com',iconAsset:''},
+    {id:'gmail',label:'Gmail',url:'https://mail.google.com',iconAsset:''},
+    {id:'google-drive',label:'Google 雲端硬碟',url:'https://drive.google.com',iconAsset:''},
+    {id:'google-calendar',label:'Google 日曆',url:'https://calendar.google.com',iconAsset:''},
+    {id:'google-photos',label:'Google 相簿',url:'https://photos.google.com',iconAsset:''},
+    {id:'apple-maps',label:'Apple 地圖',url:'https://maps.apple.com',iconAsset:''},
+    {id:'app-store',label:'App Store',url:'https://apps.apple.com',iconAsset:''},
+    {id:'google-search',label:'Google 搜尋',url:'https://www.google.com',iconAsset:''},
+    {id:'github',label:'GitHub',url:'https://github.com',iconAsset:''},
+    {id:'calendar',label:'Apple 行事曆',url:'calshow://',iconAsset:''}
+  ];
+  var DEFAULTS=['gemini','safari','spotify','line','maps','chatgpt','mihome','notion','photos','pikmin'];
+  function read(){try{var a=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(a)&&a.length===10&&a.every(function(id){return CATALOG.some(function(c){return c.id===id})})&&new Set(a).size===10)return a}catch(e){}return DEFAULTS.slice()}
+  var items=read();
+  function save(){var host=document.getElementById('appLauncherSettingsStatus');try{localStorage.setItem(KEY,JSON.stringify(items));if(window.callNative)window.callNative('save-app-launcher-config',{items:items.map(function(id){return CATALOG.find(function(c){return c.id===id})})});if(host)host.textContent='已儲存並同步至 Dynamic Island。'}catch(e){if(host)host.textContent='儲存失敗：'+e.message}}
+  function render(){var host=document.getElementById('appLauncherSettingsList');if(!host)return;host.innerHTML='';items.forEach(function(id,index){var row=document.createElement('div');row.className='launcher-setting-row';var num=document.createElement('span');num.className='launcher-setting-index';num.textContent=String(index+1).padStart(2,'0');var select=document.createElement('select');select.setAttribute('aria-label','第 '+(index+1)+' 格 App');CATALOG.forEach(function(app){var opt=document.createElement('option');opt.value=app.id;opt.textContent=app.label;opt.selected=app.id===id;select.appendChild(opt)});select.addEventListener('change',function(){var next=select.value,old=items.indexOf(next);if(old>=0){items[old]=items[index];items[index]=next}else items[index]=next;render()});var up=document.createElement('button');up.type='button';up.textContent='↑';up.setAttribute('aria-label','往前移');up.disabled=index===0;up.onclick=function(){var v=items[index-1];items[index-1]=items[index];items[index]=v;render()};var down=document.createElement('button');down.type='button';down.textContent='↓';down.setAttribute('aria-label','往後移');down.disabled=index===9;down.onclick=function(){var v=items[index+1];items[index+1]=items[index];items[index]=v;render()};row.append(num,select,up,down);host.appendChild(row)});}
+  document.addEventListener('DOMContentLoaded',function(){var saveBtn=document.getElementById('appLauncherSettingsSave');if(saveBtn)saveBtn.addEventListener('click',save);var gear=document.querySelector('.launcher-settings-gear');if(gear&&typeof window.icon==='function')gear.innerHTML=window.icon('settings','header-settings-icon');render();});
+  window.getAppLauncherCatalog=function(){return CATALOG.slice()};
+})();
+
+
+
 
 // 將既有設定元件集中到獨立「設定」下層；保留原始 DOM ID 與事件。
 window.initMoreSettings = function() {
@@ -7430,7 +7492,7 @@ document.addEventListener('click', function(e){
 
 document.addEventListener('DOMContentLoaded', function(){
   window.initMoreSettings();
-  var settings=document.getElementById('settingsSubView'), startX=0, startY=0;
+  var settings=document.getElementById('settingsSubView'), launcherSettings=document.getElementById('appLauncherSettingsSubView'), startX=0, startY=0;
   if(settings){
     settings.addEventListener('touchstart',function(e){var t=e.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
     settings.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(startX<28&&dx>75&&Math.abs(dy)<90)window.showMoreSubView('hub');},{passive:true});
@@ -8625,7 +8687,7 @@ if (typeof module !== 'undefined') module.exports = QRCodeGenerator;
   safeSetIcon('iconAccountSection', 'landmark');
   safeSetIcon('iconExpenseSection', 'receipt');
   var PLAZA_ICON = '<svg class="plaza-icon" viewBox="0 0 28 28" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5 14 22.5l10.5-6L14 10.5 3.5 16.5Z"/><path d="m8 19.1 10.5-6M10.5 20.5 21 14.5M14 10.5v12"/><path d="M7.2 13.5V7.2m-2 0h4m-3.2 0V5.8a1.2 1.2 0 0 1 2.4 0v1.4"/><path d="M20.8 13.5V5.8m-2 0h4m-3.2 0V4.4a1.2 1.2 0 0 1 2.4 0v1.4"/></svg>';
-  var APP_VERSION = 'v73';
+  var APP_VERSION = 'v74';
   var plazaMenuIcon=document.getElementById('brandMenuPlazaIcon');if(plazaMenuIcon)plazaMenuIcon.innerHTML=PLAZA_ICON;
   safeSetIcon('tabIconDashboard', 'house');
   document.getElementById('tabIconDatabase').innerHTML = PLAZA_ICON;

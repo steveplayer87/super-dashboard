@@ -21,7 +21,7 @@ struct LaunchExternalAppIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         guard let destination = URL(string: urlString),
               let scheme = destination.scheme?.lowercased(),
-              ["https", "http", "googleapp", "spotify", "line", "comgooglemaps", "chatgpt", "mihome", "notion", "photos-redirect", "pikminbloom"].contains(scheme) else {
+              ["https", "http", "googleapp", "spotify", "line", "comgooglemaps", "chatgpt", "mihome", "notion", "photos-redirect", "pikminbloom", "calshow"].contains(scheme) else {
             throw LaunchExternalAppError.invalidDestination
         }
         #if !WIDGET_EXTENSION
