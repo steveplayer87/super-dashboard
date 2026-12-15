@@ -2882,9 +2882,37 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UNUserNotificationCente
     }
 
     // MARK: - 處理 Deep Link 與情境通知 / 動態島觸發
+    private func openLauncherTarget(id: String?, attempt: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0 : 0.15)) {
+            // 冷啟動時需等 App 進入前景才能開啟其他 App
+            if UIApplication.shared.applicationState != .active, attempt < 20 {
+                self.openLauncherTarget(id: id, attempt: attempt + 1)
+                return
+            }
+            let saved = UserDefaults(suiteName: "group.com.steveplayer87.superdashboard")?
+                .data(forKey: "appLauncherItemsV1")
+                .flatMap { try? JSONDecoder().decode([LauncherItemData].self, from: $0) } ?? []
+            var item = saved.first(where: { $0.id == id })
+            if item == nil, #available(iOS 16.2, *) {
+                item = QuickCopyManager.defaultAppLauncherItems().first(where: { $0.id == id })
+            }
+            guard let item, let target = URL(string: item.url) else { return }
+            UIApplication.shared.open(target, options: [:]) { ok in
+                if !ok { NotificationManager.evaluateNotificationFeedback("無法開啟 \(item.label)") }
+            }
+        }
+    }
+
     func handleDeepLink(url: URL) {
         let urlStr = url.absoluteString
         print("Handling deep link: \(urlStr)")
+
+        // 動態島啟動器：Link 先喚起本 App（前景），再轉跳目標 App
+        if url.scheme == "superdashboard", url.host == "launch" {
+            let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "id" })?.value
+            openLauncherTarget(id: id, attempt: 0)
+            return
+        }
 
         if urlStr.contains("spotify-callback") {
             SpotifyRemoteManager.shared.handleCallbackURL(url)

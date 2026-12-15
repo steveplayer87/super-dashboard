@@ -63,7 +63,7 @@ private struct AppLauncherGrid: View {
     let iconSize: CGFloat
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 4) {
             launcherRow(Array(items.prefix(5)))
             launcherRow(Array(items.dropFirst(5).prefix(5)))
         }
@@ -87,9 +87,9 @@ private struct AppLauncherGrid: View {
     }
 
     private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 18) {
             ForEach(rowItems, id: \.id) { item in
-                Button(intent: LaunchExternalAppIntent(urlString: item.url)) {
+                Link(destination: URL(string: "superdashboard://launch?id=\(item.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")")!) {
                     Group {
                         if let image = UIImage(named: item.iconAsset) {
                             Image(uiImage: image)
@@ -105,16 +105,12 @@ private struct AppLauncherGrid: View {
                     }
                     .frame(width: iconSize, height: iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.22, style: .continuous))
-                    .frame(maxWidth: .infinity, minHeight: iconSize, maxHeight: iconSize)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
                 .accessibilityLabel("開啟\(item.label)")
             }
             ForEach(0..<max(0, 5 - rowItems.count), id: \.self) { _ in
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: iconSize)
+                Color.clear.frame(width: iconSize, height: iconSize)
             }
         }
         .frame(maxWidth: .infinity)
@@ -183,9 +179,9 @@ struct QuickCopyLiveActivity: Widget {
                         .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
                 }.padding(14).background(QuickCopyStyle.cardBg)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                AppLauncherGrid(items: launcherItems, iconSize: 32)
-                    .padding(.horizontal, 2)
-                    .padding(.vertical, 2)
+                AppLauncherGrid(items: launcherItems, iconSize: 50)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
                     .background(QuickCopyStyle.cardBg)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -229,11 +225,8 @@ struct QuickCopyLiveActivity: Widget {
                         Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "正在聆聽…")
                             .font(.system(size: 12, weight: .medium)).foregroundColor(.white).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6)
                     } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
-                        AppLauncherGrid(items: launcherItems, iconSize: 32)
-                            .padding(.horizontal, 2)
-                            .padding(.top, 0)
-                            .padding(.bottom, 0)
-                    } else {
+                        AppLauncherGrid(items: launcherItems, iconSize: 50)
+                                                } else {
                         QuickCopyGrid(items: context.state.items, chipHeight: 29)
                             .padding(.horizontal, 5)
                             .padding(.top, 3)
@@ -254,6 +247,8 @@ struct QuickCopyLiveActivity: Widget {
                 IslandSecondsClock().frame(width: 24)
             }
             .keylineTint(QuickCopyStyle.teal)
+            .contentMargins(.horizontal, context.state.mode == "launcher" ? 12 : 16, for: .expanded)
+            .contentMargins(.bottom, 14, for: .expanded)
         }
     }
 }

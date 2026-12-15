@@ -455,3 +455,9 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 驗證：8 個 inline JavaScript blocks `node --check` 通過；4 個 Swift 檔 parser 通過；`plutil -lint`、`git diff --check` 通過；Generic iOS Xcode build exit 0；產物 Info.plist 版本 74／Build 64，codesign verify 通過。既有 Swift deprecated／unused warnings 仍存在。
 - 待驗收：尚未在 iPhone 實機操作專屬設定頁、保存／重啟後順序持久性、十個圖示載入與各 App 開啟；語音捷徑需實際從「捷徑」觸發並確認麥克風開始收音及 GPT Realtime 連線。不可把靜態檢查或建置當成實機驗收。
 - 實機交付補記：v74／Build 64 已成功指定 iPhone 17 Pro 建置、codesign 驗證並安裝；`devicectl device info apps` 確認 `com.steveplayer87.superdashboard` 為 Version 74／Build 64。安裝後未自動啟動 App；本輪尚未完成 UI／語音實機互動驗收。
+
+## 2026-12-15 v75 / Build 65｜動態島啟動器尺寸與跳轉
+
+- 參考：參考圖/IMG_5199.PNG（圖示約 50pt、欄距 18pt、列距 4pt、底距 14pt）。
+- 跳轉：改用 Link → superdashboard://launch?id= → 主 App 前景開啟目標 App（原背景 Intent 開啟方式不可靠）。
+- Xcode 裝置 build 通過；版面與十個跳轉待實機驗收。尚未 push。
