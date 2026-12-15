@@ -73,7 +73,7 @@ struct StartAppLauncherLiveActivityIntent: LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let started = await QuickCopyManager.startAppLauncher()
+        let started = await QuickCopyManager.startAppLauncher(expandOnStart: true)
         return .result(dialog: started ? "App 快速啟動器已重新啟動。" : "無法啟動，請確認已允許即時動態。")
     }
 }

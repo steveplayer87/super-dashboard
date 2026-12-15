@@ -378,7 +378,7 @@ class QuickCopyManager {
 
     /// 啟動十格 App 快速啟動器；沿用同一種 Live Activity，避免與速貼動態島爭用版位。
     @MainActor
-    static func startAppLauncher() async -> Bool {
+    static func startAppLauncher(expandOnStart: Bool = false) async -> Bool {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             NotificationManager.evaluateNotificationFeedback("請先在 iPhone 設定中允許 Super Dashboard 的即時動態。")
             return false
@@ -409,8 +409,11 @@ class QuickCopyManager {
                 content: ActivityContent(state: state, staleDate: nil)
             )
             NSLog("[AppLauncher] Live Activity started: %@", currentActivity?.id ?? "unknown")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                expandQuickCopyIsland()
+            // 一般啟動只建立／更新常駐活動；只有明確要求展開的捷徑才送出提醒更新。
+            if expandOnStart {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    expandQuickCopyIsland()
+                }
             }
             return true
         } catch {
@@ -446,7 +449,7 @@ class QuickCopyManager {
         }
     }
 
-    /// 退回主畫面後，以「帶提醒的更新」讓動態島自動展開數秒
+    /// 僅供使用者明確觸發「重新啟動 App 快速啟動器」捷徑時展開動態島。
     static func expandQuickCopyIsland() {
         guard let activity = currentActivity else { return }
         IslandPresenter.leaveThenRun {

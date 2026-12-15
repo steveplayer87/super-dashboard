@@ -474,3 +474,12 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 跳轉：移除延遲並快速重試；轉跳期間以黑色遮罩蓋住儀表板，進背景時移除。
 - 設定頁：列表與選擇清單顯示 App 圖示（www/launcher-icons）；儲存有按鈕回饋並返回「更多」；返回鍵被 topbar 遮住時自動下移。
 - 通用 iOS 目標編譯通過；實機尚未安裝（手機離線），待驗收。
+
+## 2026-12-15 v78 / Build 68｜動態島展開時機修正
+
+- 根因：`QuickCopyManager.startAppLauncher()` 每次成功建立 Live Activity 後都呼叫 `expandQuickCopyIsland()`；該函式透過 `IslandPresenter.leaveThenRun` 將 App 送入背景，再送出帶 `AlertConfiguration` 的 Activity 更新，會主動要求系統顯示展開／提醒呈現。原本沒有區分捷徑啟動與 App 其他入口。
+- 修正：`startAppLauncher(expandOnStart: Bool = false)` 預設不展開；只有 `StartAppLauncherLiveActivityIntent`（捷徑／個人自動化）明確傳入 `true`。Web bridge 與 Deep Link 等其他啟動入口沿用預設值，只建立常駐活動，不送提醒更新、不主動退到背景。
+- 版本：Web／Marketing Version 78；Xcode 所有 targets Build 68；更新公告與系統資訊同步。`npx cap sync ios` 成功，`www/index.html` 與 Capacitor public HTML SHA-256 相同。
+- 驗證：Swift parse、`plutil -lint`、`git diff --check`、Capacitor 同步與 www／public HTML SHA-256 比對通過；指定 iPhone 17 Pro build 成功，codesign verify 通過，v78／Build 68 已安裝並由 `devicectl` 核對。未自動啟動 App。
+
+- v78 交付：commit／push／Pages 部署狀態以本次 Git 與 workflow 結果為準。
