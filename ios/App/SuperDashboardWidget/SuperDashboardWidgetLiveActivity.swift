@@ -25,7 +25,7 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(context.attributes.lineName)
                                 .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
+                                .foregroundColor(.black)
                             Text(context.attributes.trainType)
                                 .font(.system(size: 10, weight: .medium, design: .monospaced))
                                 .foregroundColor(metroPurpleGlow)
@@ -48,7 +48,7 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                     }
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.08))
+                    .background(Color.black.opacity(0.06))
                     .cornerRadius(20)
                 }
                 
@@ -58,7 +58,7 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                         ZStack(alignment: .leading) {
                             // 軌道底線
                             Capsule()
-                                .fill(Color.white.opacity(0.12))
+                                .fill(Color.black.opacity(0.12))
                                 .frame(height: 5)
                             
                             // 已行駛紫光進度條
@@ -73,11 +73,11 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                             
                             // 站點圓點
                             HStack {
-                                Circle().fill(Color.white).frame(width: 9, height: 9)
+                                Circle().fill(Color.black.opacity(0.25)).frame(width: 9, height: 9)
                                 Spacer()
                                 Circle().fill(metroPurpleGlow).frame(width: 11, height: 11)
                                 Spacer()
-                                Circle().fill(Color.white.opacity(0.4)).frame(width: 9, height: 9)
+                                Circle().fill(Color.black.opacity(0.25)).frame(width: 9, height: 9)
                             }
                         }
                     }
@@ -87,7 +87,7 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                     HStack {
                         Text("A12 機場一航")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(Color.white.opacity(0.6))
+                            .foregroundColor(Color.black.opacity(0.55))
                         Spacer()
                         Text("A18 高鐵桃園 (即將抵達)")
                             .font(.system(size: 10.5, weight: .bold))
@@ -95,7 +95,7 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                         Spacer()
                         Text("A21 環北")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(Color.white.opacity(0.6))
+                            .foregroundColor(Color.black.opacity(0.55))
                     }
                 }
                 
@@ -114,19 +114,19 @@ public struct SuperDashboardWidgetLiveActivity: Widget {
                     
                     Text("出示悠遊卡")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(Color.white.opacity(0.85))
+                        .foregroundColor(Color.black.opacity(0.82))
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .background(
                 LinearGradient(
-                    colors: [Color(red: 0.08, green: 0.05, blue: 0.12), Color(red: 0.03, green: 0.02, blue: 0.06)],
+                    colors: [Color.white, Color(red: 0.97, green: 0.97, blue: 0.98)],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 )
             )
-            .activityBackgroundTint(Color(red: 0.06, green: 0.04, blue: 0.09))
-            .activitySystemActionForegroundColor(metroPurpleGlow)
+            .activityBackgroundTint(.white)
+            .activitySystemActionForegroundColor(.black)
 
         } dynamicIsland: { context in
             DynamicIsland {

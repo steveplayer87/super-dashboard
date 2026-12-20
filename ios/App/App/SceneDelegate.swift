@@ -970,6 +970,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     private var nativeSpeechTask: SFSpeechRecognitionTask?
     private var nativeSpeechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-TW"))
     private var nativeSpeechActive = false
+    private var nativeSpeechSessionID = UUID()
     private var nativePhotoVaultStore: NativePhotoVaultStore?
     private var nativePhotoVaultHost: UIHostingController<NativePhotoVaultView>?
 
@@ -1141,14 +1142,17 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
         stopNativeSpeechRecognition()
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth, .duckOthers])
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth, .duckOthers])
             try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let sessionID = UUID()
+            nativeSpeechSessionID = sessionID
+            let input = nativeSpeechEngine.inputNode
+            try input.setVoiceProcessingEnabled(true)
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.contextualStrings = ["主頁", "資料庫", "相片庫", "超級儀表板", "阿鵝", "中壢", "桃園", "捷運", "台鐵", "高鐵", "行事曆", "提醒", "想法", "虛擬房間"]
             if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
             nativeSpeechRequest = request
-            let input = nativeSpeechEngine.inputNode
             let format = input.outputFormat(forBus: 0)
             input.removeTap(onBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
@@ -1157,7 +1161,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
             nativeSpeechActive = true
             evaluateSpeechJS("if(window.onNativeSpeechStarted)window.onNativeSpeechStarted();")
             nativeSpeechTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
-                guard let self else { return }
+                guard let self, self.nativeSpeechSessionID == sessionID, self.nativeSpeechActive else { return }
                 if let result {
                     let text = result.bestTranscription.formattedString
                     UserDefaults.standard.set(text, forKey: "nativeSpeechLatestTranscript")
@@ -1165,14 +1169,22 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
                     let payload = (try? JSONSerialization.data(withJSONObject: ["text": text, "isFinal": result.isFinal])) ?? Data("{}".utf8)
                     let json = String(data: payload, encoding: .utf8) ?? "{}"
                     DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult){var r=\(json);window.onNativeSpeechResult(r.text, r.isFinal, null);}") }
-                    if result.isFinal { self.stopNativeSpeechRecognition() }
+                    if result.isFinal {
+                        DispatchQueue.main.async {
+                            guard self.nativeSpeechSessionID == sessionID else { return }
+                            self.stopNativeSpeechRecognition()
+                        }
+                    }
                 }
                 if let error {
                     let message = error.localizedDescription
                     let payload = (try? JSONSerialization.data(withJSONObject: ["message": message])) ?? Data("{}".utf8)
                     let json = String(data: payload, encoding: .utf8) ?? "{}"
                     DispatchQueue.main.async { self.evaluateSpeechJS("if(window.onNativeSpeechResult){var e=\(json);window.onNativeSpeechResult('',true,e.message);}") }
-                    self.stopNativeSpeechRecognition()
+                    DispatchQueue.main.async {
+                        guard self.nativeSpeechSessionID == sessionID else { return }
+                        self.stopNativeSpeechRecognition()
+                    }
                 }
             }
         } catch {
@@ -1186,6 +1198,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     }
 
     func stopNativeSpeechRecognition() {
+        nativeSpeechSessionID = UUID()
         if nativeSpeechEngine.isRunning { nativeSpeechEngine.stop() }
         nativeSpeechEngine.inputNode.removeTap(onBus: 0)
         nativeSpeechRequest?.endAudio()

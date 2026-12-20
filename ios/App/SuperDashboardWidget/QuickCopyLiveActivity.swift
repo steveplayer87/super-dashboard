@@ -43,6 +43,7 @@ private enum QuickCopyStyle {
 
 private struct IslandSecondsClock: View {
     var size: CGFloat = 13
+    var foreground: Color = .white
 
     private var digitsWidth: CGFloat {
         ceil(("00" as NSString).size(withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: size, weight: .bold)]).width)
@@ -54,7 +55,7 @@ private struct IslandSecondsClock: View {
         Text(startOfDay, style: .timer)
             .font(.system(size: size, weight: .bold, design: .monospaced))
             .monospacedDigit()
-            .foregroundColor(.white)
+            .foregroundColor(foreground)
             .lineLimit(1)
             .multilineTextAlignment(.trailing)
             // timer 文字會佔滿可用寬度：先給足夠寬的框並靠右，再裁成只剩兩位秒數
@@ -69,6 +70,7 @@ private struct IslandSecondsClock: View {
 private struct AppLauncherGrid: View {
     let items: [LauncherItemData]
     let iconSize: CGFloat
+    var foreground: Color = .white
     var columnGap: CGFloat = 18
     var rowGap: CGFloat = 4
 
@@ -110,7 +112,7 @@ private struct AppLauncherGrid: View {
                                 .resizable()
                                 .scaledToFit()
                                 .padding(iconSize * 0.18)
-                                .foregroundColor(.white.opacity(0.9))
+                                .foregroundColor(.black.opacity(0.88))
                         }
                     }
                     .frame(width: iconSize, height: iconSize)
@@ -133,6 +135,8 @@ private struct AppLauncherGrid: View {
 private struct QuickCopyGrid: View {
     let items: [QuickCopyItemData]
     let chipHeight: CGFloat
+    var textColor: Color = .white
+    var chipBackground: Color = .white.opacity(0.12)
 
     private var rows: [[QuickCopyItemData]] {
         let capped = Array(items.prefix(QuickCopyStyle.maxItems))
@@ -156,11 +160,11 @@ private struct QuickCopyGrid: View {
                                     .font(.system(size: 11, weight: .semibold))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(.black)
                             }
                             .frame(maxWidth: .infinity, minHeight: chipHeight)
                             .padding(.horizontal, 3)
-                            .background(Color.white.opacity(0.12))
+                            .background(Color.black.opacity(0.06))
                             .cornerRadius(7)
                         }
                         .buttonStyle(.plain)
@@ -181,26 +185,26 @@ struct QuickCopyLiveActivity: Widget {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 7) {
                         Image(systemName: "waveform").foregroundColor(QuickCopyStyle.teal)
-                        Text(context.state.speechIsListening == true ? "語音助理正在聆聽" : "語音辨識完成").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                        Text(context.state.speechIsListening == true ? "語音助理正在聆聽" : "語音辨識完成").font(.system(size: 12, weight: .bold)).foregroundColor(.black)
                         Spacer()
-                        IslandSecondsClock()
+                        IslandSecondsClock(foreground: .black)
                     }
                     Text(context.state.speechTranscript?.isEmpty == false ? (context.state.speechTranscript ?? "") : "等待語音內容…")
-                        .font(.system(size: 13, weight: .medium)).foregroundColor(.white.opacity(0.9)).lineLimit(3).multilineTextAlignment(.leading)
-                }.padding(14).background(QuickCopyStyle.cardBg)
+                        .font(.system(size: 13, weight: .medium)).foregroundColor(.black.opacity(0.88)).lineLimit(3).multilineTextAlignment(.leading)
+                }.padding(14).background(Color.white)
             } else if context.state.mode == "launcher", let launcherItems = context.state.launcherItems {
                 VStack(spacing: 0) {
                     HStack {
-                        IslandSecondsClock(size: 17)
+                        IslandSecondsClock(size: 17, foreground: .black)
                         Spacer()
                     }
                     .padding(.horizontal, 25)
                     .frame(height: 42)
-                    AppLauncherGrid(items: launcherItems, iconSize: 50)
+                    AppLauncherGrid(items: launcherItems, iconSize: 50, foreground: .black)
                 }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 14)
-                    .background(QuickCopyStyle.cardBg)
+                    .background(Color.white)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -209,19 +213,21 @@ struct QuickCopyLiveActivity: Widget {
                             .font(.system(size: 13))
                         Text("Super Dashboard · 常用項目")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(.black)
                         Spacer()
                         if let copied = context.state.lastCopiedText {
                             Text("已複製「\(copied.prefix(8))」")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundColor(QuickCopyStyle.gold)
+                                .foregroundColor(Color(red: 0.56, green: 0.40, blue: 0.08))
                         }
                     }
-                    QuickCopyGrid(items: context.state.items, chipHeight: 30)
+                    QuickCopyGrid(items: context.state.items, chipHeight: 30, textColor: .black, chipBackground: .black.opacity(0.06))
                 }
                 .padding(14)
-                .background(QuickCopyStyle.cardBg)
+                .background(Color.white)
             }
+            .activityBackgroundTint(.white)
+            .activitySystemActionForegroundColor(.black)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
