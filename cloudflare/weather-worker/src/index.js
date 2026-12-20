@@ -72,18 +72,14 @@ export default {async fetch(request,env){const url=new URL(request.url),origin=r
   const turnId=typeof b.turn_id==='string'&&/^[\w-]{1,100}$/.test(b.turn_id)?b.turn_id:id();
   const completed=await env.DB.prepare("SELECT content FROM messages WHERE conversation_id=? AND turn_id=? AND role='assistant'").bind(conversationId,turnId).first();
   if(completed)return json({conversation_id:conversationId,reply:completed.content,actions:[],replayed:true},200,origin);
-  let conv=await env.DB.prepare('SELECT id,title FROM conversations WHERE id=?').bind(conversationId).first();
-  if(!conv){await env.DB.prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?)').bind(conversationId,b.message.trim().slice(0,48),now(),now()).run()}
-  await env.DB.prepare("INSERT OR IGNORE INTO messages(id,conversation_id,role,content,created_at,turn_id) VALUES(?,?,?,?,?,?)").bind(id(),conversationId,'user',b.message.trim(),now(),turnId).run();
   const savedUser=await env.DB.prepare("SELECT content FROM messages WHERE conversation_id=? AND turn_id=? AND role='user'").bind(conversationId,turnId).first();
   if(savedUser&&savedUser.content!==b.message.trim())return json({error:'turn_id_conflict'},409,origin);
-  await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(now(),conversationId).run();
-  const {results:history}=await env.DB.prepare('SELECT role,content FROM messages WHERE conversation_id=? ORDER BY created_at DESC,rowid DESC LIMIT 16').bind(conversationId).all();
+  const {results:history}=await env.DB.prepare("SELECT role,content FROM messages WHERE conversation_id=? AND NOT (turn_id=? AND role='user') ORDER BY created_at DESC,rowid DESC LIMIT 16").bind(conversationId,turnId).all();
   const {results:memories}=await env.DB.prepare('SELECT content FROM memories ORDER BY created_at DESC LIMIT 30').all();
   const setting=await env.DB.prepare('SELECT instructions FROM assistant_settings WHERE id=?').bind('main').first();
   const localNow=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());
   const instructions=["你是超級儀表板的個人 GPT 助理，使用繁體中文（台灣）。語氣自然、直接、清楚。提醒事項只有在使用者明確要求提醒時才建立，建立後要清楚告知；使用者隨口記錄的想法可直接收錄，不要要求分類；研究與搜尋應使用網路搜尋工具，整理重點並附上可點擊的來源連結；不可假裝已執行未執行的動作。長期記憶規則：使用者明確說『記住／幫我記住／存入長期記憶』時可以保存；即使沒有明說，只有在內容明確屬於長期穩定、未來反覆有用且高度確定時才可保存。不得保存一次性任務、短期狀態、推測或一般閒聊；敏感個資只有在使用者明確要求記住時才可保存。保存前檢查是否已有相同記憶；不要把普通聊天自動轉成提醒或長期記憶。",'目前台灣時間：'+localNow+'（Asia/Taipei）。建立提醒時請轉成含 +08:00 時區的 ISO 8601。',setting?.instructions||'',memories.length?'目前可用的長期記憶：\n'+memories.map(x=>'- '+x.content).join('\n'):'目前沒有已儲存的長期記憶。'].filter(Boolean).join('\n\n');
-  const input=history.reverse().map(x=>({role:x.role,content:x.content}));
+  const input=history.reverse().map(x=>({role:x.role,content:x.content})).concat({role:'user',content:b.message.trim()});
   let result,actions=[];
   try{
    result=await respond(env,{model:env.ASSISTANT_MODEL||'gpt-5.4',instructions,input,tools:toolDefs,tool_choice:'auto',parallel_tool_calls:false});
@@ -94,10 +90,13 @@ export default {async fetch(request,env){const url=new URL(request.url),origin=r
     result=await respond(env,{model:env.ASSISTANT_MODEL||'gpt-5.4',instructions,input:input.concat(result.output||[],outputs),tools:toolDefs,tool_choice:'auto',parallel_tool_calls:false});
    }
   }catch(error){try{await env.DB.prepare("DELETE FROM messages WHERE conversation_id=? AND turn_id=? AND role='user'").bind(conversationId,turnId).run()}catch(cleanupError){console.error('[assistant] failed to roll back pending user turn',cleanupError.message)}const status=error.status||502;const requestId=id();console.error('[assistant] request failed',requestId,error.message);return json({error:error.message==='assistant_upstream_timeout'?'assistant_timeout':'assistant_unavailable',message:error.message==='assistant_upstream_timeout'?'助理搜尋或生成逾時，請稍後重試。':'助理上游服務暫時無法使用，請稍後重試。',request_id:requestId},status,origin)}
-  const reply=outputText(result)||'已收到。';
-  await env.DB.prepare("INSERT OR IGNORE INTO messages(id,conversation_id,role,content,created_at,turn_id) VALUES(?,?,?,?,?,?)").bind(id(),conversationId,'assistant',reply,now(),turnId).run();
+  const reply=outputText(result)||'已收到。',stamp=now();
+  await env.DB.batch([
+   env.DB.prepare('INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at').bind(conversationId,b.message.trim().slice(0,48),stamp,stamp),
+   env.DB.prepare("INSERT OR IGNORE INTO messages(id,conversation_id,role,content,created_at,turn_id) VALUES(?,?,?,?,?,?)").bind(id(),conversationId,'user',b.message.trim(),stamp,turnId),
+   env.DB.prepare("INSERT OR IGNORE INTO messages(id,conversation_id,role,content,created_at,turn_id) VALUES(?,?,?,?,?,?)").bind(id(),conversationId,'assistant',reply,stamp,turnId)
+  ]);
   const savedReply=await env.DB.prepare("SELECT content FROM messages WHERE conversation_id=? AND turn_id=? AND role='assistant'").bind(conversationId,turnId).first();
-  await env.DB.prepare('UPDATE conversations SET updated_at=? WHERE id=?').bind(now(),conversationId).run();
   return json({conversation_id:conversationId,reply:savedReply?.content||reply,actions},200,origin);
  }
  }
