@@ -491,8 +491,8 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 整合工作區：`/private/tmp/sd-cloud-sidestore`，分支 `feat/cloud-sidestore-deploy`，以 `origin/main` v78（基準 `4cde80b`）建立。
 - 已納入 `fix/assistant-audio-memory-v79` 的兩筆提交（`41bd708`、`682fcda`），並 cherry-pick `feat/virtual-room-home` 的 Personal Agent 規格 `45f449c`。
 - 其他語音、導覽、相片庫與 Dynamic Island 歷史分支的提交已在 `origin/main`，不重複合併。
-- `feat/virtual-room-home` 的 v76/v77 `www/room` 快照比目前 main 的房間 runtime 舊，未覆蓋現行版本；該分支獨有的 v52 原始房間專案已保存在 `archive/virtual-room-source-v52/`，避免遺失。
-- M2 與 Air 原始工作目錄均保留未提交變更，未 pull、reset、checkout 覆蓋或清理。
+- 後續完整盤點確認 v76/v77 並非整份舊版：其 YouBike 借還車、林阿姨情境 RPG、狗貓動態、建築碰撞、流水材質、音效與電梯改良有價值，已選擇性移植；主線 SOGO／銀河廣場、鏡頭縮放、返回主頁及主線角色／季節資產保留。舊 v52 快照已確認不再需要，且其中資產均可在現行 `www/room` 找到後，移除舊 archive（詳見第 15 節）。
+- M2 與 Air 原始工作目錄的 tracked／untracked 差異已逐項盤點；有效 Safari extension、iCHEF wrapper、Goose 計畫及啟動器路由已移植至整合分支。原始目錄尚待推送後同步；照片、Wrangler 本機設定及其他個人建置資料不納入提交。
 
 ### 雲端建置
 - 新增 `.github/workflows/ios-cloud-release.yml`：GitHub Actions `xcode-27` runner、Xcode 27.2、`npm ci`、`npx cap sync ios`、unsigned IPA 打包。
@@ -516,10 +516,44 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 ## 14. v79 正式發布與雙機同步（2026-12-21）
 
-- 正式主線已快轉至 `68f937d0990b42e9790a7b2c5cf65f7dd55109c5`；`v79` Tag 與 GitHub Release 已建立。
+- `v79` Tag／Release 指向 `68f937d0990b42e9790a7b2c5cf65f7dd55109c5`；其後狀態文件提交使 `origin/main` 前進至 `8d8fbb505288fe75933f7899a84a98efebfce902`，為本輪 v80 整合起點。
 - GitHub Actions main run `50733509324` 完整成功：Xcode 27.2、Capacitor sync、unsigned IPA build、Artifact upload、SideStore Source JSON 產生及 Release 發布全部通過。
 - Release：`https://github.com/steveplayer87/super-dashboard/releases/tag/v79`。
 - SideStore Source：`https://github.com/steveplayer87/super-dashboard/releases/latest/download/sidestore-source.json`。
 - 已下載 Release assets 驗證：Source JSON 可解析；Source 宣告的 IPA size 與實際 `SuperDashboard.ipa` 完全一致（26,910,825 bytes）；IPA ZIP 完整性通過；Bundle ID `com.steveplayer87.superdashboard`、版本 `79`、Build `69`。
-- 兩台電腦均已建立乾淨同步工作區：M2 `~/Projects/super-dashboard-mainline`、Air `~/Projects/superdashboard-mainline`，分支 `cloud-mainline`，建立時均與 `origin/main` SHA `68f937d` 一致。原始工作目錄與未提交資料保持原樣。
+- 曾錯誤建立 M2 `~/Projects/super-dashboard-mainline` 與 Air `~/Projects/superdashboard-mainline` 兩個暫存 worktree；它們不是最終工作目錄，待原始目錄同步完成後移除。原始目錄的個人資料與建置產物不會用 `git clean` 清除。
 - SideStore 尚未安裝到 iPhone；等待使用者在 M2 的 iLoader 視窗完成 Apple Account 登入及裝置端授權。SideStore Nightly IPA 已下載，WireGuard 方案待手機端設定。
+
+
+## 15. 2026-12-21 全分支與本機內容盤點／v80 整合
+
+### 分支審核（以整合前 origin/main 8d8fbb5 為基準）
+| Remote branch | Ahead / behind | 處理 |
+|---|---:|---|
+| `origin/feat/assistant-voice-call` | 0 / 18 | 已在 main，無需重複合併 |
+| `origin/feat/cloud-sidestore-deploy` | 0 / 0 | 與 main 相同 |
+| `origin/fix/assistant-audio-memory-v79` | 0 / 7 | 已在 main |
+| `origin/fix/dashboard-navigation-video-square-20261214` | 0 / 22 | 已在 main |
+| `origin/fix/photo-vault-native-rebuild-20261214` | 0 / 28 | 已在 main |
+| `origin/fix/photo-vault-zoom-transition-20261214` | 0 / 24 | 已在 main |
+| `origin/feat/virtual-room-home` | 6 / 110 | 六筆獨有提交逐項審核；v76／v77 有價值部分移植，其餘重複或舊快照不覆蓋主線；待完成歷史合併標記 |
+
+- `45f449c` Personal Agent 技術規格與 main 內容雜湊相同；不重複加入。
+- `2bf1874` 的 `AI_RECENT.md` 比 main 現有紀錄舊；不採用。
+- `4cb226d`／`4d6880c` 的 root `room/`、根目錄／Web 入口及舊 iOS Info.plist／SceneDelegate 是舊快照；其中 Info.plist 還會移除主線語音權限與背景音訊設定，故保留 main。
+- Branch 的 `characters.js`、`christmas.js`、`stickers.js`、`textures.js` 是刪減版；保留 main 版本。v77 的 `neighborhood.js` 與 `main.js` 則選擇性採用新互動功能，並恢復 main 已驗證的相機縮放、返回主頁、SOGO／銀河廣場模型與地面高度保護。
+- 舊 `archive/virtual-room-source-v52` 已移除；逐項確認其中模型、音訊、服裝及材質在現行 `www/room` 都有對應資產。另移除使用者已刪除且無程式引用的 `super-dashboard.html`、舊圖片及 metro 中間檔。
+
+### 已移植的本機工作
+- 虛擬房間：林阿姨情境對話／選擇式 RPG、YouBike 2.0 借還車與 HUD、狗貓動態、建築碰撞、流水材質、環境音效、城市鳥瞰按鈕及電梯方向指示。主線 SOGO／銀河廣場與鏡頭縮放保持不變。
+- 啟動器：阿鵝項目使用既有 `superdashboard://open-goose` 路由；沒有保留會造成 Swift 編譯器 assertion 的額外 LiveActivityIntent，改用同型別 Link 目的地，Xcode build 已通過。
+- Safari：iCHEF Solo Extension 1.1.0、DOM simulation／static verification、`GOOSE_BUTLER_2.0_PLAN.md` 及獨立 iOS Safari Web Extension wrapper 已納入整合分支。
+- 舊 M2 AppShortcuts／QuickCopyLiveActivity／SceneDelegate／pbxproj／www/index 整檔快照會倒退主線功能或版本，未整份覆蓋；僅移植可確認的功能差異。
+
+### 驗證與未完成項目
+- `node --input-type=module --check`：現行 `www/room/*.js` 通過。
+- iCHEF `simulate.js`、`verify.js` 與擴充腳本語法檢查通過；獨立 iOS wrapper Xcode 27.2 無簽名建置通過。
+- `npm ci`、`npx cap sync ios` 成功；`www/index.html` 與 Capacitor public copy 已同步 v80。
+- 主 App Xcode 27.2 generic iOS 無簽名 build 成功（Debug-iphoneos）；先前額外 App Intent 寫法觸發 Swift compiler assertion，已改為既有 URL scheme，重建 exit 0。
+- Headless browser 已能載入房間畫面；城市鳥瞰模式的最後視角仍需真機／一般瀏覽器人工確認，未宣稱完成視覺驗收。
+- 本節撰寫時尚未推送 v80、尚未完成原始 M2／Air 工作目錄同步，也尚未在 iPhone 安裝 SideStore／v80；完成後須更新本節與第 0 節。

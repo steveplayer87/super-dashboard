@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "超級儀表板｜iCHEF 單人點餐",
-  "version": "1.0.0",
-  "description": "提供 iCHEF 單人點餐流程，並可在目前 Safari 網頁顯示恐龍浮動標誌。",
+  "version": "1.1.0",
+  "description": "iCHEF 桌位內用點餐自動設定一人，略過分享代碼流程；不會選餐或送出訂單。",
   "permissions": [
     "activeTab"
   ],
@@ -13,7 +13,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://shop.ichefpos.com/store/*/ordering*"
+        "https://shop.ichefpos.com/store/*/instore/ordering*"
       ],
       "js": [
         "ichef-solo.js"

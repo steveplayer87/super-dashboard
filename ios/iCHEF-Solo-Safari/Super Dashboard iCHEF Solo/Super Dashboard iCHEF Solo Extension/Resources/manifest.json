@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "超級儀表板｜iCHEF 單人點餐",
+  "version": "1.1.0",
+  "description": "iCHEF 桌位內用點餐自動設定一人，略過分享代碼流程；不會選餐或送出訂單。",
+  "permissions": [
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://shop.ichefpos.com/*",
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shop.ichefpos.com/store/*/instore/ordering*"
+      ],
+      "js": [
+        "ichef-solo.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "dinosaur-overlay.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "恐龍浮動標誌",
+    "default_popup": "popup.html"
+  }
+}

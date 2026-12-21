@@ -1459,7 +1459,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler, WKNav
     private func handleUnifiedAction(action: String, params: Any?) {
         let act = action.lowercased()
         if act == "save-app-launcher-config", let dict = params as? [String: Any], let rawItems = dict["items"] as? [[String: Any]] {
-            let allowedSchemes: Set<String> = ["https", "http", "googleapp", "spotify", "line", "comgooglemaps", "chatgpt", "mihome", "notion", "photos-redirect", "pikminbloom", "calshow"]
+            let allowedSchemes: Set<String> = ["https", "http", "googleapp", "spotify", "line", "comgooglemaps", "chatgpt", "mihome", "notion", "photos-redirect", "pikminbloom", "calshow", "superdashboard"]
             let items = rawItems.compactMap { raw -> LauncherItemData? in
                 guard let id = raw["id"] as? String, let label = raw["label"] as? String,
                       let url = raw["url"] as? String, let parsed = URL(string: url),

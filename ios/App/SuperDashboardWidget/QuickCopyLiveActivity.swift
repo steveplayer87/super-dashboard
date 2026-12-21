@@ -101,25 +101,28 @@ private struct AppLauncherGrid: View {
     private func launcherRow(_ rowItems: [LauncherItemData]) -> some View {
         HStack(spacing: columnGap) {
             ForEach(rowItems, id: \.id) { item in
-                Link(destination: URL(string: "superdashboard://launch?id=\(item.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")")!) {
-                    Group {
-                        if let image = UIImage(named: item.iconAsset) {
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFit()
-                        } else {
-                            Image(systemName: fallbackSymbol(for: item.id))
-                                .resizable()
-                                .scaledToFit()
-                                .padding(iconSize * 0.18)
-                                .foregroundColor(.black.opacity(0.88))
-                        }
+                let icon = Group {
+                    if let image = UIImage(named: item.iconAsset) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                    } else {
+                        Image(systemName: fallbackSymbol(for: item.id))
+                            .resizable()
+                            .scaledToFit()
+                            .padding(iconSize * 0.18)
+                            .foregroundColor(.black.opacity(0.88))
                     }
-                    .frame(width: iconSize, height: iconSize)
-                    .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous))
-                    .contentShape(Rectangle())
                 }
-                .accessibilityLabel("開啟\(item.label)")
+                .frame(width: iconSize, height: iconSize)
+                .clipShape(RoundedRectangle(cornerRadius: iconSize * 0.24, style: .continuous))
+                .contentShape(Rectangle())
+
+                let destination = item.id == "goose"
+                    ? URL(string: "superdashboard://open-goose")!
+                    : URL(string: "superdashboard://launch?id=\(item.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")")!
+                Link(destination: destination) { icon }
+                    .accessibilityLabel(item.id == "goose" ? "開啟阿鵝管家" : "開啟\(item.label)")
             }
             ForEach(0..<max(0, 5 - rowItems.count), id: \.self) { _ in
                 Color.clear.frame(width: iconSize, height: iconSize)

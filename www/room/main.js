@@ -100,17 +100,33 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 function applyCameraZoom(scaleFactor) {
   if (isPlayer2Mode) return;
   camTween = null;
-  // Smooth, jitter-free exponential zoom directly along current camera-to-target vector (zero plane-snap hitch!)
-  _zoomVec.subVectors(camera.position, controls.target);
-  const curDist = Math.max(0.25, _zoomVec.length());
-  const nextDist = THREE.MathUtils.clamp(curDist * scaleFactor, 0.25, 2400);
-  _zoomVec.multiplyScalar(nextDist / curDist);
-  camera.position.copy(controls.target).add(_zoomVec);
-  // Gently pull target height toward street level (-24) only when smoothly zooming far out into city scale
-  if (nextDist > 55 && controls.target.y > -24) {
-    const blend = Math.min(1, (nextDist - 55) / 140) * 0.12;
-    controls.target.y = THREE.MathUtils.lerp(controls.target.y, -24, blend);
+
+  // O(1) pure-math view-proportional zoom (0.001ms per event — ZERO mesh raycast lag on big maps!):
+  // Measures visual distance along screen center to the active floor/ground plane so identical gestures
+  // produce identical screen-size scaling ANYWHERE in the world at silky 60 FPS!
+  _zoomRaycaster.setFromCamera(_zoomCenterNdc, camera);
+  _zoomRayDir.copy(_zoomRaycaster.ray.direction).normalize();
+
+  const nearHome10F =
+    camera.position.y > -6.0 &&
+    camera.position.x > -24 && camera.position.x < 34 &&
+    camera.position.z > -24 && camera.position.z < 38;
+  const activePlane = nearHome10F ? _zoomPlane10F : _zoomPlane1F;
+
+  let visualDist = null;
+  if (_zoomRaycaster.ray.intersectPlane(activePlane, _zoomHitPt)) {
+    const d = camera.position.distanceTo(_zoomHitPt);
+    if (d > 0.35 && d < 3800) visualDist = d;
   }
+  if (visualDist === null) {
+    visualDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 1.0, 2600);
+  }
+
+  // Re-anchor controls.target directly on the center view ray at visualDist so it never stays stuck at home!
+  controls.target.copy(camera.position).addScaledVector(_zoomRayDir, visualDist);
+
+  const nextDist = THREE.MathUtils.clamp(visualDist * scaleFactor, 0.25, 2800);
+  camera.position.copy(controls.target).addScaledVector(_zoomRayDir, -nextDist);
 }
 
 // Prevent Safari macOS/iOS native page pinch-zoom from hijacking 3D zoom
@@ -1966,7 +1982,7 @@ const camPresets = {
   desk: { pos: new THREE.Vector3(0.35, 1.8, 0.35), target: new THREE.Vector3(0.38, 0.95, -1.85) },
   bed: { pos: new THREE.Vector3(1.05, 1.75, 0.75), target: new THREE.Vector3(-1.2, 0.55, -0.4) },
   goose: { pos: new THREE.Vector3(0, 1.35, 1.45), target: new THREE.Vector3(0, 0.28, 0.2) },
-  city: { pos: new THREE.Vector3(165, 128, -175), target: new THREE.Vector3(-90, -24, -45) }
+  city: { pos: new THREE.Vector3(260, 240, -250), target: new THREE.Vector3(-120, -10, -20) }
 };
 
 document.querySelectorAll('[data-cam]').forEach((btn) => {
@@ -2580,6 +2596,12 @@ renderer.domElement.addEventListener('touchend', resetTwoFinger, { capture: true
 renderer.domElement.addEventListener('touchcancel', resetTwoFinger, { capture: true, passive: true });
 
 // Room Title Card ("我的房間箱庭") expandable menu -> integrates Super Dashboard Quick Drawer!
+const roomReturnHome = document.getElementById('room-return-home');
+roomReturnHome?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  try { window.parent?.postMessage({ type: 'exit-room-to-dashboard' }, '*'); } catch {}
+});
 const roomTitlePill = document.getElementById('room-title-pill');
 const roomTitleMenu = document.getElementById('room-title-menu');
 const btnOpenSuperQuick = document.getElementById('btn-open-super-quick');
@@ -3706,7 +3728,7 @@ function dismountVehicle(silent = false) {
   const yaw = veh.mesh.rotation.y;
   const sideX = veh.mesh.position.x - Math.cos(yaw) * 1.15;
   const sideZ = veh.mesh.position.z + Math.sin(yaw) * 1.15;
-  const groundY = neighborhood.getGroundY?.(sideX, sideZ) ?? -27.8;
+  const groundY = Math.max(neighborhood.getGroundY?.(sideX, sideZ) ?? -27.8, -27.96);
   if (isPlayer2Mode) {
     p2Pos.set(sideX, groundY + P2_EYE_HEIGHT, sideZ);
     camera.position.copy(p2Pos);
@@ -3833,7 +3855,7 @@ function updateActiveVehicle(dt) {
     nz = prevZ;
     veh.speed *= -0.2;
   }
-  const groundY = neighborhood.getGroundY?.(nx, nz) ?? -27.8;
+  const groundY = Math.max(neighborhood.getGroundY?.(nx, nz) ?? -27.8, -27.96);
   const targetY = groundY + 0.52;
   veh.mesh.position.set(nx, THREE.MathUtils.lerp(prevY, targetY, Math.min(1, dt * 14)), nz);
 
@@ -3951,7 +3973,7 @@ function animate() {
 
     // Performance boost in room-to-city transition & aerial view: disable live shadow-map rebuilds beyond 24m!
     const orbitDist = camera.position.distanceTo(controls.target);
-    renderer.shadowMap.autoUpdate = orbitDist <= 24;
+    renderer.shadowMap.autoUpdate = orbitDist <= 75;
     window._lastOrbitDist = orbitDist;
   }
 

@@ -1945,12 +1945,13 @@ function createLobbyTileTexture() {
 
     if (sogoGeos.length > 0) {
       // ══════════════════════════════════════════════════════════════════════
-      // v76 REBUILT 遠東 SOGO 中壢店 + 中壢 SOGO 小小世界鐘 (No Galaxy Plaza)
+      // REBUILT ARCHITECTURAL 遠東 SOGO 中壢店 (Directly sculpted from OSM B#0!)
       // ══════════════════════════════════════════════════════════════════════
       const sogoData = sogoGeos[0];
       const { pts: sPts, st: sSt, baseGround: sBaseY, h: sH } = sogoData;
       const sogoGrp = new THREE.Group();
 
+      // Helper to build a THREE.Shape scaled around B#0's exact centroid (cx, cz)
       const makeScaledSogoShape = (scale) => {
         const sh = new THREE.Shape();
         const p0x = sSt.cx + (sPts[0][0] - sSt.cx) * scale;
@@ -1965,404 +1966,379 @@ function createLobbyTileTexture() {
         return sh;
       };
 
-      // Procedural daytime white horizontal aluminum cladding + dark blue-green ribbon windows
+      // High-res procedural champagne travertine stone + bronze curtain-wall glass facade
       const sogoTexC = document.createElement('canvas');
       sogoTexC.width = 512; sogoTexC.height = 512;
       const sCtx = sogoTexC.getContext('2d');
-      sCtx.fillStyle = '#edf1f5';
+      sCtx.fillStyle = '#e4d6c0';
       sCtx.fillRect(0, 0, 512, 512);
-      for (let fy = 14; fy < 504; fy += 44) {
-        // Dark blue-green glass ribbon window
-        sCtx.fillStyle = '#1b3a4b';
-        sCtx.fillRect(0, fy, 512, 18);
-        // Subtle vertical mullions & sky reflections
-        for (let fx = 0; fx < 512; fx += 24) {
-          sCtx.fillStyle = (fx % 48 === 0) ? 'rgba(186,230,253,0.22)' : 'rgba(15,23,42,0.32)';
-          sCtx.fillRect(fx, fy, 20, 18);
+      // Horizontal floor spandrels, bronze glass ribbons & warm interior glow
+      for (let fy = 18; fy < 500; fy += 46) {
+        sCtx.fillStyle = '#334155';
+        sCtx.fillRect(0, fy, 512, 22);
+        // Subtle warm lit mall windows
+        for (let wx = 8; wx < 504; wx += 32) {
+          sCtx.fillStyle = ((wx + fy) % 64 === 0) ? 'rgba(254, 240, 199, 0.42)' : 'rgba(148, 184, 214, 0.28)';
+          sCtx.fillRect(wx, fy + 3, 24, 16);
         }
-        // Horizontal white aluminum panel seam
-        sCtx.fillStyle = '#cbd5e1';
-        sCtx.fillRect(0, fy + 28, 512, 2);
+        // Champagne stone pilasters + cornice trim
+        sCtx.fillStyle = '#c8b395';
+        sCtx.fillRect(0, fy + 22, 512, 5);
+        sCtx.fillStyle = '#efe5d6';
+        sCtx.fillRect(0, fy + 27, 512, 19);
+      }
+      for (let vx = 0; vx < 512; vx += 64) {
+        sCtx.fillStyle = '#d6c3a7';
+        sCtx.fillRect(vx, 0, 10, 512);
       }
       const sogoFacadeTex = new THREE.CanvasTexture(sogoTexC);
       sogoFacadeTex.colorSpace = THREE.SRGBColorSpace;
       sogoFacadeTex.wrapS = THREE.RepeatWrapping;
       sogoFacadeTex.wrapT = THREE.RepeatWrapping;
-      sogoFacadeTex.repeat.set(0.055, 0.036);
+      sogoFacadeTex.repeat.set(0.05, 0.032);
 
-      const sogoWhiteAluMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, metalness: 0.16 });
-      const sogoFacadeMat = new THREE.MeshStandardMaterial({ map: sogoFacadeTex, roughness: 0.38, metalness: 0.22 });
-      const sogoTerracottaMat = new THREE.MeshStandardMaterial({ color: 0x8e4b35, roughness: 0.68, metalness: 0.06 });
-      const sogoBrickMat = new THREE.MeshStandardMaterial({ color: 0xa44d3c, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const sogoGoldMat = new THREE.MeshStandardMaterial({ color: 0xe5b84b, roughness: 0.26, metalness: 0.78, emissive: 0x78500b, emissiveIntensity: 0.22 });
-      const sogoRedEmblemMat = new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.32, metalness: 0.18, emissive: 0x6b0818, emissiveIntensity: 0.28 });
-      const sogoGlassMat = new THREE.MeshStandardMaterial({ color: 0x1e3a4c, roughness: 0.15, metalness: 0.65, transparent: true, opacity: 0.84 });
-      const sogoDarkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 });
-      const sogoGreenSkylightMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.2, metalness: 0.25, transparent: true, opacity: 0.72 });
+      const sogoStoneMat = new THREE.MeshStandardMaterial({ color: 0xdfd0ba, roughness: 0.62, metalness: 0.08 });
+      const sogoPodiumMat = new THREE.MeshStandardMaterial({ color: 0x4a3e36, roughness: 0.48, metalness: 0.22 });
+      const sogoGlassMat = new THREE.MeshStandardMaterial({ color: 0x6ea0c4, roughness: 0.14, metalness: 0.45, emissive: 0x263f54, emissiveIntensity: 0.28 });
+      const sogoDarkMat = new THREE.MeshStandardMaterial({ color: 0x2e2622, roughness: 0.52, metalness: 0.30 });
+      const sogoGoldMat = new THREE.MeshStandardMaterial({ color: 0xdba948, roughness: 0.26, metalness: 0.80 });
+      const sogoGlowMat = new THREE.MeshStandardMaterial({ color: 0xfff8e1, emissive: 0xffd573, emissiveIntensity: 1.25 });
 
-      const makeSogoSignTex = (text, bg, fg, subText = '') => {
-        const c = document.createElement('canvas');
-        c.width = 512; c.height = 160;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, 512, 160);
-        ctx.fillStyle = fg;
-        ctx.font = subText ? 'bold 58px sans-serif' : 'bold 74px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, 256, subText ? 64 : 84);
-        if (subText) {
-          ctx.font = 'bold 28px sans-serif';
-          ctx.fillText(subText, 256, 122);
-        }
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
-      };
-
-      // 1) Main Podium (1F-2F) + White Horizontal Cladding Mid-Tower
-      const podiumH = 8.4;
-      const towerH = Math.max(26, (sH || 40) - podiumH);
-      const podiumGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.99), { depth: podiumH + 4, bevelEnabled: false, curveSegments: 2 });
+      // Tier 1: Recessed 1F-2F Granite Podium (0..8.2m, inset 0.90 -> real overhanging 騎樓 arcade!)
+      const podiumGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.90), { depth: 14.2, bevelEnabled: false, curveSegments: 1 });
       podiumGeo.rotateX(-Math.PI / 2);
-      podiumGeo.translate(0, sBaseY - 4, 0);
-      sogoGrp.add(new THREE.Mesh(podiumGeo, sogoWhiteAluMat));
+      podiumGeo.translate(0, sBaseY - 6.0, 0);
+      sogoGrp.add(new THREE.Mesh(podiumGeo, sogoPodiumMat));
 
-      const towerGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.955), { depth: towerH, bevelEnabled: false, curveSegments: 2 });
+      // Tier 2: Full-footprint 3F-11F Champagne Stone & Glass Tower (8.2..42m) — directly FROM B#0!
+      const towerGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(1.0), { depth: sH - 8.2, bevelEnabled: false, curveSegments: 1 });
       towerGeo.rotateX(-Math.PI / 2);
-      towerGeo.translate(0, sBaseY + podiumH, 0);
-      sogoGrp.add(new THREE.Mesh(towerGeo, sogoFacadeMat));
+      towerGeo.translate(0, sBaseY + 8.2, 0);
+      sogoGrp.add(new THREE.Mesh(towerGeo, new THREE.MeshStandardMaterial({ map: sogoFacadeTex, roughness: 0.44, metalness: 0.18 })));
 
-      // White horizontal parapet cornice band
-      const corniceGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.985), { depth: 1.8, bevelEnabled: false, curveSegments: 2 });
+      // Tier 3: Gold-trimmed Roof Cornice (42..43.4m) + Stepped Penthouse Crown (43.4..47m)
+      const corniceGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(1.025), { depth: 1.4, bevelEnabled: false, curveSegments: 1 });
       corniceGeo.rotateX(-Math.PI / 2);
-      corniceGeo.translate(0, sBaseY + podiumH + towerH - 0.2, 0);
-      sogoGrp.add(new THREE.Mesh(corniceGeo, sogoWhiteAluMat));
+      corniceGeo.translate(0, sBaseY + sH, 0);
+      sogoGrp.add(new THREE.Mesh(corniceGeo, sogoStoneMat));
 
-      // Front orientation along 元化路
-      const fdx = -645.1 - (-604.9), fdz = -298.8 - (-312.2);
-      const flen = Math.hypot(fdx, fdz);
-      const fnx = -fdz / flen, fnz = fdx / flen; // Outward normal toward 元化路
-      const sogoYaw = Math.atan2(fnx, fnz);
+      const crownGeo = new THREE.ExtrudeGeometry(makeScaledSogoShape(0.68), { depth: 3.8, bevelEnabled: false, curveSegments: 1 });
+      crownGeo.rotateX(-Math.PI / 2);
+      crownGeo.translate(0, sBaseY + sH + 1.4, 0);
+      sogoGrp.add(new THREE.Mesh(crownGeo, sogoPodiumMat));
+
+      // Compute exact 元化路 frontage orientation from B#0's front vertices (-586,-288) -> (-663,-311)
+      // Outward normal points directly across 元化路 toward 銀河廣場 (-Z / +X side)
       const frontMidX = -625.0, frontMidZ = -305.5;
-      const roofY = sBaseY + podiumH + towerH + 1.6;
+      const fdx = -663.0 - (-586.0), fdz = -311.0 - (-288.0);
+      const flen = Math.hypot(fdx, fdz);
+      const fnx = -fdz / flen, fnz = fdx / flen; // Outward normal toward 元化路 & 銀河廣場 (-Z outward!)
+      const sogoYaw = Math.atan2(fnx, fnz);      // Local +Z faces directly out onto 元化路!
 
-      // 2) Rooftop features (matching aerial photos, simplified rooftop MEP)
-      const sogoRoofGrp = new THREE.Group();
-      sogoRoofGrp.position.set(sSt.cx, roofY, sSt.cz);
-      sogoRoofGrp.rotation.y = sogoYaw;
-
-      // Rear stepped terraced upper tower rising behind the front podium
-      const rearTier1 = new THREE.Mesh(new THREE.BoxGeometry(32, 8.5, 18), sogoFacadeMat);
-      rearTier1.position.set(0, 4.25, -13);
-      const rearTier2 = new THREE.Mesh(new THREE.BoxGeometry(24, 5.2, 13), sogoWhiteAluMat);
-      rearTier2.position.set(0, 11.1, -14.5);
-      const simpleMechBox = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 6.5), sogoWhiteAluMat);
-      simpleMechBox.position.set(-5, 15.2, -15);
-      // Curved white cylindrical corner drum tower on front-left roof corner
-      const cornerDrum = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 5.5, 20), sogoWhiteAluMat);
-      cornerDrum.position.set(-15.5, 2.75, 8.5);
-      // Front podium rooftop red basketball court + white markings + green translucent skylight
-      const courtBase = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.22, 9.6), sogoBrickMat);
-      courtBase.position.set(2.5, 0.14, 7.5);
-      const courtLineMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
-      const midLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.25, 9.2), courtLineMat);
-      midLine.position.set(2.5, 0.16, 7.5);
-      const centerRing = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 6, 20), courtLineMat);
-      centerRing.rotation.x = Math.PI / 2;
-      centerRing.position.set(2.5, 0.27, 7.5);
-      for (const hSide of [-1, 1]) {
-        const hPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.8, 6), sogoDarkMetalMat);
-        hPole.position.set(2.5 + hSide * 7.2, 1.4, 7.5);
-        const hBoard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 1.5), courtLineMat);
-        hBoard.position.set(2.5 + hSide * 6.9, 2.55, 7.5);
-        sogoRoofGrp.add(hPole, hBoard);
-      }
-      const skylight = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 11.0, 14, 1, false, 0, Math.PI), sogoGreenSkylightMat);
-      skylight.rotation.z = Math.PI / 2;
-      skylight.position.set(14.0, 0.4, 2.5);
-      sogoRoofGrp.add(rearTier1, rearTier2, simpleMechBox, cornerDrum, courtBase, midLine, centerRing, skylight);
-      sogoGrp.add(sogoRoofGrp);
-
-      // 3) Front Plaza, Curved Facade Accent, Giant Gold "遠東SOGO", Flanking Red Emblems, Terracotta Pillars, Street Lamps & Trees
       const sogoFrontGrp = new THREE.Group();
-      sogoFrontGrp.position.set(frontMidX + fnx * 1.4, sBaseY, frontMidZ + fnz * 1.4);
+      sogoFrontGrp.position.set(frontMidX, sBaseY + 0.55, frontMidZ);
       sogoFrontGrp.rotation.y = sogoYaw;
 
-      // Brick-red pedestrian plaza (紅磚人行廣場)
-      const plazaMat = new THREE.MeshStandardMaterial({ color: 0xa6503e, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const plazaSlab = new THREE.Mesh(new THREE.BoxGeometry(50, 0.36, 13.5), plazaMat);
-      plazaSlab.position.set(0, 0.44, 5.2);
-      sogoFrontGrp.add(plazaSlab);
-
-      // Curved white aluminum upper facade belly + ribbon windows on front
-      const curvedBelly = new THREE.Mesh(
-        new THREE.CylinderGeometry(28, 28, towerH - 2, 24, 1, true, -0.34, 0.68),
-        sogoFacadeMat
-      );
-      curvedBelly.position.set(0, podiumH + towerH * 0.5, -24.5);
-      sogoFrontGrp.add(curvedBelly);
-
-      // Slatted metal colonnade ceiling (二樓騎樓金屬格柵天花板) + White fascia header
-      const canopySlab = new THREE.Mesh(new THREE.BoxGeometry(44, 1.15, 6.2), sogoWhiteAluMat);
-      canopySlab.position.set(0, podiumH + 0.15, 2.6);
-      sogoFrontGrp.add(canopySlab);
-      const slatMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.45, metalness: 0.4 });
-      for (let sx = -19; sx <= 19; sx += 2.2) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 5.8), slatMat);
-        slat.position.set(sx, podiumH - 0.45, 2.6);
-        sogoFrontGrp.add(slat);
+      // 1) Real 2-Story Colonnade Arcade (騎樓柱子 + 騎樓天花板嵌燈 + 1F 精品櫥窗) flush along 元化路!
+      const arcadeSoffit = new THREE.Mesh(new THREE.BoxGeometry(78, 0.75, 6.2), sogoStoneMat);
+      arcadeSoffit.position.set(0, 7.85, 2.2);
+      sogoFrontGrp.add(arcadeSoffit);
+      // 1F Illuminated Showcase Glass Wall behind the colonnade
+      const showcaseGlass = new THREE.Mesh(new THREE.BoxGeometry(72, 6.4, 0.4), sogoGlassMat);
+      showcaseGlass.position.set(0, 3.6, -1.2);
+      sogoFrontGrp.add(showcaseGlass);
+      for (let px = -36; px <= 36; px += 9) {
+        const colBase = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.9, 1.55), sogoDarkMat);
+        colBase.position.set(px, 0.45, 4.6);
+        const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 6.4, 14), sogoStoneMat);
+        colShaft.position.set(px, 4.1, 4.6);
+        const colCap = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.42, 1.48), sogoGoldMat);
+        colCap.position.set(px, 7.42, 4.6);
+        const downLight = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 10), sogoGlowMat);
+        downLight.position.set(px, 7.44, 2.2);
+        sogoFrontGrp.add(colBase, colShaft, colCap, downLight);
       }
 
-      // Warm terracotta/brown cylindrical 1F colonnade pillars (紅褐圓形騎樓大柱)
-      for (let i = -3; i <= 3; i++) {
-        if (i === 0) continue; // Keep main glass entrance & Small World Clock wide open!
-        const px = i * 6.4;
-        const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.88, 0.75, 16), sogoDarkMetalMat);
-        colBase.position.set(px, 0.88, 4.9);
-        const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, podiumH - 1.1, 18), sogoTerracottaMat);
-        colShaft.position.set(px, podiumH * 0.5 + 0.2, 4.9);
-        const colCap = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.70, 0.42, 16), sogoWhiteAluMat);
-        colCap.position.set(px, podiumH - 0.55, 4.9);
-        sogoFrontGrp.add(colBase, colShaft, colCap);
-      }
-
-      // 1F Main Glass Entrance Doors (直接位於小小世界鐘下方)
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.6, 0.32), sogoDarkMetalMat);
-      doorFrame.position.set(0, 2.4, 0.42);
-      const doorGlassL = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.25, 0.12), sogoGlassMat);
-      doorGlassL.position.set(-1.65, 2.35, 0.48);
-      const doorGlassR = doorGlassL.clone();
-      doorGlassR.position.x = 1.65;
-      const warmEntryLight = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 1.1 }));
-      warmEntryLight.position.set(0, 4.18, 1.1);
-      sogoFrontGrp.add(doorFrame, doorGlassL, doorGlassR, warmEntryLight);
-
-      // Giant Gold "遠東SOGO" Main Upper Facade Sign + Flanking Red Circular SOGO Emblems
-      const goldSignTex = makeSogoSignTex('遠東 SOGO', '#1b3a4b', '#f4c855', 'FAR EASTERN SOGO');
-      const goldSignMat = new THREE.MeshStandardMaterial({ map: goldSignTex, roughness: 0.28, metalness: 0.55, emissive: 0x5c3d06, emissiveIntensity: 0.35 });
-      const mainUpperSign = new THREE.Mesh(new THREE.BoxGeometry(16.5, 4.6, 0.55), goldSignMat);
-      mainUpperSign.position.set(0, podiumH + towerH - 5.2, 3.3);
-      const goldBorder = new THREE.Mesh(new THREE.BoxGeometry(17.1, 5.1, 0.35), sogoGoldMat);
-      goldBorder.position.set(0, podiumH + towerH - 5.2, 3.05);
-      sogoFrontGrp.add(goldBorder, mainUpperSign);
-
-      // Flanking Red Circular SOGO Emblems (左右紅色圓形 SOGO 徽章)
-      const makeRedEmblem = (xPos, yPos, zPos, rad) => {
-        const eg = new THREE.Group();
-        eg.position.set(xPos, yPos, zPos);
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.32, 24), sogoRedEmblemMat);
-        disc.rotation.x = Math.PI / 2;
-        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.62, rad * 0.13, 8, 24), sogoWhiteAluMat);
-        innerRing.position.z = 0.18;
-        const slash = new THREE.Mesh(new THREE.BoxGeometry(rad * 1.1, rad * 0.22, 0.14), sogoWhiteAluMat);
-        slash.rotation.z = 0.42;
-        slash.position.z = 0.20;
-        eg.add(disc, innerRing, slash);
-        return eg;
+      // 2) Grand Main Entrance Canopy (元化路大門雨遮) + Hanging Signboard + Rooftop Signboard
+      const makeSogoSignTex = (text, bg = '#8b1e2d', fg = '#fff7e6', sub = '') => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 140;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 140);
+        ctx.strokeStyle = '#e6c27a'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 128);
+        ctx.fillStyle = fg; ctx.font = sub ? 'bold 50px sans-serif' : 'bold 62px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, sub ? 52 : 72);
+        if (sub) {
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 26px sans-serif';
+          ctx.fillText(sub, 256, 104);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
       };
-      sogoFrontGrp.add(
-        makeRedEmblem(-11.8, podiumH + towerH - 5.2, 3.2, 2.35),
-        makeRedEmblem(11.8, podiumH + towerH - 5.2, 3.2, 2.35),
-        makeRedEmblem(-13.5, podiumH + 0.15, 5.85, 1.05),
-        makeRedEmblem(13.5, podiumH + 0.15, 5.85, 1.05)
+      const canopyFrame = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.55, 5.2), sogoDarkMat);
+      canopyFrame.position.set(0, 6.2, 6.8);
+      const canopyGlass = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.14, 4.4), sogoGlassMat);
+      canopyGlass.position.set(0, 6.42, 6.8);
+      const entranceSign = new THREE.Mesh(
+        new THREE.BoxGeometry(15.2, 2.5, 0.55),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#8c1d2c', '#ffffff', '中壢店 ZHONGLI'), emissive: 0x450a12, emissiveIntensity: 0.55 })
       );
+      entranceSign.position.set(0, 7.6, 9.35);
+      // Rooftop giant luminous SOGO sign facing 元化路 & 銀河廣場
+      const roofSign = new THREE.Mesh(
+        new THREE.BoxGeometry(26.0, 5.2, 0.9),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('遠東 SOGO', '#991b1b', '#ffffff'), emissive: 0x5c1111, emissiveIntensity: 0.65 })
+      );
+      roofSign.position.set(0, sH + 2.8, 3.2);
+      sogoFrontGrp.add(canopyFrame, canopyGlass, entranceSign, roofSign);
 
-      // Multi-globe plaza street lamps (多球造型路燈) & lush street trees along 元化路
-      const globeMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfef08a, emissiveIntensity: 0.95 });
-      const sTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.92 });
-      const sLeafMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.82 });
-      for (const lx of [-18.5, -9.8, 9.8, 18.5]) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.2, 8), sogoDarkMetalMat);
-        pole.position.set(lx, 3.1, 9.8);
-        sogoFrontGrp.add(pole);
-        for (const [gx, gy, gz] of [[0, 5.85, 0], [-0.48, 5.45, 0], [0.48, 5.45, 0], [0, 5.45, 0.48]]) {
-          const gl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), globeMat);
-          gl.position.set(lx + gx, gy, 9.8 + gz);
-          sogoFrontGrp.add(gl);
-        }
-      }
-      for (const tx of [-21.5, -14.2, 14.2, 21.5]) {
-        const planter = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.1), sogoTerracottaMat);
-        planter.position.set(tx, 0.85, 10.6);
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 3.1, 8), sTrunkMat);
-        tr.position.set(tx, 2.55, 10.6);
-        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 1), sLeafMat);
-        cr.position.set(tx, 4.7, 10.6);
-        sogoFrontGrp.add(planter, tr, cr);
-      }
-
-      // ══════════════════════════════════════════════════════════════════════
-      // 中壢 SOGO 小小世界鐘 (Mounted directly above 1F main glass entrance!)
-      // ══════════════════════════════════════════════════════════════════════
+      // 3) HIGH-DETAIL 「小小世界時鐘」 (It's a Small World Clock — Mary Blair Storybook Castle!)
+      // Mounted flush on the front facade right above the Main Entrance (y = 15.2m, z = 4.6m)
       const clockGrp = new THREE.Group();
-      clockGrp.position.set(0, 5.95, 1.35);
+      clockGrp.position.set(0, 15.0, 4.6);
 
-      const cPastelWhite = new THREE.MeshStandardMaterial({ color: 0xfdfbf7, roughness: 0.38 });
-      const cMint = new THREE.MeshStandardMaterial({ color: 0x99f6e4, roughness: 0.42 });
-      const cPink = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.42 });
-      const cBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.40 });
-      const cLav = new THREE.MeshStandardMaterial({ color: 0xc4b5fd, roughness: 0.42 });
-      const cGold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.72, emissive: 0x78350f, emissiveIntensity: 0.22 });
-      const cYellow = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.36 });
+      const pastelCream = new THREE.MeshStandardMaterial({ color: 0xfdf5e6, roughness: 0.42 });
+      const pastelBlue = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.45 });
+      const pastelPink = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+      const pastelMint = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.45 });
+      const pastelLav = new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.45 });
 
-      // Main Mary Blair pastel geometric facade backing
-      const clockBack = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.0, 0.52), cPastelWhite);
-      clockGrp.add(clockBack);
-      // Pastel geometric side panels framing the alcoves
-      const panelDefs = [
-        [-3.9, 0.8, 0.9, 0.9, cMint], [-3.9, -0.7, 0.9, 0.9, cPink],
-        [3.9, 0.8, 0.9, 0.9, cLav],   [3.9, -0.7, 0.9, 0.9, cYellow],
-        [0, -1.32, 9.3, 0.26, cGold], [0, 1.48, 9.3, 0.22, cGold]
+      // Multi-tier Storybook Castle Wall Frame (12.8m × 6.8m)
+      const cBack = new THREE.Mesh(new THREE.BoxGeometry(12.8, 6.6, 0.95), pastelCream);
+      const cCenterArch = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.4, 1.15), pastelCream);
+      cCenterArch.position.set(0, 0.4, 0.12);
+      const cTopBand = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.48, 1.25), sogoGoldMat);
+      cTopBand.position.set(0, 3.45, 0.15);
+      clockGrp.add(cBack, cCenterArch, cTopBand);
+
+      // 5 Colorful Geometric Storybook Castle Spires & Gold Flags along the crown
+      const spireSpecs = [
+        { x: -5.4, h: 2.3, mat: pastelBlue },
+        { x: -2.9, h: 2.8, mat: pastelPink },
+        { x: 0.0,  h: 3.5, mat: sogoGoldMat },
+        { x: 2.9,  h: 2.8, mat: pastelMint },
+        { x: 5.4,  h: 2.3, mat: pastelLav }
       ];
-      for (const [px, py, pw, ph, pm] of panelDefs) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, 0.58), pm);
-        p.position.set(px, py, 0.03);
-        clockGrp.add(p);
+      spireSpecs.forEach(({ x, h, mat }) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.9, 8), pastelCream);
+        base.position.set(x, 3.9, 0.15);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.62, h, 8), mat);
+        cone.position.set(x, 4.35 + h * 0.5, 0.15);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), sogoGoldMat);
+        finial.position.set(x, 4.38 + h, 0.15);
+        clockGrp.add(base, cone, finial);
+      });
+
+      // Ornate Flanking Arched Side Niches & Double Storybook Doors (左右花窗與對開童話門)
+      for (const sx of [-4.4, 4.4]) {
+        const niche = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 0.25), sx < 0 ? pastelBlue : pastelPink);
+        niche.position.set(sx, 0.55, 0.52);
+        const nicheGold = new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.85, 0.16), sogoGoldMat);
+        nicheGold.position.set(sx, 0.55, 0.48);
+        // Geometric diamond relief pattern inside niche
+        const diam = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), sogoGoldMat);
+        diam.scale.set(1, 1.4, 0.25);
+        diam.position.set(sx, 0.55, 0.68);
+        clockGrp.add(nicheGold, niche, diam);
       }
 
-      // 12 Colorful Castle Towers / Spires crowning the top (Eiffel Tower, Chevron Blue Roof, Windmill, Onion Domes, Leaning Tower)
-      const spireColors = [cPink, cBlue, cMint, cYellow, cLav, cGold, cGold, cPink, cMint, cBlue, cYellow, cLav];
-      for (let i = 0; i < 12; i++) {
-        const sx = -4.05 + i * 0.735;
-        const tH = (i === 5 || i === 6) ? 1.05 : 0.62 + (i % 3) * 0.22;
-        const spire = new THREE.Group();
-        spire.position.set(sx, 1.56, 0.08);
-        if (i === 1) {
-          // Eiffel Tower lattice spire
-          const eif = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.25, 4), cGold);
-          eif.position.y = 0.62;
-          spire.add(eif);
-        } else if (i === 3) {
-          // Dutch Windmill with rotating cross blades
-          const mill = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.82, 8), cPink);
-          mill.position.y = 0.41;
-          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.04), cGold);
-          b1.position.set(0, 0.62, 0.18); b1.rotation.z = 0.4;
-          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.68, 0.04), cGold);
-          b2.position.set(0, 0.62, 0.18); b2.rotation.z = 0.4;
-          spire.add(mill, b1, b2);
-        } else if (i === 5 || i === 6) {
-          // Center royal blue chevron gable roof above pink "12"
-          const gable = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 4), cBlue);
-          gable.rotation.y = Math.PI / 4;
-          gable.position.y = 0.48;
-          spire.add(gable);
-        } else if (i === 9) {
-          // Leaning Tower of Pisa
-          const pisa = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.95, 10), cPastelWhite);
-          pisa.position.y = 0.47;
-          pisa.rotation.z = -0.14;
-          spire.add(pisa);
-        } else {
-          // Whimsical castle turret + onion dome / pointed finial
-          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.20, tH, 8), spireColors[i]);
-          base.position.y = tH * 0.5;
-          const dome = (i % 2 === 0)
-            ? new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), cGold)
-            : new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.46, 8), spireColors[(i + 3) % 12]);
-          dome.position.y = tH + 0.18;
-          spire.add(base, dome);
-        }
-        clockGrp.add(spire);
+      // Golden Sunburst Smiling Clock Face (太陽笑臉鐘面 + 16道金芒 + 動態時分秒針!)
+      const dialGrp = new THREE.Group();
+      dialGrp.position.set(0, 1.15, 0.85);
+      // 16 alternating golden sunburst rays
+      for (let r = 0; r < 16; r++) {
+        const ang = (r / 16) * Math.PI * 2;
+        const rayLen = r % 2 === 0 ? 0.82 : 0.52;
+        const ray = new THREE.Mesh(new THREE.ConeGeometry(0.16, rayLen, 4), r % 2 === 0 ? sogoGoldMat : pastelPink);
+        ray.position.set(Math.cos(ang) * (1.82 + rayLen * 0.42), Math.sin(ang) * (1.82 + rayLen * 0.42), -0.05);
+        ray.rotation.z = ang - Math.PI / 2;
+        dialGrp.add(ray);
       }
-
-      // Large Square Floral Sunburst Clock Face + Pink "12" (top) & Pink "6" (bottom)
-      const faceTexC = document.createElement('canvas');
-      faceTexC.width = 256; faceTexC.height = 256;
-      const fctx = faceTexC.getContext('2d');
-      fctx.fillStyle = '#fffbeb';
-      fctx.fillRect(0, 0, 256, 256);
-      // Gold sunburst petals around clock face
-      fctx.strokeStyle = '#f59e0b';
-      fctx.lineWidth = 8;
-      fctx.strokeRect(10, 10, 236, 236);
-      for (let k = 0; k < 12; k++) {
-        const ang = (k / 12) * Math.PI * 2;
-        fctx.fillStyle = k % 2 === 0 ? '#f59e0b' : '#ec4899';
-        fctx.beginPath();
-        fctx.arc(128 + Math.cos(ang) * 92, 128 + Math.sin(ang) * 92, k % 3 === 0 ? 11 : 6, 0, Math.PI * 2);
-        fctx.fill();
+      // Custom painted clock dial with 12 colorful hour numerals & smiling sun face!
+      const dialC = document.createElement('canvas');
+      dialC.width = 256; dialC.height = 256;
+      const dCtx = dialC.getContext('2d');
+      dCtx.fillStyle = '#fffbeb';
+      dCtx.beginPath(); dCtx.arc(128, 128, 124, 0, Math.PI * 2); dCtx.fill();
+      dCtx.strokeStyle = '#d97706'; dCtx.lineWidth = 10; dCtx.stroke();
+      const numColors = ['#ef4444','#f59e0b','#10b981','#3b82f6','#ec4899','#8b5cf6'];
+      dCtx.font = 'bold 26px sans-serif'; dCtx.textAlign = 'center'; dCtx.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) {
+        const a = (h / 12) * Math.PI * 2 - Math.PI / 2;
+        dCtx.fillStyle = numColors[h % numColors.length];
+        dCtx.fillText(String(h), 128 + Math.cos(a) * 94, 128 + Math.sin(a) * 94);
       }
-      fctx.fillStyle = '#ec4899';
-      fctx.font = 'bold 34px sans-serif';
-      fctx.textAlign = 'center';
-      fctx.textBaseline = 'middle';
-      fctx.fillText('12', 128, 42);
-      fctx.fillText('6', 128, 218);
-      const faceTex = new THREE.CanvasTexture(faceTexC);
-      faceTex.colorSpace = THREE.SRGBColorSpace;
-      const clockFace = new THREE.Mesh(
-        new THREE.BoxGeometry(2.15, 2.15, 0.24),
-        new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.3, emissive: 0x451a03, emissiveIntensity: 0.18 })
-      );
-      clockFace.position.set(0, 0.02, 0.26);
-      clockGrp.add(clockFace);
+      // Smiling golden sun face in center
+      dCtx.fillStyle = '#fbbf24';
+      dCtx.beginPath(); dCtx.arc(128, 128, 42, 0, Math.PI * 2); dCtx.fill();
+      dCtx.fillStyle = '#78350f';
+      dCtx.beginPath(); dCtx.arc(114, 120, 5, 0, Math.PI * 2); dCtx.arc(142, 120, 5, 0, Math.PI * 2); dCtx.fill();
+      dCtx.strokeStyle = '#78350f'; dCtx.lineWidth = 4;
+      dCtx.beginPath(); dCtx.arc(128, 130, 18, 0.15 * Math.PI, 0.85 * Math.PI); dCtx.stroke();
+      const dialTex = new THREE.CanvasTexture(dialC);
+      dialTex.colorSpace = THREE.SRGBColorSpace;
 
-      // Golden animated clock hands (hour, minute, second)
+      const dialRim = new THREE.Mesh(new THREE.TorusGeometry(1.82, 0.16, 10, 32), sogoGoldMat);
+      const dialDisk = new THREE.Mesh(new THREE.CircleGeometry(1.78, 32), new THREE.MeshBasicMaterial({ map: dialTex }));
+      dialDisk.position.z = 0.04;
       const handHourPivot = new THREE.Group();
-      handHourPivot.position.set(0, 0.02, 0.42);
-      const hMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.62, 0.04), cGold);
-      hMesh.position.y = 0.26;
-      handHourPivot.add(hMesh);
-
+      handHourPivot.position.z = 0.12;
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.06), sogoDarkMat);
+      hBar.position.y = 0.42;
+      handHourPivot.add(hBar);
       const handMinPivot = new THREE.Group();
-      handMinPivot.position.set(0, 0.02, 0.45);
-      const mMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.04), cGold);
-      mMesh.position.y = 0.38;
-      handMinPivot.add(mMesh);
-
+      handMinPivot.position.z = 0.16;
+      const mBar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.38, 0.06), sogoDarkMat);
+      mBar.position.y = 0.62;
+      handMinPivot.add(mBar);
       const handSecPivot = new THREE.Group();
-      handSecPivot.position.set(0, 0.02, 0.48);
-      const sMesh = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.92, 0.03), sogoRedEmblemMat);
-      sMesh.position.y = 0.40;
-      handSecPivot.add(sMesh);
+      handSecPivot.position.z = 0.20;
+      const sBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.52, 0.04), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      sBar.position.y = 0.68;
+      handSecPivot.add(sBar);
+      dialGrp.add(dialRim, dialDisk, handHourPivot, handMinPivot, handSecPivot);
+      clockGrp.add(dialGrp);
 
-      const centerPin = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.12, 12), cGold);
-      centerPin.rotation.x = Math.PI / 2;
-      centerPin.position.set(0, 0.02, 0.46);
-      clockGrp.add(handHourPivot, handMinPivot, handSecPivot, centerPin);
+      // 2-Tier Protruding Semicircular Carousel Stage + 12 Animated World Dolls (世界各國跳舞人偶!)
+      const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.55, 2.2), pastelBlue);
+      stageDeck.position.set(0, -3.15, 0.95);
+      const stageTrim = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.22, 2.35), sogoGoldMat);
+      stageTrim.position.set(0, -2.82, 0.95);
+      const stageRailing = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.24, 0.14), sogoGoldMat);
+      stageRailing.position.set(0, -2.25, 1.98);
+      clockGrp.add(stageDeck, stageTrim, stageRailing);
 
-      // 3×2 Recessed Golden Doll Alcoves on EACH side (12 Animated Multicultural Dolls!)
-      const dollColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899];
-      const alcoveBackMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5, emissive: 0x92400e, emissiveIntensity: 0.35 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde0c0, roughness: 0.7 });
+      const dollSpecs = [
+        { dress: 0xef4444, hat: 0xfef08a }, { dress: 0x3b82f6, hat: 0xffffff },
+        { dress: 0x10b981, hat: 0xf97316 }, { dress: 0xec4899, hat: 0xfde047 },
+        { dress: 0xf59e0b, hat: 0xdc2626 }, { dress: 0x8b5cf6, hat: 0x38bdf8 },
+        { dress: 0x06b6d4, hat: 0xf472b6 }, { dress: 0xe11d48, hat: 0xfacc15 },
+        { dress: 0x22c55e, hat: 0xffffff }, { dress: 0x6366f1, hat: 0xfb923c },
+        { dress: 0xf97316, hat: 0x10b981 }, { dress: 0xd946ef, hat: 0xfef08a }
+      ];
       const clockDolls = [];
-      let dollIdx = 0;
-      for (const side of [-1, 1]) {
-        for (let row = 0; row < 2; row++) {
-          for (let col = 0; col < 3; col++) {
-            const ax = side * (1.72 + col * 0.72);
-            const ay = row === 0 ? 0.55 : -0.58;
-            const alcove = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.88, 0.18), alcoveBackMat);
-            alcove.position.set(ax, ay, 0.22);
-            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.94, 0.08), cGold);
-            frame.position.set(ax, ay, 0.18);
-            clockGrp.add(frame, alcove);
-
-            const dGrp = new THREE.Group();
-            const baseY = ay - 0.16;
-            dGrp.position.set(ax, baseY, 0.36);
-            const dress = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 8), new THREE.MeshStandardMaterial({ color: dollColors[dollIdx % dollColors.length], roughness: 0.5 }));
-            dress.position.y = 0.21;
-            const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), skinMat);
-            dHead.position.y = 0.52;
-            const hat = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.16, 6), cGold);
-            hat.position.y = 0.68;
-            dGrp.add(dress, dHead, hat);
-            clockGrp.add(dGrp);
-            clockDolls.push({ grp: dGrp, baseY, phase: dollIdx * 0.55 });
-            dollIdx++;
-          }
-        }
-      }
-      sogoClockRefs = { handHourPivot, handMinPivot, handSecPivot, clockDolls };
+      const dollSkinMat = new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.55 });
+      dollSpecs.forEach((ds, di) => {
+        const dGrp = new THREE.Group();
+        const dx = -5.5 + di * 1.0;
+        dGrp.position.set(dx, -2.72, 1.25 + Math.sin((di / 11) * Math.PI) * 0.45);
+        const dressMat = new THREE.MeshStandardMaterial({ color: ds.dress, roughness: 0.45 });
+        const hatMat = new THREE.MeshStandardMaterial({ color: ds.hat, roughness: 0.45 });
+        const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.92, 10), dressMat);
+        skirt.position.y = 0.46;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), dollSkinMat);
+        head.position.y = 1.08;
+        const hat = new THREE.Mesh(di % 2 === 0 ? new THREE.ConeGeometry(0.26, 0.34, 8) : new THREE.CylinderGeometry(0.24, 0.28, 0.16, 10), hatMat);
+        hat.position.y = 1.32;
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), dressMat);
+        armL.position.set(-0.28, 0.84, 0); armL.rotation.z = 0.55;
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.09), dressMat);
+        armR.position.set(0.28, 0.84, 0); armR.rotation.z = -0.55;
+        dGrp.add(skirt, head, hat, armL, armR);
+        clockGrp.add(dGrp);
+        clockDolls.push({ grp: dGrp, baseY: -2.72, phase: di * 0.55 });
+      });
       sogoFrontGrp.add(clockGrp);
-      register?.(clockGrp, 'sogo_small_world_clock', '遠東 SOGO 小小世界鐘', '中壢 SOGO 一樓騎樓正上方的經典「小小世界鐘」，包含 12 座童話城堡塔樓、太陽花鐘面與 12 位會唱歌跳舞的人偶！點擊立即啟動整點報時秀！');
+      sogoClockRefs = { handHourPivot, handMinPivot, handSecPivot, clockDolls };
+      register?.(clockGrp, 'sogo_small_world_clock', '遠東 SOGO 小小世界時鐘', '遠東 SOGO 招牌童話「小小世界鐘」！點擊可觸發整點音樂人偶慶典舞動表演！');
+
+      // 4) Street Trees (行道樹 + 石材樹穴) & Modern Street Lamps (路燈) neatly lined along 元化路 sidewalk
+      const sTreeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+      const sTreeLeafMat = new THREE.MeshStandardMaterial({ color: 0x3b8c4c, roughness: 0.84 });
+      const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, roughness: 0.45, metalness: 0.72 });
+      for (let sx = -35; sx <= 35; sx += 11.5) {
+        if (Math.abs(sx) < 9.5) continue;
+        const grate = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 1.9), sogoDarkMat);
+        grate.position.set(sx, 0.06, 8.6);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 8), sTreeTrunkMat);
+        tr.position.set(sx, 1.6, 8.6);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.95, 1), sTreeLeafMat);
+        cr.position.set(sx, 4.3, 8.6);
+        const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.4, 8), lampPoleMat);
+        lp.position.set(sx + 4.4, 2.7, 9.2);
+        const lpArm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 1.3), lampPoleMat);
+        lpArm.position.set(sx + 4.4, 5.35, 9.8);
+        const lg = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), sogoGlowMat);
+        lg.position.set(sx + 4.4, 5.32, 10.4);
+        sogoFrontGrp.add(grate, tr, cr, lp, lpArm, lg);
+      }
 
       sogoGrp.add(sogoFrontGrp);
       worldGroup.add(sogoGrp);
-      register?.(sogoGrp, 'landmark_sogo', '遠東 SOGO 中壢店', '元化路 357 號遠東 SOGO 中壢店，依實拍重建白色水平金屬帷幕、金色遠東 SOGO 大字、紅褐圓形騎樓柱、頂樓紅土籃球場與小小世界鐘！');
+      register?.(sogoGrp, 'landmark_sogo', '遠東 SOGO 中壢店', '元化路357號遠東 SOGO 中壢店，依原始建築基地精雕重建，包含二層樓騎樓石柱、大門雨遮標誌、行道樹路燈與動態小小世界時鐘！');
+
+      // ══════════════════════════════════════════════════════════════════════
+      // 中壢銀河廣場 (Galaxy Plaza — Directly across 元化路 from SOGO 中壢店!)
+      // ══════════════════════════════════════════════════════════════════════
+      const galaxyX = frontMidX + fnx * 56.0;
+      const galaxyZ = frontMidZ + fnz * 56.0;
+      const galaxyBaseY = getBankY(galaxyX, galaxyZ) + 0.56;
+      const galaxyGrp = new THREE.Group();
+      galaxyGrp.position.set(galaxyX, galaxyBaseY, galaxyZ);
+      galaxyGrp.rotation.y = sogoYaw;
+
+      const gStoneLight = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.82, polygonOffset: true, polygonOffsetFactor: -2 });
+      const gStoneDark = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -3 });
+      const gWoodMat = new THREE.MeshStandardMaterial({ color: 0x9a6b43, roughness: 0.78 });
+      const gMembraneMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide });
+
+      // Main Granite Plaza Deck (70m × 38m) with decorative dark-granite geometric bands
+      const plazaSlab = new THREE.Mesh(new THREE.BoxGeometry(70, 0.32, 38), gStoneLight);
+      plazaSlab.position.y = 0.16;
+      plazaSlab.name = 'walkable_floor';
+      walkableFloors.push(plazaSlab);
+      galaxyGrp.add(plazaSlab);
+      for (let bx = -28; bx <= 28; bx += 14) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 36), gStoneDark);
+        band.position.set(bx, 0.34, 0);
+        galaxyGrp.add(band);
+      }
+      // Tiered Amphitheater Steps & Curved Wooden Seating Planters (階梯與木棧座椅花台)
+      for (let stp = 0; stp < 3; stp++) {
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(30 - stp * 2.4, 0.28, 1.4), gStoneDark);
+        stepMesh.position.set(0, 0.42 + stp * 0.26, 9.5 + stp * 1.45);
+        const woodSeat = new THREE.Mesh(new THREE.BoxGeometry(28 - stp * 2.4, 0.08, 0.65), gWoodMat);
+        woodSeat.position.set(0, 0.58 + stp * 0.26, 9.5 + stp * 1.45);
+        galaxyGrp.add(stepMesh, woodSeat);
+      }
+      // Event Stage + Glowing LED Screen (銀河廣場活動舞台與大螢幕)
+      const stageBase = new THREE.Mesh(new THREE.BoxGeometry(16, 0.75, 6.5), gStoneDark);
+      stageBase.position.set(0, 0.62, -10.5);
+      const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.4, 0.55), sogoDarkMat);
+      screenFrame.position.set(0, 4.2, -13.2);
+      const screenFace = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 4.6, 0.12),
+        new THREE.MeshStandardMaterial({ map: makeSogoSignTex('中壢 銀河廣場', '#1d4ed8', '#ffffff', 'GALAXY PLAZA'), emissive: 0x1e3a8a, emissiveIntensity: 0.75 })
+      );
+      screenFace.position.set(0, 4.2, -12.88);
+      galaxyGrp.add(stageBase, screenFrame, screenFace);
+
+      // Iconic White Curved Tension-Membrane Canopy (銀河廣場停車場出入口白色薄膜雨遮!)
+      const canopyPillarPos = [[-24, -4], [-14, -4], [-24, 6], [-14, 6]];
+      canopyPillarPos.forEach(([cx, cz]) => {
+        const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.4, 10), lampPoleMat);
+        cp.position.set(cx, 2.2, cz);
+        galaxyGrp.add(cp);
+      });
+      const membrane = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 11.6, 16, 1, true, -Math.PI * 0.32, Math.PI * 0.64), gMembraneMat);
+      membrane.rotation.z = Math.PI / 2;
+      membrane.position.set(-19, -1.6, 1.0);
+      galaxyGrp.add(membrane);
+
+      // Shade Trees & Modern Plaza Light Poles around 銀河廣場
+      for (const [tx, tz] of [[-30, -12], [-30, 12], [24, -12], [30, -4], [30, 12], [18, 13]]) {
+        const plBox = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.52, 2.8), gStoneDark);
+        plBox.position.set(tx, 0.52, tz);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 8), sTreeTrunkMat);
+        tr.position.set(tx, 2.1, tz);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), sTreeLeafMat);
+        cr.position.set(tx, 4.8, tz);
+        galaxyGrp.add(plBox, tr, cr);
+      }
+      worldGroup.add(galaxyGrp);
+      register?.(galaxyGrp, 'landmark_galaxy_plaza', '中壢銀河廣場', '位於遠東 SOGO 正對面、九和一街旁的中壢銀河廣場，設有下沉階梯座椅、白色薄膜雨遮與活動大螢幕！');
 
       // ══════════════════════════════════════════════════════════════════════
       // RIDEABLE VEHICLES v76:
@@ -2623,8 +2599,8 @@ function createLobbyTileTexture() {
 
       // Station 1: 光明公園 YouBike 2.0 站
       buildYouBikeStation('guangming', '光明公園站', 97.5, -28.0, -Math.PI / 2);
-      // Station 2: 銀河廣場 YouBike 2.0 站 (opposite SOGO across 元化路; no Galaxy Plaza building per user)
-      buildYouBikeStation('galaxy', '銀河廣場站', frontMidX + fnx * 42.0, frontMidZ + fnz * 42.0, sogoYaw + Math.PI);
+      // Station 2: 銀河廣場 YouBike 2.0 站（沿用主線已確認的銀河廣場模型位置）
+      buildYouBikeStation('galaxy', '銀河廣場站', galaxyX + fnx * 22.5, galaxyZ + fnz * 22.5, sogoYaw + Math.PI);
 
       // ══════════════════════════════════════════════════════════════════════
       // v77 SCULPTED 第一代 SYM JET SL 125（原廠消光煙燻紫）
