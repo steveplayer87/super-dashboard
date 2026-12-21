@@ -181,6 +181,7 @@ private struct QuickCopyGrid: View {
 struct QuickCopyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: QuickCopyAttributes.self) { context in
+            Group {
             if context.state.mode == "speech" {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 7) {
@@ -226,8 +227,9 @@ struct QuickCopyLiveActivity: Widget {
                 .padding(14)
                 .background(Color.white)
             }
-            .activityBackgroundTint(.white)
-            .activitySystemActionForegroundColor(.black)
+            }
+            .activityBackgroundTint(Color.white)
+            .activitySystemActionForegroundColor(Color.black)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {

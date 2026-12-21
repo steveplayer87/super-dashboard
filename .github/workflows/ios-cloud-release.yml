@@ -1,0 +1,162 @@
+name: iOS Cloud Build and SideStore Release
+
+on:
+  push:
+    branches:
+      - main
+      - feat/cloud-sidestore-deploy
+    paths:
+      - "www/**"
+      - "ios/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/ios-cloud-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-cloud-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode 27.2
+        run: |
+          if [ -d /Applications/Xcode_27.2.app/Contents/Developer ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          fi
+          xcodebuild -version
+          node --version
+          npm --version
+
+      - name: Install dependencies and sync Capacitor
+        run: |
+          npm ci
+          npx cap sync ios
+          cmp www/index.html ios/App/App/public/index.html
+
+      - name: Build unsigned iOS app and package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          DERIVED_DATA="$RUNNER_TEMP/SuperDashboardDerivedData"
+          APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/App.app"
+
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+          test -d "$APP_PATH"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
+          APP_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+
+          test "$BUNDLE_ID" = "com.steveplayer87.superdashboard"
+          JS_VERSION=$(grep -o "APP_VERSION = '[^']*'" www/index.html | head -1 | cut -d "'" -f2 | sed 's/^v//')
+          test "$APP_VERSION" = "$JS_VERSION"
+          test -d "$APP_PATH/PlugIns"
+
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/App.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$RUNNER_TEMP/SuperDashboard.ipa" Payload)
+
+          test -s "$RUNNER_TEMP/SuperDashboard.ipa"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_BUILD=$APP_BUILD" >> "$GITHUB_ENV"
+          echo "IPA_PATH=$RUNNER_TEMP/SuperDashboard.ipa" >> "$GITHUB_ENV"
+          echo "IPA_SIZE=$(stat -f%z "$RUNNER_TEMP/SuperDashboard.ipa")" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$APP_VERSION" >> "$GITHUB_ENV"
+
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Version: $APP_VERSION (Build $APP_BUILD)"
+          echo "IPA SHA-256:"
+          shasum -a 256 "$RUNNER_TEMP/SuperDashboard.ipa"
+          echo "Embedded extensions:"
+          find "$APP_PATH/PlugIns" -maxdepth 1 -name '*.appex' -print | sort
+          if [ -d "$APP_PATH/Watch" ]; then
+            find "$APP_PATH/Watch" -maxdepth 3 -name '*.app' -print | sort
+          fi
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperDashboard-v${{ env.APP_VERSION }}-build-${{ env.APP_BUILD }}
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Generate SideStore source
+        if: github.ref == 'refs/heads/main'
+        env:
+          APP_VERSION: ${{ env.APP_VERSION }}
+          IPA_SIZE: ${{ env.IPA_SIZE }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+
+          version = os.environ["APP_VERSION"]
+          tag = os.environ["RELEASE_TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          size = int(os.environ["IPA_SIZE"])
+          source = {
+              "name": "超級儀表板",
+              "identifier": "com.steveplayer87.superdashboard.source",
+              "subtitle": "個人儀表板與 iOS 工具整合",
+              "apps": [{
+                  "name": "超級儀表板",
+                  "bundleIdentifier": "com.steveplayer87.superdashboard",
+                  "developerName": "Super Dashboard",
+                  "subtitle": "個人儀表板、助理與生活工具",
+                  "localizedDescription": "超級儀表板 iOS 版本。由 GitHub Actions 雲端編譯，並交由 SideStore 在裝置端簽名。",
+                  "versions": [{
+                      "version": version,
+                      "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                      "downloadURL": f"https://github.com/{repo}/releases/download/{tag}/SuperDashboard.ipa",
+                      "size": size,
+                      "minOSVersion": "15.0",
+                      "localizedDescription": f"超級儀表板 v{version}。查看 GitHub Release 取得完整更新紀錄。"
+                  }]
+              }]
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "sidestore-source.json"), "w", encoding="utf-8") as f:
+              json.dump(source, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Publish release and SideStore source
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Release $RELEASE_TAG already exists. Increment APP_VERSION and all iOS version fields before publishing another build."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" \
+            "$IPA_PATH" \
+            "$RUNNER_TEMP/sidestore-source.json" \
+            --title "超級儀表板 $RELEASE_TAG" \
+            --generate-notes \
+            --target "$GITHUB_SHA" \
+            --latest
