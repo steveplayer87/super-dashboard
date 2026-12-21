@@ -1,0 +1,776 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+export const OUTFITS = [
+  { name: '深海藍帽T＋聖誕圍巾', top: 0x2c3e50, pants: 0x232730 },
+  { name: '藍紅撞色機能風衣', top: 0x1b5e8a, pants: 0x3b4252 },
+  { name: '經典黑白三線運動外套', top: 0x1a1d24, pants: 0x1a1d24 },
+  { name: '聖誕限定米白毛衣', top: 0xebe5d8, pants: 0x5c4b3b }
+];
+
+const MOOD_LINES = [
+  '今天房間的聖誕燈好溫馨…',
+  '阿鵝不要再踩我的零食地毯了',
+  '想彈一段 Stratocaster 電吉他！',
+  '窗外對面大樓也在下雪嗎？',
+  '該打開電腦看看專案伺服器了',
+  '這條聖誕圍巾暖呼呼的～',
+  '等等去前陽台幫阿鵝換戲水盆的水',
+  '水藍色的電吉他越看越帥',
+  '今天要穿衣架上哪一件出門好呢？',
+  '床加長之後翻身超舒服的',
+  '好想去客廳沙發癱著看電視',
+  '書架上的星戰樂高盒積灰塵了沒？',
+  '去餐廳倒杯水順便看看冰箱有什麼',
+  '鋼琴書房那台直立鋼琴好像該調音了',
+  '阿鵝剛剛是不是又偷偷跑去陽台看花？',
+  '這組 6 圓洞櫃真的超能裝東西',
+  '肚子有點餓，晚上叫外送還是自己煮？',
+  '羅馬簾拉起來看夜景超有氣氛',
+  '寫程式寫累了來彈一段和弦放鬆一下',
+  '洗衣籃滿了，等等拿到工作陽台洗衣服',
+  '卡比跟廚師企鵝今天看起來也很有精神',
+  '海豹抱枕跟綠龍寶寶今天感情不錯喔',
+  '冷氣吹起來剛剛好，不想離開房間了',
+  '等等打開手機看一下 Railmap 路線圖',
+  '前陽台那排盆栽長得越來越茂盛了',
+  '偶爾把其他房間外牆打開巡邏一下也挺有趣'
+];
+
+export function createCharacters(scene, register, onMood = () => {}) {
+  // ── 1. "YOU" (1.52m Stylized Character, Non-clipping legs, Scarf, Phone) ──
+  const playerGroup = new THREE.Group();
+  const playerBody = new THREE.Group();
+  playerGroup.add(playerBody);
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7d1b0, roughness: 0.65 });
+  const hoodieMat = new THREE.MeshStandardMaterial({ color: OUTFITS[0].top, roughness: 0.82 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: OUTFITS[0].pants, roughness: 0.85 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.68 });
+  const headphoneMat = new THREE.MeshStandardMaterial({ color: 0xe5e9f0, roughness: 0.25, metalness: 0.35 });
+
+  // Pivots at hips so legs swing cleanly without sinking below y=0
+  const hipL = new THREE.Group();
+  hipL.position.set(-0.06, 0.28, 0);
+  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 10), pantsMat);
+  legL.position.set(0, -0.13, 0);
+  hipL.add(legL);
+
+  const hipR = new THREE.Group();
+  hipR.position.set(0.06, 0.28, 0);
+  const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.18, 6, 10), pantsMat);
+  legR.position.set(0, -0.13, 0);
+  hipR.add(legR);
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.23, 8, 14), hoodieMat);
+  torso.position.set(0, 0.43, 0);
+  torso.castShadow = true;
+
+  const shoulderL = new THREE.Group();
+  shoulderL.position.set(-0.15, 0.5, 0);
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.17, 6, 10), hoodieMat);
+  armL.position.set(0, -0.1, 0);
+  shoulderL.add(armL);
+
+  const shoulderR = new THREE.Group();
+  shoulderR.position.set(0.15, 0.5, 0);
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.17, 6, 10), hoodieMat);
+  armR.position.set(0, -0.1, 0);
+  // Hand-held Smartphone (hidden in pocket until 'C' is pressed!)
+  const handPhone = new THREE.Mesh(
+    new THREE.BoxGeometry(0.048, 0.095, 0.008),
+    new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x1d4ed8, emissiveIntensity: 0.55, roughness: 0.2 })
+  );
+  handPhone.position.set(-0.02, -0.21, 0.04);
+  handPhone.rotation.x = -0.5;
+  handPhone.visible = false;
+  shoulderR.add(armR, handPhone);
+
+  // Festive Christmas Scarf (Red + White tail)
+  const scarfGroup = new THREE.Group();
+  const scarfCollar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.118, 0.026, 8, 18),
+    new THREE.MeshStandardMaterial({ color: 0xd63434, roughness: 0.85 })
+  );
+  scarfCollar.rotation.x = Math.PI / 2;
+  scarfCollar.position.set(0, 0.56, 0);
+  const scarfTail = new THREE.Mesh(
+    new THREE.BoxGeometry(0.055, 0.16, 0.02),
+    new THREE.MeshStandardMaterial({ color: 0xd63434, roughness: 0.85 })
+  );
+  scarfTail.position.set(0.06, 0.47, 0.1);
+  scarfTail.rotation.x = -0.15;
+  const scarfStripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.058, 0.03, 0.022),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 })
+  );
+  scarfStripe.position.set(0.06, 0.42, 0.11);
+  scarfGroup.add(scarfCollar, scarfTail, scarfStripe);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.7, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 18), skinMat);
+  head.castShadow = true;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.136, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+  hair.position.set(0, 0.01, -0.01);
+  hair.rotation.x = -0.2;
+
+  const eyeGeo = new THREE.SphereGeometry(0.014, 8, 8);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+  const pEyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  pEyeL.position.set(-0.045, 0, 0.118);
+  const pEyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  pEyeR.position.set(0.045, 0, 0.118);
+  // Closed eyelids are bold 3D curved strokes hugging the face, shown only while sleeping.
+  const sleepEyeMat = new THREE.MeshBasicMaterial({ color: 0x2a1c18 });
+  const sleepEyeLines = [-1, 1].map((side) => {
+    const pts = [
+      [side * 0.045 - 0.022, -0.002],
+      [side * 0.045, -0.015],
+      [side * 0.045 + 0.022, -0.002]
+    ].map(([x, y]) => {
+      const z = Math.sqrt(Math.max(0.0001, 0.132 * 0.132 - x * x - y * y));
+      return new THREE.Vector3(x, y, z);
+    });
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.0056, 8, false), sleepEyeMat);
+    line.visible = false;
+    headGroup.add(line);
+    return line;
+  });
+
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.014, 8, 20, Math.PI), headphoneMat);
+  band.position.set(0, 0.01, 0);
+  const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.025, 14), headphoneMat);
+  cupL.rotation.z = Math.PI / 2;
+  cupL.position.set(-0.135, 0, 0);
+  const cupR = cupL.clone();
+  cupR.position.set(0.135, 0, 0);
+
+  headGroup.add(head, hair, pEyeL, pEyeR, band, cupL, cupR);
+  // Hand carry anchor in front of player for picked-up objects
+  const carryAnchor = new THREE.Group();
+  carryAnchor.position.set(0, 0.36, 0.24);
+  playerBody.add(hipL, hipR, torso, shoulderL, shoulderR, scarfGroup, headGroup, carryAnchor);
+  playerBody.scale.setScalar(1.8);
+  playerGroup.position.set(0.18, 0, -0.55);
+  scene.add(playerGroup);
+
+  // Floating "Zzz" sleep particles
+  const zzzGroup = new THREE.Group();
+  const zzzMat = new THREE.MeshBasicMaterial({ color: 0xa5c8ff, transparent: true, opacity: 0 });
+  const zzzBubbles = [];
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.045 + i * 0.015, 10, 10), zzzMat.clone());
+    zzzGroup.add(b);
+    zzzBubbles.push(b);
+  }
+  zzzGroup.position.set(-1.24, 0.72, -0.8);
+  scene.add(zzzGroup);
+
+  let playerTarget = new THREE.Vector3(0.18, 0, -0.55);
+  let playerWaypoints = [];
+  let blockedDoorTitle = null;
+  let pendingArrivalState = null;
+  let customSeatInfo = null;
+  let phonePullProgress = 0;
+  let playerActionTimer = 0;
+  let playerActionType = 0;
+  let outfitIndex = 0;
+  let wanderCooldown = 5.5;
+  let moodCooldown = 7.0;
+  let playerState = 'idle'; // 'idle' | 'walking_to_bed' | 'sleeping' | 'walking_to_chair' | 'sitting' | 'walking_to_seat' | 'sitting_custom' | 'walking_to_toilet' | 'using_toilet' | 'phone'
+  let sleepProgress = 0;
+  let toiletInfo = null;
+  let toiletTimer = 0;
+
+  function applyPath(pathResult, arrivalState = null) {
+    const wps = (pathResult?.waypoints || []).map((p) => p.clone());
+    blockedDoorTitle = pathResult?.blockedBy || null;
+    pendingArrivalState = blockedDoorTitle ? null : arrivalState;
+    if (wps.length > 0) {
+      playerTarget.copy(wps.shift());
+      playerWaypoints = wps;
+    } else {
+      playerWaypoints = [];
+    }
+    wanderCooldown = 14.0;
+  }
+
+  function cycleOutfit() {
+    outfitIndex = (outfitIndex + 1) % OUTFITS.length;
+    const o = OUTFITS[outfitIndex];
+    hoodieMat.color.setHex(o.top);
+    pantsMat.color.setHex(o.pants);
+    playerState = 'idle';
+    playerActionType = 1;
+    playerActionTimer = 0.7;
+    return o;
+  }
+
+  function startSleep() {
+    if (playerState === 'sleeping' || playerState === 'walking_to_bed') {
+      playerState = 'idle';
+      playerWaypoints = [];
+      playerTarget.set(-0.35, 0, -0.45);
+      return false;
+    }
+    playerState = 'walking_to_bed';
+    playerWaypoints = [];
+    playerTarget.set(-0.48, 0, -0.55);
+    return true;
+  }
+
+  function startSit() {
+    if (playerState === 'sitting' || playerState === 'walking_to_chair') {
+      playerState = 'idle';
+      playerWaypoints = [];
+      playerTarget.set(0.48, 0, -0.82);
+      return false;
+    }
+    playerState = 'walking_to_chair';
+    playerWaypoints = [];
+    playerTarget.set(0.48, 0, -0.88);
+    return true;
+  }
+
+  function startSitAt(seatPos, seatY, facingY, label, pathResult) {
+    if (playerState === 'sitting_custom' || playerState === 'walking_to_seat') {
+      playerState = 'idle';
+      customSeatInfo = null;
+      playerWaypoints = [];
+      playerTarget.set(seatPos.x + Math.sin(facingY) * 0.55, 0, seatPos.z + Math.cos(facingY) * 0.55);
+      return false;
+    }
+    customSeatInfo = { seatPos: seatPos.clone(), seatY, facingY, label };
+    playerState = pathResult?.blockedBy ? 'idle' : 'walking_to_seat';
+    applyPath(pathResult, 'sitting_custom');
+    return !pathResult?.blockedBy;
+  }
+
+  function startToilet(seatPos, facingY, onDone = () => {}, pathResult = null) {
+    if (playerState === 'using_toilet' || playerState === 'walking_to_toilet') {
+      playerState = 'idle';
+      if (toiletInfo?.onDone) toiletInfo.onDone();
+      toiletInfo = null;
+      playerWaypoints = [];
+      playerTarget.set(seatPos.x + Math.sin(facingY) * 0.55, 0, seatPos.z + Math.cos(facingY) * 0.55);
+      return false;
+    }
+    toiletInfo = { seatPos: seatPos.clone(), facingY, onDone };
+    toiletTimer = 3.8;
+    if (pathResult) {
+      playerState = pathResult.blockedBy ? 'idle' : 'walking_to_toilet';
+      applyPath(pathResult, 'using_toilet');
+      return !pathResult.blockedBy;
+    }
+    playerState = 'walking_to_toilet';
+    playerWaypoints = [];
+    playerTarget.set(seatPos.x + Math.sin(facingY) * 0.45, 0, seatPos.z + Math.cos(facingY) * 0.45);
+    wanderCooldown = 14.0;
+    return true;
+  }
+
+  function setPhoneOut(active) {
+    if (active) {
+      handPhone.visible = true;
+      phonePullProgress = 0;
+      playerState = 'phone';
+      playerWaypoints = [];
+      playerTarget.copy(playerGroup.position);
+    } else if (playerState === 'phone') {
+      playerState = 'idle';
+    }
+  }
+
+  function getPhoneWorldPos() {
+    const v = new THREE.Vector3();
+    handPhone.getWorldPosition(v);
+    return v;
+  }
+
+  register(playerGroup, 'player', '你（房間主人）', '會散步、坐椅子、上床睡覺，按 C 還可以拿出手機！', () => {
+    if (playerState === 'sleeping' || playerState === 'sitting') {
+      playerState = 'idle';
+      playerTarget.set(0.18, 0, -0.55);
+    } else {
+      playerActionType = (playerActionType + 1) % 3;
+      playerActionTimer = 0.75;
+    }
+  });
+
+  // ── 2. "AH-E" (Goose / Call Duck, Non-clipping feet) ───────────────────
+  const gooseRoot = new THREE.Group();
+  const gooseModelHolder = new THREE.Group();
+  gooseRoot.add(gooseModelHolder);
+
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfefcf6, roughness: 0.65 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xf28c28, roughness: 0.42 });
+  const blushMat = new THREE.MeshBasicMaterial({ color: 0xffa6b8 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xd63434, roughness: 0.65 });
+
+  let gFootL = null;
+  let gFootR = null;
+  let gWingL = null;
+  let gWingR = null;
+
+  function buildProceduralGoose() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 18), whiteMat);
+    body.scale.set(1.0, 0.88, 1.28);
+    body.position.set(0, 0.175, 0);
+    body.castShadow = true;
+
+    gWingL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), whiteMat);
+    gWingL.scale.set(0.32, 0.72, 1.35);
+    gWingL.position.set(-0.145, 0.185, -0.01);
+    gWingR = gWingL.clone();
+    gWingR.position.x = 0.145;
+
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12), whiteMat);
+    tail.rotation.x = -Math.PI * 0.35;
+    tail.position.set(0, 0.235, -0.18);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.085, 0.14, 16), whiteMat);
+    neck.position.set(0, 0.305, 0.07);
+    const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 18), whiteMat);
+    gHead.position.set(0, 0.395, 0.09);
+    gHead.castShadow = true;
+
+    // Natural rounded duck bill: not boxy, not longer (<= 0.074), slightly narrower width (~0.056)
+    const beak = new THREE.Group();
+    const upperBill = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), orangeMat);
+    upperBill.scale.set(1.0, 0.42, 1.3);
+    upperBill.position.set(0, 0.383, 0.184);
+    upperBill.rotation.x = 0.05;
+    upperBill.castShadow = true;
+    const lowerBill = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), orangeMat);
+    lowerBill.scale.set(0.92, 0.3, 1.12);
+    lowerBill.position.set(0, 0.373, 0.178);
+    beak.add(upperBill, lowerBill);
+
+    const gEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), eyeMat);
+    gEyeL.position.set(-0.055, 0.415, 0.16);
+    const gEyeR = gEyeL.clone();
+    gEyeR.position.x = 0.055;
+
+    const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), blushMat);
+    blushL.scale.set(1.2, 0.7, 0.4);
+    blushL.position.set(-0.072, 0.385, 0.14);
+    const blushR = blushL.clone();
+    blushR.position.x = 0.072;
+
+    gFootL = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.09), orangeMat);
+    gFootL.position.set(-0.06, 0.015, 0.02);
+    gFootR = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.09), orangeMat);
+    gFootR.position.set(0.06, 0.015, 0.02);
+
+    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.018, 8, 16), whiteMat);
+    hatBrim.rotation.x = Math.PI / 2;
+    hatBrim.position.set(0, 0.475, 0.085);
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.12, 14), redMat);
+    hatCone.position.set(0, 0.535, 0.075);
+    hatCone.rotation.x = -0.18;
+    const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), whiteMat);
+    hatPom.position.set(0, 0.595, 0.052);
+
+    g.add(body, gWingL, gWingR, tail, neck, gHead, beak, gEyeL, gEyeR, blushL, blushR, gFootL, gFootR, hatBrim, hatCone, hatPom);
+    return g;
+  }
+
+  gooseModelHolder.add(buildProceduralGoose());
+  gooseRoot.position.set(-0.1, 0.032, 0.15);
+  scene.add(gooseRoot);
+
+  const heartGroup = new THREE.Group();
+  const heartMat = new THREE.MeshBasicMaterial({ color: 0xff5e7e, transparent: true, opacity: 0 });
+  const heartSpheres = [];
+  for (let i = 0; i < 4; i++) {
+    const hs = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), heartMat.clone());
+    heartGroup.add(hs);
+    heartSpheres.push(hs);
+  }
+  gooseRoot.add(heartGroup);
+
+  let gooseTarget = new THREE.Vector3(-0.1, 0.032, 0.15);
+  let gooseWait = 2.0;
+  let gooseExcited = 0;
+
+  register(gooseRoot, 'goose', '阿鵝（聖誕特別版）', '嘎嘎！阿鵝正在房間裡散步，點擊可以摸摸牠！', () => {
+    gooseExcited = 1.2;
+  });
+
+  const gltfLoader = new GLTFLoader();
+  function loadCustomGooseGLB(file) {
+    const url = URL.createObjectURL(file);
+    gltfLoader.load(
+      url,
+      (gltf) => {
+        gooseModelHolder.clear();
+        gFootL = null;
+        gFootR = null;
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = 0.48 / (Math.max(size.x, size.y, size.z) || 1);
+        model.scale.setScalar(scale);
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= scaledBox.min.y;
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        gooseModelHolder.add(model);
+        URL.revokeObjectURL(url);
+      },
+      undefined,
+      () => URL.revokeObjectURL(url)
+    );
+  }
+
+  function setPlayerTarget(point) {
+    playerState = 'idle';
+    playerWaypoints = [];
+    blockedDoorTitle = null;
+    pendingArrivalState = null;
+    const tx = THREE.MathUtils.clamp(point.x, -1.95, 10.85);
+    const tz = THREE.MathUtils.clamp(point.z, -2.1, 12.4);
+    playerTarget.set(tx, 0, tz);
+    wanderCooldown = 14.0;
+  }
+
+  function setPlayerPath(pathResult) {
+    playerState = 'idle';
+    applyPath(pathResult, null);
+  }
+
+  function getFloorOffset(x, z) {
+    // Raise slightly above thick brown puzzle mat (y=0.034) so feet never clip!
+    if (x > -0.65 && x < 0.61 && z > -0.81 && z < 1.05) return 0.034;
+    return 0.005;
+  }
+
+  function update(dt, elapsed) {
+    // Mood subtitles timer
+    moodCooldown -= dt;
+    if (moodCooldown <= 0) {
+      moodCooldown = 11 + Math.random() * 8;
+      onMood(MOOD_LINES[Math.floor(Math.random() * MOOD_LINES.length)]);
+    }
+
+    if (playerState === 'sleeping') {
+      sleepProgress = Math.min(1, sleepProgress + dt * 2.2);
+      // Shifted south to z = +0.14 so head rests cleanly on pillow (z ≈ -1.12..-1.35) and never clips cabinet (z = -1.61)
+      const bedPos = new THREE.Vector3(-1.24, 0.44, 0.14);
+      playerGroup.position.lerp(bedPos, Math.min(1, dt * 4));
+      playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, 0, dt * 4);
+      // Face UP (negative X rotation so head rests toward -Z pillow, face looking up!)
+      playerBody.rotation.x = THREE.MathUtils.lerp(playerBody.rotation.x, -Math.PI / 2, dt * 4);
+      playerBody.position.y = Math.sin(elapsed * 2.2) * 0.012;
+      pEyeL.visible = false;
+      pEyeR.visible = false;
+      sleepEyeLines.forEach((line) => { line.visible = true; });
+      hipL.rotation.x = 0;
+      hipR.rotation.x = 0;
+      torso.rotation.y = 0;
+      zzzBubbles.forEach((b, i) => {
+        const phase = (elapsed * 0.7 + i * 0.33) % 1;
+        b.material.opacity = Math.sin(phase * Math.PI) * 0.85;
+        b.position.set(Math.sin(elapsed * 2 + i) * 0.05, phase * 0.42, 0);
+      });
+    } else if (playerState === 'using_toilet' && toiletInfo) {
+      zzzBubbles.forEach((b) => (b.material.opacity = 0));
+      // Seated squarely ON the toilet rim (seatY = 0.38 -> group y = 0.04 so pelvis rests on seat!)
+      const tSeat = new THREE.Vector3(toiletInfo.seatPos.x, 0.04, toiletInfo.seatPos.z);
+      playerGroup.position.lerp(tSeat, Math.min(1, dt * 6));
+      playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, toiletInfo.facingY, dt * 6);
+      playerBody.rotation.x = 0;
+      playerBody.position.y = 0;
+      hipL.rotation.x = -Math.PI * 0.48;
+      hipR.rotation.x = -Math.PI * 0.48;
+      shoulderL.rotation.x = -0.45;
+      shoulderR.rotation.x = -0.45;
+      headGroup.rotation.x = 0.18;
+      headGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.08;
+      toiletTimer -= dt;
+      if (toiletTimer <= 0) {
+        const doneCb = toiletInfo.onDone;
+        const exitX = toiletInfo.seatPos.x + Math.sin(toiletInfo.facingY) * 0.58;
+        const exitZ = toiletInfo.seatPos.z + Math.cos(toiletInfo.facingY) * 0.58;
+        toiletInfo = null;
+        playerState = 'idle';
+        playerTarget.set(exitX, 0, exitZ);
+        if (doneCb) doneCb();
+        onMood('上完廁所了！馬桶裡有便便，記得點馬桶沖水喔！');
+      }
+    } else if (playerState === 'sitting_custom' && customSeatInfo) {
+      zzzBubbles.forEach((b) => (b.material.opacity = 0));
+      const seatGroupY = Math.max(0.02, customSeatInfo.seatY - 0.34);
+      const sPos = new THREE.Vector3(customSeatInfo.seatPos.x, seatGroupY, customSeatInfo.seatPos.z);
+      playerGroup.position.lerp(sPos, Math.min(1, dt * 6));
+      playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, customSeatInfo.facingY, dt * 6);
+      playerBody.rotation.x = 0;
+      playerBody.position.y = 0;
+      hipL.rotation.x = -Math.PI * 0.48;
+      hipR.rotation.x = -Math.PI * 0.48;
+      shoulderL.rotation.x = -0.42;
+      shoulderR.rotation.x = -0.42;
+      headGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.14;
+    } else if (playerState === 'sitting') {
+      zzzBubbles.forEach((b) => (b.material.opacity = 0));
+      // Seated cleanly on cushion in front of backrest, zero backrest clipping!
+      const seatPos = new THREE.Vector3(0.44, 0.14, -1.31);
+      playerGroup.position.lerp(seatPos, Math.min(1, dt * 5));
+      playerGroup.rotation.y = THREE.MathUtils.lerp(playerGroup.rotation.y, Math.PI + 0.25, dt * 5);
+      playerBody.rotation.x = 0;
+      playerBody.position.y = 0;
+      hipL.rotation.x = -Math.PI * 0.48;
+      hipR.rotation.x = -Math.PI * 0.48;
+      shoulderL.rotation.x = -0.55;
+      shoulderR.rotation.x = -0.55;
+      headGroup.rotation.y = Math.sin(elapsed * 1.2) * 0.12;
+    } else if (playerState === 'phone') {
+      zzzBubbles.forEach((b) => (b.material.opacity = 0));
+      playerBody.rotation.x = 0;
+      playerBody.position.y = 0;
+      hipL.rotation.x = 0;
+      hipR.rotation.x = 0;
+      // Slow, graceful pocket pull-out animation (~0.95s)
+      phonePullProgress = Math.min(1, phonePullProgress + dt * 1.05);
+      const t = phonePullProgress * phonePullProgress * (3 - 2 * phonePullProgress);
+      handPhone.position.set(
+        THREE.MathUtils.lerp(0.02, -0.02, t),
+        THREE.MathUtils.lerp(-0.26, -0.21, t),
+        THREE.MathUtils.lerp(-0.02, 0.045, t)
+      );
+      handPhone.rotation.x = THREE.MathUtils.lerp(0.2, -0.52, t);
+      shoulderR.rotation.x = THREE.MathUtils.lerp(-0.08, -1.18, t);
+      shoulderR.rotation.z = THREE.MathUtils.lerp(0.06, -0.18, t);
+      shoulderL.rotation.x = 0.08;
+      headGroup.rotation.x = THREE.MathUtils.lerp(0, 0.34, t);
+    } else {
+      if (phonePullProgress > 0) {
+        phonePullProgress = Math.max(0, phonePullProgress - dt * 1.4);
+        if (phonePullProgress <= 0.02) handPhone.visible = false;
+      }
+      zzzBubbles.forEach((b) => (b.material.opacity = 0));
+      pEyeL.visible = true;
+      pEyeR.visible = true;
+      sleepEyeLines.forEach((line) => { line.visible = false; });
+      sleepProgress = 0;
+      playerBody.rotation.x = THREE.MathUtils.lerp(playerBody.rotation.x, 0, dt * 6);
+      playerBody.position.y = 0;
+
+      const pDist = Math.hypot(playerGroup.position.x - playerTarget.x, playerGroup.position.z - playerTarget.z);
+      if (pDist > 0.06) {
+        const dir = new THREE.Vector3(playerTarget.x - playerGroup.position.x, 0, playerTarget.z - playerGroup.position.z).normalize();
+        const step = Math.min(dt * 1.65, pDist);
+        const nextPos = playerGroup.position.clone().addScaledVector(dir, step);
+        const bypassFurniture =
+          playerState === 'walking_to_bed' ||
+          playerState === 'walking_to_chair' ||
+          playerState === 'walking_to_seat' ||
+          playerState === 'walking_to_toilet';
+        const walkRadius = playerWaypoints.length > 0 ? 0.13 : 0.16;
+        let moved = false;
+        if (bypassFurniture || !canMoveChecker || canMoveChecker(playerGroup.position, nextPos, walkRadius)) {
+          playerGroup.position.x = nextPos.x;
+          playerGroup.position.z = nextPos.z;
+          moved = true;
+        } else {
+          // Axis-separated smooth slide around tables, chairs, sofas & walls
+          const tryX = new THREE.Vector3(nextPos.x, playerGroup.position.y, playerGroup.position.z);
+          const tryZ = new THREE.Vector3(playerGroup.position.x, playerGroup.position.y, nextPos.z);
+          if (Math.abs(dir.x) > 0.05 && canMoveChecker(playerGroup.position, tryX, walkRadius)) {
+            playerGroup.position.x = tryX.x;
+            moved = true;
+          } else if (Math.abs(dir.z) > 0.05 && canMoveChecker(playerGroup.position, tryZ, walkRadius)) {
+            playerGroup.position.z = tryZ.z;
+            moved = true;
+          }
+        }
+        if (!moved) {
+          // Reached furniture/wall obstacle cleanly; stop instead of clipping through
+          playerTarget.set(playerGroup.position.x, 0, playerGroup.position.z);
+          playerWaypoints = [];
+        }
+        playerGroup.position.y = getFloorOffset(playerGroup.position.x, playerGroup.position.z) + (moved ? Math.abs(Math.sin(elapsed * 10)) * 0.045 : 0);
+        playerGroup.rotation.y = Math.atan2(dir.x, dir.z);
+        const walkCycle = Math.sin(elapsed * 9.5);
+        hipL.rotation.x = walkCycle * 0.54;
+        hipR.rotation.x = -walkCycle * 0.54;
+        // Opposite arm-leg swing (left leg forward with right arm forward, never same-side!)
+        shoulderL.rotation.x = -walkCycle * 0.46;
+        shoulderR.rotation.x = walkCycle * 0.46;
+        torso.rotation.y = -walkCycle * 0.09;
+        shoulderL.rotation.z = -0.1;
+        shoulderR.rotation.z = 0.1;
+        headGroup.rotation.set(0, 0, 0);
+      } else if (playerWaypoints.length > 0) {
+        playerTarget.copy(playerWaypoints.shift());
+      } else {
+        if (blockedDoorTitle) {
+          onMood(`被「${blockedDoorTitle}」擋住了，請先點擊門把它打開！`);
+          blockedDoorTitle = null;
+          pendingArrivalState = null;
+          playerState = 'idle';
+        }
+        if (pendingArrivalState) {
+          playerState = pendingArrivalState;
+          pendingArrivalState = null;
+          return;
+        }
+        if (playerState === 'walking_to_bed') {
+          playerState = 'sleeping';
+          return;
+        }
+        if (playerState === 'walking_to_chair') {
+          playerState = 'sitting';
+          return;
+        }
+        if (playerState === 'walking_to_seat') {
+          playerState = 'sitting_custom';
+          return;
+        }
+        playerGroup.position.y = getFloorOffset(playerGroup.position.x, playerGroup.position.z);
+        hipL.rotation.x = 0;
+        hipR.rotation.x = 0;
+        shoulderL.rotation.x = Math.sin(elapsed * 2.4) * 0.1;
+        shoulderR.rotation.x = -Math.sin(elapsed * 2.4) * 0.1;
+        shoulderL.rotation.z = -0.12 - Math.sin(elapsed * 1.6) * 0.05;
+        shoulderR.rotation.z = 0.12 + Math.sin(elapsed * 1.6) * 0.05;
+        headGroup.rotation.y = Math.sin(elapsed * 0.85) * 0.24;
+        headGroup.rotation.z = Math.sin(elapsed * 3.1) * 0.06;
+        headGroup.rotation.x = Math.sin(elapsed * 2.0) * 0.05;
+
+        wanderCooldown -= dt;
+        if (wanderCooldown <= 0) {
+          wanderCooldown = 5.0 + Math.random() * 5.0;
+          playerTarget.set(
+            THREE.MathUtils.lerp(-0.4, 0.95, Math.random()),
+            0,
+            THREE.MathUtils.lerp(-0.95, 1.55, Math.random())
+          );
+        }
+      }
+
+      if (playerActionTimer > 0) {
+        playerActionTimer -= dt;
+        const p = 1 - Math.max(0, playerActionTimer) / 0.75;
+        if (playerActionType === 0) {
+          playerGroup.position.y += Math.sin(p * Math.PI) * 0.35;
+          shoulderL.rotation.z = -1.45;
+          shoulderR.rotation.z = 1.45;
+        } else if (playerActionType === 1) {
+          playerGroup.rotation.y += dt * 9.0;
+          playerGroup.position.y += Math.sin(p * Math.PI) * 0.16;
+        } else {
+          shoulderL.rotation.z = -2.4;
+          shoulderR.rotation.z = 2.4;
+          playerGroup.position.y += Math.abs(Math.sin(p * Math.PI * 2)) * 0.18;
+        }
+      }
+    }
+
+    // Goose autonomous waddle (lifts feet cleanly without floor clipping!)
+    const gDist = Math.hypot(gooseRoot.position.x - gooseTarget.x, gooseRoot.position.z - gooseTarget.z);
+    const gFloor = getFloorOffset(gooseRoot.position.x, gooseRoot.position.z);
+    if (gDist > 0.04) {
+      const gDir = new THREE.Vector3(gooseTarget.x - gooseRoot.position.x, 0, gooseTarget.z - gooseRoot.position.z).normalize();
+      gooseRoot.position.addScaledVector(gDir, Math.min(dt * 0.55, gDist));
+      gooseRoot.position.y = gFloor;
+      gooseRoot.rotation.y = Math.atan2(gDir.x, gDir.z);
+      const waddlePhase = elapsed * 10.5;
+      const stride = Math.sin(waddlePhase);
+      // Weight leans toward the planted foot; feet alternate front-back & up-down; wings counter-swing
+      gooseModelHolder.rotation.z = -stride * 0.065;
+      gooseModelHolder.position.y = Math.abs(stride) * 0.02;
+      if (gFootL && gFootR) {
+        gFootL.position.z = 0.02 + stride * 0.045;
+        gFootR.position.z = 0.02 - stride * 0.045;
+        gFootL.position.y = 0.015 + Math.max(0, Math.cos(waddlePhase)) * 0.022;
+        gFootR.position.y = 0.015 + Math.max(0, -Math.cos(waddlePhase)) * 0.022;
+      }
+      if (gWingL && gWingR) {
+        gWingL.rotation.x = -stride * 0.18;
+        gWingR.rotation.x = stride * 0.18;
+        gWingL.rotation.z = 0.08 + Math.max(0, -stride) * 0.12;
+        gWingR.rotation.z = -0.08 - Math.max(0, stride) * 0.12;
+      }
+    } else {
+      gooseRoot.position.y = gFloor;
+      gooseModelHolder.rotation.z = 0;
+      gooseModelHolder.position.y = Math.sin(elapsed * 3) * 0.005;
+      if (gFootL && gFootR) {
+        gFootL.position.set(-0.06, 0.015, 0.02);
+        gFootR.position.set(0.06, 0.015, 0.02);
+      }
+      if (gWingL && gWingR) {
+        gWingL.rotation.set(0, 0, 0);
+        gWingR.rotation.set(0, 0, 0);
+      }
+      gooseWait -= dt;
+      if (gooseWait <= 0) {
+        gooseWait = 2.0 + Math.random() * 3.0;
+        gooseTarget.set(
+          THREE.MathUtils.lerp(-0.4, 1.0, Math.random()),
+          0,
+          THREE.MathUtils.lerp(-0.9, 1.5, Math.random())
+        );
+      }
+    }
+
+    if (gooseExcited > 0) {
+      gooseExcited -= dt;
+      const p = 1 - gooseExcited / 1.2;
+      gooseModelHolder.position.y += Math.abs(Math.sin(p * Math.PI * 3)) * 0.14;
+      heartSpheres.forEach((hs, idx) => {
+        hs.material.opacity = Math.sin(p * Math.PI);
+        const angle = (idx / heartSpheres.length) * Math.PI * 2 + elapsed * 3;
+        hs.position.set(Math.cos(angle) * 0.14, 0.55 + p * 0.35, Math.sin(angle) * 0.14);
+      });
+    } else {
+      heartSpheres.forEach((hs) => (hs.material.opacity = 0));
+    }
+  }
+
+  let canMoveChecker = null;
+  function setCollisionChecker(fn) {
+    canMoveChecker = fn;
+  }
+
+  function setExternalPosition(pos) {
+    // First-person mode owns the player's world position; keep the visible character and door physics in sync.
+    playerState = 'idle';
+    playerWaypoints.length = 0;
+    pendingArrivalState = null;
+    playerTarget.set(pos.x, 0, pos.z);
+    playerGroup.position.set(pos.x, getFloorOffset(pos.x, pos.z), pos.z);
+  }
+
+  return {
+    playerGroup,
+    setCollisionChecker,
+    setExternalPosition,
+    carryAnchor,
+    gooseRoot,
+    setPlayerTarget,
+    setPlayerPath,
+    cycleOutfit,
+    startSleep,
+    startSit,
+    startSitAt,
+    startToilet,
+    setPhoneOut,
+    getPhoneWorldPos,
+    loadCustomGooseGLB,
+    update
+  };
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>專案啟動中心（展示模式）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", sans-serif;
+      background: linear-gradient(155deg, #0b1120 0%, #111827 55%, #1e293b 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .banner strong { color: #fef3c7; }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: #f1f5f9; }
+    .dot {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.28);
+      color: #94a3b8;
+    }
+    .dot.live { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .card-desc { font-size: 12.5px; color: #94a3b8; line-height: 1.45; }
+    .card-btn {
+      margin-top: auto;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.65);
+      color: #94a3b8;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: not-allowed;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <strong>僅供介面展示（未連線本機伺服器）</strong><br />
+    此畫面為電腦螢幕啟動器之靜態展示版，未連線至 Mac 本機埠號（7788 / 4173 / 3001），因此不會觸發本機連線錯誤。
+  </div>
+  <div class="header">
+    <h1 id="pageTitle">專案伺服器開啟入口 (Project Hub)</h1>
+    <span class="badge">DEMO MODE</span>
+  </div>
+  <div class="grid" id="cardGrid"></div>
+  <script>
+    const view = new URLSearchParams(location.search).get('view') || 'hub';
+    const titleEl = document.getElementById('pageTitle');
+    const gridEl = document.getElementById('cardGrid');
+    const items = [
+      { key: 'hub', title: 'Virtual Room 3D', port: '8765', desc: '互動式 3D 房間與 5F-1F 電梯空間（目前執行於網頁／iOS App 內）。', live: true },
+      { key: 'wardrobe', title: 'Wardrobe Master 衣櫥穿搭', port: '4173', desc: '本機衣櫥穿搭管理介面，僅限於 Mac 本機開發伺服器啟動。', live: false },
+      { key: 'railmap', title: 'Railmap 鐵道地圖', port: '3001', desc: '本機鐵道時刻與路線工具，僅限於 Mac 本機開發伺服器啟動。', live: false },
+      { key: 'dashboard', title: 'Super Dashboard 超級儀表板', port: 'APP', desc: '可點擊房間內手機，或點擊右上角「快捷項目 / 捷徑啟動」隨時開啟。', live: true }
+    ];
+    if (view === 'wardrobe') titleEl.textContent = '衣櫥穿搭管理系統（展示模式）';
+    if (view === 'railmap') titleEl.textContent = 'Railmap 手機裝置（展示模式）';
+    gridEl.innerHTML = items.map((it) => `
+      <div class="card">
+        <div class="card-top">
+          <div class="card-title">${it.title}</div>
+          <span class="dot ${it.live ? 'live' : ''}">${it.live ? '運行中' : '離線展示'} · ${it.port}</span>
+        </div>
+        <div class="card-desc">${it.desc}</div>
+        <button class="card-btn" disabled>${it.live ? '已於目前裝置啟用' : '需連線 Mac 本機伺服器'}</button>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>
