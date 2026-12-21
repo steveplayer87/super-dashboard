@@ -536,7 +536,7 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 | `origin/fix/dashboard-navigation-video-square-20261214` | 0 / 22 | 已在 main |
 | `origin/fix/photo-vault-native-rebuild-20261214` | 0 / 28 | 已在 main |
 | `origin/fix/photo-vault-zoom-transition-20261214` | 0 / 24 | 已在 main |
-| `origin/feat/virtual-room-home` | 6 / 110 | 六筆獨有提交逐項審核；v76／v77 有價值部分移植，其餘重複或舊快照不覆蓋主線；待完成歷史合併標記 |
+| `origin/feat/virtual-room-home` | 6 / 110（整合前） | 六筆獨有提交逐項審核；v76／v77 有價值部分移植，其餘重複或舊快照不覆蓋主線；已以 ours merge 將整條分支歷史納入 main，保留目前已審核的整合樹。
 
 - `45f449c` Personal Agent 技術規格與 main 內容雜湊相同；不重複加入。
 - `2bf1874` 的 `AI_RECENT.md` 比 main 現有紀錄舊；不採用。
@@ -556,4 +556,4 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - `npm ci`、`npx cap sync ios` 成功；`www/index.html` 與 Capacitor public copy 已同步 v80。
 - 主 App Xcode 27.2 generic iOS 無簽名 build 成功（Debug-iphoneos）；先前額外 App Intent 寫法觸發 Swift compiler assertion，已改為既有 URL scheme，重建 exit 0。
 - Headless browser 已能載入房間畫面；城市鳥瞰模式的最後視角仍需真機／一般瀏覽器人工確認，未宣稱完成視覺驗收。
-- 本節撰寫時尚未推送 v80、尚未完成原始 M2／Air 工作目錄同步，也尚未在 iPhone 安裝 SideStore／v80；完成後須更新本節與第 0 節。
+- v80 尚待推送與 GitHub Actions 雲端 Release 驗證；原始 M2／Air 工作目錄尚待同步，iPhone 尚未安裝 SideStore／v80。完成後須更新本節與第 0 節。
