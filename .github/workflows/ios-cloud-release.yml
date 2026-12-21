@@ -107,6 +107,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           APP_VERSION: ${{ env.APP_VERSION }}
+          APP_BUILD: ${{ env.APP_BUILD }}
           IPA_SIZE: ${{ env.IPA_SIZE }}
           RELEASE_TAG: ${{ env.RELEASE_TAG }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -119,6 +120,10 @@ jobs:
           tag = os.environ["RELEASE_TAG"]
           repo = os.environ["GITHUB_REPOSITORY"]
           size = int(os.environ["IPA_SIZE"])
+          build = os.environ["APP_BUILD"]
+          download_url = f"https://github.com/{repo}/releases/download/{tag}/SuperDashboard.ipa"
+          version_date = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+          description = f"超級儀表板 v{version}（Build {build}）。由 GitHub Actions 雲端編譯，並交由 SideStore 在裝置端簽名。"
           source = {
               "name": "超級儀表板",
               "identifier": "com.steveplayer87.superdashboard.source",
@@ -128,14 +133,19 @@ jobs:
                   "bundleIdentifier": "com.steveplayer87.superdashboard",
                   "developerName": "Super Dashboard",
                   "subtitle": "個人儀表板、助理與生活工具",
-                  "localizedDescription": "超級儀表板 iOS 版本。由 GitHub Actions 雲端編譯，並交由 SideStore 在裝置端簽名。",
+                  "localizedDescription": "超級儀表板 iOS 版本。",
+                  "version": version,
+                  "versionDate": version_date,
+                  "versionDescription": description,
+                  "downloadURL": download_url,
+                  "size": size,
                   "versions": [{
                       "version": version,
-                      "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-                      "downloadURL": f"https://github.com/{repo}/releases/download/{tag}/SuperDashboard.ipa",
+                      "date": version_date,
+                      "downloadURL": download_url,
                       "size": size,
-                      "minOSVersion": "15.0",
-                      "localizedDescription": f"超級儀表板 v{version}。查看 GitHub Release 取得完整更新紀錄。"
+                      "localizedDescription": description,
+                      "minOSVersion": "15.0"
                   }]
               }]
           }
