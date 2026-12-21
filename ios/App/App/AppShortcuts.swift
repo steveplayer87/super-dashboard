@@ -65,7 +65,7 @@ struct StartMetroLiveActivityIntent: AppIntent {
 }
 
 // MARK: - App 快速啟動器：捷徑／個人自動化可呼叫以重新啟動動態島
-@available(iOS 16.2, *)
+@available(iOS 17.0, *)
 struct StartAppLauncherLiveActivityIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "啟動 App 快速啟動器"
     static var description = IntentDescription("重新啟動十格 App 動態島快速啟動器")

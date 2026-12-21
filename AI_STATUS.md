@@ -1,17 +1,18 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-21T13:35:00+08:00（Asia/Taipei）
+> 最後更新：2026-12-21T14:12:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
-## 0. 最新整合版本（2026-12-14，Web v61／iOS v59、Build 51）
+## 0. 最新整合版本（2026-12-21，Release v80／Build 70；v81／Build 71 本機建置通過待雲端）
 
-- 整合基底：`origin/main`（含 v53 iOS 修正及 v75 虛擬房間更新）。
-- 已合併：`feat/super-board-assistant-mvp`，納入 v54/v55 超級標板助理、Cloudflare D1 資料服務、Apple 原生繁體中文語音聽寫、Markdown 回覆與房間返回主畫面。
-- 保留：十格 Dynamic Island App 啟動器、系統秒數時鐘、啟動器捷徑、PhotoVault 媒體分層、原生 PHPicker／PhotoKit 匯入、Live Photo 配對資源及原生相機橋接。
-- Cloudflare：D1 遠端 migration 狀態為無待套用項目；Worker 已部署，版本 ID `09cfdd78-668c-4511-aed3-1960e860ff61`。資料庫頁 API 回 200、助理未授權請求正確回 401、CORS preflight 回 200。
-- 本輪版本：Web `APP_VERSION`／更新公告 = v61；iOS 仍為 v59／Build 51，本輪未修改 iOS 專案。
-- 相片庫架構註記：目前整合來源可確認的是 Web PhotoVault 搭配 iOS 原生 PhotoKit／相機橋接；沒有獨立 SwiftUI 相片庫整頁原始碼，不將既有原生匯入／相機橋接誤標為整頁原生化。
-- 驗證：本輪 7 個 inline JavaScript 區塊 `node --check` 通過；共用操作鈕尺寸檢查為 84×40；`git diff --check` 通過。v59 的 iOS build／安裝證據記錄於下方 v59 節；本輪未修改或建置 iOS。
+- v80 主線提交：a9b887e3aaedf2834f8097bd2ce0a7f408230464；GitHub Actions run 50739751337（iOS Cloud Build and SideStore Release）已成功。
+- GitHub Release：https://github.com/steveplayer87/super-dashboard/releases/tag/v80。
+- Release IPA：SuperDashboard.ipa，27,202,150 bytes；ZIP 完整性通過，Bundle ID com.steveplayer87.superdashboard、Version 80、Build 70、MinimumOSVersion 15.0。
+- SideStore source：https://github.com/steveplayer87/super-dashboard/releases/latest/download/sidestore-source.json；JSON 已驗證，指向 v80 IPA，裝置端由 SideStore 簽名。
+- 七個遠端分支已全部快轉至同一 v80 SHA a9b887e；feat/virtual-room-home 的六筆獨有提交也已納入 main 歷史。
+- v81／Build 71：納入 StartAppLauncherLiveActivityIntent iOS 17 availability 修正；本機 Xcode generic iOS build 已成功，尚待推送與 GitHub Actions 雲端 Release。
+- SideStore 尚未安裝到 iPhone；iLoader 已安裝、SideStore Nightly IPA 已下載，仍需裝置端 Apple Account 登入與授權。未宣稱已完成簽名或安裝。
+- M2／Air 原始專案目錄尚待同步至 v81；同步時保留照片、Wrangler 本機設定與其他非專案建置資料。
 
 ## 1. 專案目標
 
@@ -546,14 +547,14 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 
 ### 已移植的本機工作
 - 虛擬房間：林阿姨情境對話／選擇式 RPG、YouBike 2.0 借還車與 HUD、狗貓動態、建築碰撞、流水材質、環境音效、城市鳥瞰按鈕及電梯方向指示。主線 SOGO／銀河廣場與鏡頭縮放保持不變。
-- 啟動器：阿鵝項目使用既有 `superdashboard://open-goose` 路由；沒有保留會造成 Swift 編譯器 assertion 的額外 LiveActivityIntent，改用同型別 Link 目的地，Xcode build 已通過。
+- 啟動器：阿鵝管家已加入十格 App 啟動器的可選 catalog（預設十格順序不變），沿用專案內阿鵝頭像與 `superdashboard://open-goose` 路由；額外 LiveActivityIntent 會造成 Swift compiler assertion，已改用同型別 Link 目的地。
 - Safari：iCHEF Solo Extension 1.1.0、DOM simulation／static verification、`GOOSE_BUTLER_2.0_PLAN.md` 及獨立 iOS Safari Web Extension wrapper 已納入整合分支。
-- 舊 M2 AppShortcuts／QuickCopyLiveActivity／SceneDelegate／pbxproj／www/index 整檔快照會倒退主線功能或版本，未整份覆蓋；僅移植可確認的功能差異。
+- M2 的 `StartAppLauncherLiveActivityIntent` availability 從 iOS 16.2 修正為 iOS 17.0（LiveActivityIntent 的實際最低版本）；QuickCopyLiveActivity 的舊快照、PhotoVault 一次性測試注入、CLI 測試旗標及不一致的 Widget deployment target 未整份採用。
 
 ### 驗證與未完成項目
 - `node --input-type=module --check`：現行 `www/room/*.js` 通過。
 - iCHEF `simulate.js`、`verify.js` 與擴充腳本語法檢查通過；獨立 iOS wrapper Xcode 27.2 無簽名建置通過。
-- `npm ci`、`npx cap sync ios` 成功；`www/index.html` 與 Capacitor public copy 已同步 v80。
+- `npm ci`、`npx cap sync ios` 成功；`www/index.html` 與 Capacitor public copy 已同步 v81。
 - 主 App Xcode 27.2 generic iOS 無簽名 build 成功（Debug-iphoneos）；先前額外 App Intent 寫法觸發 Swift compiler assertion，已改為既有 URL scheme，重建 exit 0。
 - Headless browser 已能載入房間畫面；城市鳥瞰模式的最後視角仍需真機／一般瀏覽器人工確認，未宣稱完成視覺驗收。
-- v80 尚待推送與 GitHub Actions 雲端 Release 驗證；原始 M2／Air 工作目錄尚待同步，iPhone 尚未安裝 SideStore／v80。完成後須更新本節與第 0 節。
+- v80 雲端 Release 已成功（run `50739751337`），IPA／SideStore source 已下載並驗證；v81／Build 71 本機 build 成功，待推送與雲端 Release。v80 時七個遠端分支全部指向同一 SHA `a9b887e`。原始 M2／Air 工作目錄尚待同步，iPhone 尚未安裝 SideStore／App。
