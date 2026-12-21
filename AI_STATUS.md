@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-21T13:20:00+08:00（Asia/Taipei）
+> 最後更新：2026-12-21T13:35:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 0. 最新整合版本（2026-12-14，Web v61／iOS v59、Build 51）
@@ -508,9 +508,18 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 本專案有主 App、5 個 App Extension、1 個 Watch App；多處程式碼使用固定 App Group `group.com.steveplayer87.superdashboard`。初次 iLoader／SideStore 登入必須使用目前 Xcode 專案所屬的同一個 Apple Account，避免 Team ID／App Group remap 影響 Widget、Keyboard、Share、Messages、File Provider 與 Watch 功能。
 - 免費 Apple Account 的 10 App IDs／7 天限制需納入；本專案的主 App、5 個 Extensions 與 Watch App 可能使用多個 App IDs。SideStore 實際簽名與 Extension 啟動尚未驗證，不可標示為已安裝或已驗收。
 
-### 下一步（接手第一步）
-1. 完成整合分支的最後檢查與推送，將 v79、Personal Agent 規格、房間來源封存及雲端 Workflow 快轉至 `main`。
-2. 確認 main 的 v79 Release 與 SideStore Source 生成成功。
-3. 使用者在 M2 的 iLoader 視窗登入原 Xcode Apple Account，安裝 SideStore Nightly；在 iPhone 安裝 WireGuard、完成 EMProxy 與 Developer Mode 授權。
-4. 在 SideStore 加入上述 Source URL，安裝 v79；驗證主 App、Widget、Keyboard、Share、Messages、File Provider、Watch 及資料保留。
-5. 最後才安全同步兩台電腦的原始工作目錄；未提交的本機工作仍須逐項審核，不得直接丟棄。
+### 後續待辦
+1. 使用者在 M2 的 iLoader 視窗登入原 Xcode Apple Account，安裝 SideStore Nightly；在 iPhone 安裝 WireGuard、完成 EMProxy 與 Developer Mode 授權。
+2. 在 SideStore 加入上述 Source URL，安裝 v79；驗證主 App、Widget、Keyboard、Share、Messages、File Provider、Watch 及資料保留。
+3. 原始兩個工作目錄的未提交工作仍須逐項審核；目前已建立乾淨 mainline worktree，不需覆蓋或清理舊工作。
+
+
+## 14. v79 正式發布與雙機同步（2026-12-21）
+
+- 正式主線已快轉至 `68f937d0990b42e9790a7b2c5cf65f7dd55109c5`；`v79` Tag 與 GitHub Release 已建立。
+- GitHub Actions main run `50733509324` 完整成功：Xcode 27.2、Capacitor sync、unsigned IPA build、Artifact upload、SideStore Source JSON 產生及 Release 發布全部通過。
+- Release：`https://github.com/steveplayer87/super-dashboard/releases/tag/v79`。
+- SideStore Source：`https://github.com/steveplayer87/super-dashboard/releases/latest/download/sidestore-source.json`。
+- 已下載 Release assets 驗證：Source JSON 可解析；Source 宣告的 IPA size 與實際 `SuperDashboard.ipa` 完全一致（26,910,825 bytes）；IPA ZIP 完整性通過；Bundle ID `com.steveplayer87.superdashboard`、版本 `79`、Build `69`。
+- 兩台電腦均已建立乾淨同步工作區：M2 `~/Projects/super-dashboard-mainline`、Air `~/Projects/superdashboard-mainline`，分支 `cloud-mainline`，建立時均與 `origin/main` SHA `68f937d` 一致。原始工作目錄與未提交資料保持原樣。
+- SideStore 尚未安裝到 iPhone；等待使用者在 M2 的 iLoader 視窗完成 Apple Account 登入及裝置端授權。SideStore Nightly IPA 已下載，WireGuard 方案待手機端設定。
