@@ -566,3 +566,10 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 修正：雲端發版 workflow 產生 AltSource app metadata 時加入專案現有 `icon-stealth-black.png` 的 HTTPS `iconURL`。同時將 workflow 自身從 push paths filter 移除，避免僅修改 workflow 時觸發同版本重複 Release；日後 App／Web／iOS 檔案變更仍會觸發。
 - v81 現有 IPA 不重建、不重新簽名；需單獨替換 v81 Release 的 `sidestore-source.json`，並用 SideStore 實際加入驗收。
 - 狀態：本機修改待驗證與推送。
+
+## 2026-12-21 修正 SideStore／App 圖示指向恐龍
+
+- 根因：iOS 主 App 的 `AppIcon` 與 `AppIcon-DinosaurClassic` 原本已使用恐龍圖；但 SideStore source metadata 的 `iconURL` 指向 `icon-stealth-black.png`（黑底幾何時鐘／圓環圖），造成來源顯示與 App 品牌圖示不一致。
+- 修正：將雲端 Release workflow 的 `iconURL` 改為既有 `www/assets/icons/icon-original-dinosaur.png`，並同步修正 v81 Release 的 `sidestore-source.json`；不更動使用者未追蹤檔案、不重建 IPA、不改 App 版本。
+- 驗證狀態：待完成 JSON、圖示 URL、Git push 與 Release asset 驗證；iOS 主 App asset 原本已是恐龍圖，無需更換原生 AppIcon。
+- 下一步：使用者重新整理／重新加入 SideStore source，確認 v81 顯示恐龍圖；安裝後主畫面圖示仍以 IPA 內建 AppIcon 為準。

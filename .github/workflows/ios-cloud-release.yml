@@ -131,7 +131,7 @@ jobs:
                   "name": "超級儀表板",
                   "bundleIdentifier": "com.steveplayer87.superdashboard",
                   "developerName": "Super Dashboard",
-                  "iconURL": "https://raw.githubusercontent.com/steveplayer87/super-dashboard/main/www/assets/icons/icon-stealth-black.png",
+                  "iconURL": "https://raw.githubusercontent.com/steveplayer87/super-dashboard/main/www/assets/icons/icon-original-dinosaur.png",
                   "subtitle": "個人儀表板、助理與生活工具",
                   "localizedDescription": "超級儀表板 iOS 版本。",
                   "version": version,
