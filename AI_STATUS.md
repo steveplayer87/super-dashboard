@@ -558,3 +558,11 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 主 App Xcode 27.2 generic iOS 無簽名 build 成功（Debug-iphoneos）；先前額外 App Intent 寫法觸發 Swift compiler assertion，已改為既有 URL scheme，重建 exit 0。
 - Headless browser 已能載入房間畫面；城市鳥瞰模式的最後視角仍需真機／一般瀏覽器人工確認，未宣稱完成視覺驗收。
 - v80 雲端 Release 已成功（run `50739751337`），IPA／SideStore source 已下載並驗證；v81／Build 71 本機 build 成功，待推送與雲端 Release。v80 時七個遠端分支全部指向同一 SHA `a9b887e`。原始 M2／Air 工作目錄尚待同步，iPhone 尚未安裝 SideStore／App。
+
+
+## 2026-12-21 SideStore Source iconURL hotfix
+
+- 問題：SideStore 加入 v81 Source 時，解碼器因 `apps[0].iconURL` 缺失而拒絕來源；IPA 本身完整且 metadata 正確。
+- 修正：雲端發版 workflow 產生 AltSource app metadata 時加入專案現有 `icon-stealth-black.png` 的 HTTPS `iconURL`。同時將 workflow 自身從 push paths filter 移除，避免僅修改 workflow 時觸發同版本重複 Release；日後 App／Web／iOS 檔案變更仍會觸發。
+- v81 現有 IPA 不重建、不重新簽名；需單獨替換 v81 Release 的 `sidestore-source.json`，並用 SideStore 實際加入驗收。
+- 狀態：本機修改待驗證與推送。
