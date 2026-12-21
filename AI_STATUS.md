@@ -1,6 +1,6 @@
 # AI_STATUS — Super Dashboard
 
-> 最後更新：2026-12-14T13:10:46+08:00（Asia/Taipei）
+> 最後更新：2026-12-21T13:20:00+08:00（Asia/Taipei）
 > 本文件是接手時的狀態快照，不是永久不變的事實。每次開工先重新核對 Git、工作目錄及實際功能。
 
 ## 0. 最新整合版本（2026-12-14，Web v61／iOS v59、Build 51）
@@ -483,3 +483,34 @@ Super Dashboard 是個人使用的 iOS／Web 儀表板，整合首頁、資料�
 - 驗證：Swift parse、`plutil -lint`、`git diff --check`、Capacitor 同步與 www／public HTML SHA-256 比對通過；指定 iPhone 17 Pro build 成功，codesign verify 通過，v78／Build 68 已安裝並由 `devicectl` 核對。未自動啟動 App。
 
 - v78 交付：commit／push／Pages 部署狀態以本次 Git 與 workflow 結果為準。
+
+
+## 13. v79 雲端建置與 SideStore 部署整合（2026-12-21）
+
+### Git 整合
+- 整合工作區：`/private/tmp/sd-cloud-sidestore`，分支 `feat/cloud-sidestore-deploy`，以 `origin/main` v78（基準 `4cde80b`）建立。
+- 已納入 `fix/assistant-audio-memory-v79` 的兩筆提交（`41bd708`、`682fcda`），並 cherry-pick `feat/virtual-room-home` 的 Personal Agent 規格 `45f449c`。
+- 其他語音、導覽、相片庫與 Dynamic Island 歷史分支的提交已在 `origin/main`，不重複合併。
+- `feat/virtual-room-home` 的 v76/v77 `www/room` 快照比目前 main 的房間 runtime 舊，未覆蓋現行版本；該分支獨有的 v52 原始房間專案已保存在 `archive/virtual-room-source-v52/`，避免遺失。
+- M2 與 Air 原始工作目錄均保留未提交變更，未 pull、reset、checkout 覆蓋或清理。
+
+### 雲端建置
+- 新增 `.github/workflows/ios-cloud-release.yml`：GitHub Actions `xcode-27` runner、Xcode 27.2、`npm ci`、`npx cap sync ios`、unsigned IPA 打包。
+- `main` 上的 iOS 變更會自動建置並發布版本 Release；Release 同時附上 `sidestore-source.json`。Feature branch 只建置與上傳 Artifact，不發布正式版本。
+- SideStore Source 固定入口：`https://github.com/steveplayer87/super-dashboard/releases/latest/download/sidestore-source.json`。
+- Cloud Build run `50732692118`（提交 `12fc21c`）及 `50732898915`（提交 `2edbb4b`）均成功；Xcode 27.2、Capacitor sync、unsigned IPA build、Artifact upload 通過。
+- 已下載雲端 Artifact 並驗證 ZIP 完整性；Bundle ID `com.steveplayer87.superdashboard`、版本 `79`、Build `69`，包含 5 個 `.appex` 與 `SuperDashboardWatch.app`。IPA SHA-256：`4945370dc04dd8f0f36b2950eb6ab4492407710d0a88d14a53143303a38dec09`。
+- SideStore Source JSON 已補齊 AltSource app-level metadata；需在正式 main Release 後再用 SideStore 實際驗證來源解析與 OTA 更新。
+
+### SideStore 安裝準備與限制
+- M2 已安裝並啟動 iLoader；iPhone 17 Pro 已由 M2 偵測。尚未安裝 SideStore，也尚未在手機完成簽名、VPN 授權或 App 安裝。
+- 已下載官方 SideStore Nightly `0.7.0-20261027.1507+cd260851`（`SideStore.ipa`）；因 LocalDevVPN 已從 App Store 下架，預計採 Nightly 的 WireGuard／EMProxy 替代流程，需在 iPhone 安裝 WireGuard 並由使用者批准 VPN 設定。
+- 本專案有主 App、5 個 App Extension、1 個 Watch App；多處程式碼使用固定 App Group `group.com.steveplayer87.superdashboard`。初次 iLoader／SideStore 登入必須使用目前 Xcode 專案所屬的同一個 Apple Account，避免 Team ID／App Group remap 影響 Widget、Keyboard、Share、Messages、File Provider 與 Watch 功能。
+- 免費 Apple Account 的 10 App IDs／7 天限制需納入；本專案的主 App、5 個 Extensions 與 Watch App 可能使用多個 App IDs。SideStore 實際簽名與 Extension 啟動尚未驗證，不可標示為已安裝或已驗收。
+
+### 下一步（接手第一步）
+1. 完成整合分支的最後檢查與推送，將 v79、Personal Agent 規格、房間來源封存及雲端 Workflow 快轉至 `main`。
+2. 確認 main 的 v79 Release 與 SideStore Source 生成成功。
+3. 使用者在 M2 的 iLoader 視窗登入原 Xcode Apple Account，安裝 SideStore Nightly；在 iPhone 安裝 WireGuard、完成 EMProxy 與 Developer Mode 授權。
+4. 在 SideStore 加入上述 Source URL，安裝 v79；驗證主 App、Widget、Keyboard、Share、Messages、File Provider、Watch 及資料保留。
+5. 最後才安全同步兩台電腦的原始工作目錄；未提交的本機工作仍須逐項審核，不得直接丟棄。
